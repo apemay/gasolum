@@ -1,0 +1,275 @@
+/*
+ * Gasolum — Copyright (C) 2026 apemay
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+package io.github.apemay.gasolum.ui.settings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import io.github.apemay.gasolum.core.domain.AppSettings
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
+import io.github.apemay.gasolum.core.domain.Country
+import io.github.apemay.gasolum.core.domain.FuelType
+import io.github.apemay.gasolum.core.domain.MapTheme
+import io.github.apemay.gasolum.core.domain.ThemeMode
+import io.github.apemay.gasolum.core.domain.RefreshPricesUseCase
+import io.github.apemay.gasolum.core.domain.RefreshReport
+import io.github.apemay.gasolum.core.domain.SettingsRepository
+import io.github.apemay.gasolum.core.domain.SnapshotStore
+import io.github.apemay.gasolum.core.domain.StationRepository
+import io.github.apemay.gasolum.core.parsers.PriceEndpoints
+import io.github.apemay.gasolum.data.backup.BackupManager
+import io.github.apemay.gasolum.core.domain.OpenFilter
+import io.github.apemay.gasolum.work.PriceRefreshScheduler
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class SettingsUiState(
+    val settings: AppSettings = AppSettings(),
+    val drafts: Map<Country, String> = emptyMap(),
+    val mapStyleDraft: String = "",
+    val errorCountry: Country? = null,
+    val mapStyleError: Boolean = false,
+    val saved: Boolean = false,
+    val cleared: Boolean = false,
+    val updating: Boolean = false,
+    val updateMessage: String? = null,
+    val backupMessage: String? = null,
+    val backupBusy: Boolean = false,
+)
+
+class SettingsViewModel(
+    private val repository: SettingsRepository,
+    private val stations: StationRepository,
+    private val snapshots: SnapshotStore,
+    private val scheduler: PriceRefreshScheduler,
+    private val refreshPrices: RefreshPricesUseCase,
+    private val backupManager: BackupManager,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(SettingsUiState())
+    val state: StateFlow<SettingsUiState> = _state.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            repository.settings.collect { settings ->
+                _state.update {
+                    it.copy(
+                        settings = settings,
+                        drafts = Country.entries.associateWith { country ->
+                            settings.urlFor(country).orEmpty()
+                        },
+                        mapStyleDraft = settings.mapStyleUrl.orEmpty(),
+                    )
+                }
+            }
+        }
+    }
+
+    fun updateMapStyleDraft(value: String) {
+        _state.update { it.copy(mapStyleDraft = value, mapStyleError = false, saved = false) }
+    }
+
+    fun updateDraft(country: Country, value: String) {
+        _state.update { it.copy(drafts = it.drafts + (country to value), errorCountry = null, saved = false) }
+    }
+
+    fun setInterval(minutes: Int) = save { it.copy(refreshIntervalMinutes = minutes) }
+
+    fun toggleCountry(country: Country) = save { settings ->
+        val current = settings.countries
+        settings.copy(
+            countries = when {
+                country in current && current.size > 1 -> current - country
+                country !in current -> current + country
+                else -> current
+            },
+        )
+    }
+
+    fun setRadius(radiusKm: Int) = save { it.copy(radiusKm = radiusKm) }
+
+    fun setTheme(mode: ThemeMode) = save { it.copy(themeMode = mode) }
+
+    fun setMapTheme(theme: MapTheme) = save { it.copy(mapTheme = theme) }
+
+    fun setDynamicColor(enabled: Boolean) = save { it.copy(useDynamicColor = enabled) }
+
+    fun setRouteRadius(km: Int) = save { it.copy(routeRadiusKm = km) }
+
+    fun setRouteMaxDetour(minutes: Int) = save { it.copy(routeMaxDetourMinutes = minutes) }
+
+    fun setHideUnreachable(enabled: Boolean) = save { it.copy(hideUnreachableStations = enabled) }
+
+    fun setFuels(fuels: List<FuelType>) = save { it.copy(fuels = fuels) }
+
+    fun setLanguage(tag: String?) {
+        save { it.copy(languageTag = tag) }
+        AppCompatDelegate.setApplicationLocales(
+            if (tag == null) {
+                LocaleListCompat.getEmptyLocaleList()
+            } else {
+                LocaleListCompat.forLanguageTags(tag)
+            },
+        )
+    }
+
+    fun setWifiOnly(enabled: Boolean) = save { it.copy(wifiOnlyUpdates = enabled) }
+
+    fun setOnlineSearch(enabled: Boolean) = save { it.copy(onlineSearch = enabled) }
+
+    fun suggestedBackupName(): String = backupManager.suggestedName()
+
+    fun createBackup(uri: android.net.Uri) {
+        viewModelScope.launch {
+            _state.update { it.copy(backupBusy = true, backupMessage = null) }
+            val result = backupManager.export(uri)
+            _state.update {
+                it.copy(
+                    backupBusy = false,
+                    backupMessage = if (result.isSuccess) "EXPORTED" else "ERROR",
+                )
+            }
+        }
+    }
+
+    fun restoreBackup(uri: android.net.Uri) {
+        viewModelScope.launch {
+            _state.update { it.copy(backupBusy = true, backupMessage = null) }
+            val result = backupManager.restore(uri)
+            val restored = result.getOrNull()
+            if (restored != null) {
+                AppCompatDelegate.setApplicationLocales(
+                    if (restored.languageTag == null) {
+                        LocaleListCompat.getEmptyLocaleList()
+                    } else {
+                        LocaleListCompat.forLanguageTags(restored.languageTag)
+                    },
+                )
+            }
+            _state.update {
+                it.copy(
+                    backupBusy = false,
+                    backupMessage = if (result.isSuccess) "RESTORED" else "ERROR",
+                )
+            }
+        }
+    }
+
+    fun setAutoBackup(enabled: Boolean) = save { it.copy(autoBackupEnabled = enabled) }
+
+    fun setAutoBackupInterval(days: Int) = save { it.copy(autoBackupIntervalDays = days) }
+
+    fun setAutoBackupFolder(uri: android.net.Uri) {
+        viewModelScope.launch {
+            _state.update { it.copy(backupBusy = true, backupMessage = null) }
+            val result = backupManager.setFolder(uri)
+            _state.update {
+                it.copy(
+                    backupBusy = false,
+                    backupMessage = if (result.isSuccess) "FOLDER" else "ERROR",
+                )
+            }
+        }
+    }
+
+    fun setOpenFilter(filter: OpenFilter) = save { it.copy(openFilter = filter) }
+
+    fun setFavoritesOnly(enabled: Boolean) = save {
+        it.copy(favoritesOnly = enabled && it.favoriteStations.isNotEmpty())
+    }
+
+    fun saveUrls(): Boolean {
+        val state = _state.value
+        val normalized = mutableMapOf<Country, String?>()
+        for (country in Country.entries) {
+            val raw = state.drafts[country].orEmpty()
+            val value = try {
+                PriceEndpoints.normalizeOverride(raw)
+            } catch (_: IllegalArgumentException) {
+                _state.update { it.copy(errorCountry = country) }
+                return false
+            }
+            normalized[country] = value
+        }
+        val mapStyle = try {
+            PriceEndpoints.normalizeOverride(state.mapStyleDraft)
+        } catch (_: IllegalArgumentException) {
+            _state.update { it.copy(mapStyleError = true) }
+            return false
+        }
+        save(markSaved = true) { settings ->
+            normalized.entries.fold(settings) { acc, (country, url) -> acc.withUrl(country, url) }
+                .copy(mapStyleUrl = mapStyle)
+        }
+        return true
+    }
+
+    fun resetUrls() {
+        _state.update {
+            it.copy(
+                drafts = Country.entries.associateWith { "" },
+                mapStyleDraft = "",
+                errorCountry = null,
+                mapStyleError = false,
+            )
+        }
+        save { settings ->
+            Country.entries.fold(settings) { acc, country -> acc.withUrl(country, null) }
+                .copy(mapStyleUrl = null)
+        }
+    }
+
+    fun updateNow() {
+        if (_state.value.updating) return
+        _state.update { it.copy(updating = true, updateMessage = null) }
+        viewModelScope.launch {
+            val settings = repository.current()
+            var total = 0
+            var updated = false
+            var failed = false
+            for (country in settings.countries) {
+                val regions = if (country == Country.ES) {
+                    stations.regionsFor(country).take(4)
+                } else {
+                    emptyList()
+                }
+                when (val result = refreshPrices.refresh(country, regions)) {
+                    is RefreshReport.Updated -> {
+                        updated = true
+                        total += result.stations
+                    }
+                    RefreshReport.NotModified -> Unit
+                    is RefreshReport.Failed -> failed = true
+                }
+            }
+            val message = when {
+                updated -> "UPDATED:$total"
+                failed -> "FAILED"
+                else -> "CURRENT"
+            }
+            _state.update { it.copy(updating = false, updateMessage = message) }
+        }
+    }
+
+    fun clearData() {
+        viewModelScope.launch {
+            stations.deleteAll()
+            snapshots.clear()
+            _state.update { it.copy(cleared = true) }
+        }
+    }
+
+    private fun save(markSaved: Boolean = false, transform: (AppSettings) -> AppSettings) {
+        viewModelScope.launch {
+            repository.update(transform)
+            val current = repository.current()
+            scheduler.schedule(current.refreshIntervalMinutes, current.wifiOnlyUpdates)
+            _state.update { it.copy(saved = markSaved) }
+        }
+    }
+}

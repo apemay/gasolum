@@ -1,0 +1,748 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package io.github.apemay.gasolum.ui.settings
+
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.Manifest
+import androidx.lifecycle.Lifecycle
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.DisposableEffect
+import androidx.core.content.ContextCompat
+import android.content.Intent
+import android.provider.Settings
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import android.content.pm.PackageManager
+import android.net.Uri
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import android.os.Build
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.apemay.gasolum.R
+import io.github.apemay.gasolum.core.domain.AppSettings
+import io.github.apemay.gasolum.core.domain.Country
+import io.github.apemay.gasolum.core.domain.FuelType
+import io.github.apemay.gasolum.core.domain.MapTheme
+import io.github.apemay.gasolum.core.domain.ThemeMode
+import io.github.apemay.gasolum.ui.components.BackButton
+import io.github.apemay.gasolum.ui.fuelLabel
+
+private data class LanguageOption(val tag: String?, val label: String)
+
+@Composable
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onOpenOffline: () -> Unit = {},
+    onOpenAbout: () -> Unit = {},
+    onOpenFuels: () -> Unit = {},
+    onOpenCountries: () -> Unit = {},
+    onOpenModeConditions: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
+    val viewModel: SettingsViewModel = viewModel(factory = settingsViewModelFactory())
+    val state by viewModel.state.collectAsState()
+    var showLanguage by remember { mutableStateOf(false) }
+    var showAdvanced by remember { mutableStateOf(false) }
+    val createBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri -> uri?.let(viewModel::createBackup) }
+    val restoreBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> uri?.let(viewModel::restoreBackup) }
+    val backupFolderLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree(),
+    ) { uri -> uri?.let(viewModel::setAutoBackupFolder) }
+    val context = LocalContext.current
+    var locationGranted by remember { mutableStateOf(hasLocationPermission(context)) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        locationGranted = granted || hasLocationPermission(context)
+        if (!locationGranted) openAppSettings(context)
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                locationGranted = hasLocationPermission(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    fun onLocationPermissionClick() {
+        if (locationGranted) {
+            openAppSettings(context)
+        } else {
+            permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+    }
+
+    Column(
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
+            BackButton(onBack)
+            Text(
+                text = stringResource(R.string.settings_title),
+                style = MaterialTheme.typography.headlineSmall,
+            )
+        }
+
+        Section(stringResource(R.string.settings_section_appearance)) {
+            RowItem(
+                title = stringResource(R.string.settings_language),
+                summary = languageSummary(state.settings.languageTag),
+                onClick = { showLanguage = true },
+            )
+            RowLabel(stringResource(R.string.settings_theme))
+            SegmentedRow(
+                options = listOf(
+                    ThemeMode.SYSTEM.name to stringResource(R.string.theme_system),
+                    ThemeMode.LIGHT.name to stringResource(R.string.theme_light),
+                    ThemeMode.DARK.name to stringResource(R.string.theme_dark),
+                ),
+                selected = state.settings.themeMode.name,
+                onSelect = { mode -> ThemeMode.entries.firstOrNull { it.name == mode }?.let(viewModel::setTheme) },
+            )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                SwitchRow(
+                    title = stringResource(R.string.settings_dynamic_colors),
+                    summary = stringResource(R.string.settings_dynamic_colors_summary),
+                    checked = state.settings.useDynamicColor,
+                    onCheckedChange = viewModel::setDynamicColor,
+                )
+            }
+        }
+
+        Section(stringResource(R.string.settings_section_permissions)) {
+            PermissionRow(
+                title = stringResource(R.string.settings_location_permission),
+                summary = stringResource(
+                    if (locationGranted) R.string.settings_location_granted
+                    else R.string.settings_location_denied,
+                ),
+                checked = locationGranted,
+                onClick = ::onLocationPermissionClick,
+            )
+        }
+
+        Section(stringResource(R.string.settings_section_stations)) {
+            RowItem(
+                title = stringResource(R.string.settings_fuels),
+                summary = fuelsSummary(state.settings.fuels),
+                onClick = onOpenFuels,
+            )
+            RowItem(
+                title = stringResource(R.string.settings_country),
+                summary = countriesSummary(state.settings.countries),
+                onClick = onOpenCountries,
+            )
+            RowItem(
+                title = stringResource(R.string.settings_mode_conditions),
+                summary = stringResource(R.string.settings_mode_conditions_summary),
+                onClick = onOpenModeConditions,
+            )
+        }
+
+        Section(stringResource(R.string.settings_section_data)) {
+            RowLabel(stringResource(R.string.settings_interval_min))
+            Text(
+                text = stringResource(R.string.settings_interval_hint),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+            SegmentedRow(
+                options = AppSettings.INTERVAL_OPTIONS.map { it.toString() to it.toString() },
+                selected = state.settings.refreshIntervalMinutes.toString(),
+                onSelect = { viewModel.setInterval(it.toInt()) },
+            )
+            SwitchRow(
+                title = stringResource(R.string.settings_wifi_only),
+                summary = stringResource(R.string.settings_wifi_only_summary),
+                checked = state.settings.wifiOnlyUpdates,
+                onCheckedChange = viewModel::setWifiOnly,
+            )
+            RowItem(
+                title = stringResource(R.string.settings_update_now),
+                summary = when {
+                    state.updating -> stringResource(R.string.settings_updating)
+                    state.updateMessage == "CURRENT" -> stringResource(R.string.settings_update_current)
+                    state.updateMessage == "FAILED" -> stringResource(R.string.settings_update_failed)
+                    else -> state.updateMessage
+                        ?.takeIf { it.startsWith("UPDATED:") }
+                        ?.substringAfter(':')
+                        ?.toIntOrNull()
+                        ?.let { stringResource(R.string.settings_update_done, it) }
+                },
+                onClick = viewModel::updateNow,
+            )
+            SwitchRow(
+                title = stringResource(R.string.settings_online_search),
+                summary = stringResource(R.string.settings_online_search_summary),
+                checked = state.settings.onlineSearch,
+                onCheckedChange = viewModel::setOnlineSearch,
+            )
+            RowItem(
+                title = stringResource(R.string.settings_clear_data),
+                summary = stringResource(R.string.settings_clear_data_summary),
+                onClick = viewModel::clearData,
+            )
+            if (state.cleared) {
+                Text(
+                    text = stringResource(R.string.settings_cleared),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+        }
+
+        Section(stringResource(R.string.settings_section_maps)) {
+            RowItem(
+                title = stringResource(R.string.settings_offline_maps),
+                summary = stringResource(R.string.settings_offline_maps_summary),
+                onClick = onOpenOffline,
+            )
+            RowLabel(stringResource(R.string.settings_map_theme))
+            SegmentedRow(
+                options = listOf(
+                    MapTheme.AUTO.name to stringResource(R.string.map_theme_auto),
+                    MapTheme.SYSTEM.name to stringResource(R.string.map_theme_system),
+                    MapTheme.DAY.name to stringResource(R.string.map_theme_light),
+                    MapTheme.NIGHT.name to stringResource(R.string.map_theme_dark),
+                ),
+                selected = state.settings.mapTheme.name,
+                onSelect = { value ->
+                    MapTheme.entries.firstOrNull { it.name == value }?.let(viewModel::setMapTheme)
+                },
+            )
+            Text(
+                text = stringResource(R.string.settings_map_theme_hint),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+        }
+
+        Section(stringResource(R.string.settings_section_backup)) {
+            RowItem(
+                title = stringResource(R.string.settings_backup_create),
+                summary = stringResource(R.string.settings_backup_create_summary),
+                onClick = { createBackupLauncher.launch(viewModel.suggestedBackupName()) },
+            )
+            RowItem(
+                title = stringResource(R.string.settings_backup_restore),
+                summary = stringResource(R.string.settings_backup_restore_summary),
+                onClick = { restoreBackupLauncher.launch(arrayOf("application/json", "text/plain")) },
+            )
+            SwitchRow(
+                title = stringResource(R.string.settings_backup_auto),
+                summary = stringResource(R.string.settings_backup_auto_summary),
+                checked = state.settings.autoBackupEnabled,
+                onCheckedChange = viewModel::setAutoBackup,
+            )
+            if (state.settings.autoBackupEnabled) {
+                BackupIntervalSelector(
+                    days = state.settings.autoBackupIntervalDays,
+                    onSelect = viewModel::setAutoBackupInterval,
+                )
+                RowItem(
+                    title = stringResource(R.string.settings_backup_folder),
+                    summary = state.settings.autoBackupFolderUri?.let {
+                        stringResource(R.string.settings_backup_folder_selected)
+                    } ?: stringResource(R.string.settings_backup_folder_none),
+                    onClick = { backupFolderLauncher.launch(null) },
+                )
+                state.settings.lastAutoBackupAt?.let { timestamp ->
+                    Text(
+                        text = stringResource(
+                            R.string.settings_backup_last,
+                            java.time.Instant.ofEpochMilli(timestamp)
+                                .atZone(java.time.ZoneId.systemDefault())
+                                .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    )
+                }
+            }
+            state.backupMessage?.let { message ->
+                Text(
+                    text = stringResource(
+                        when (message) {
+                            "EXPORTED" -> R.string.settings_backup_exported
+                            "RESTORED" -> R.string.settings_backup_restored
+                            "FOLDER" -> R.string.settings_backup_folder_saved
+                            else -> R.string.settings_backup_error
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (message == "ERROR") {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+        }
+
+        Section(stringResource(R.string.settings_section_advanced)) {
+            RowItem(
+                title = stringResource(R.string.settings_advanced_title),
+                summary = stringResource(R.string.settings_advanced_warning),
+                onClick = { showAdvanced = true },
+            )
+        }
+
+        Section(stringResource(R.string.settings_section_about)) {
+            RowItem(title = stringResource(R.string.settings_about), onClick = onOpenAbout)
+        }
+    }
+
+    if (showLanguage) {
+        LanguageDialog(
+            selected = state.settings.languageTag,
+            onSelect = { tag ->
+                viewModel.setLanguage(tag)
+                showLanguage = false
+            },
+            onDismiss = { showLanguage = false },
+        )
+    }
+
+    if (showAdvanced) {
+        AdvancedSettingsDialog(
+            state = state,
+            onDraft = viewModel::updateDraft,
+            onMapStyleDraft = viewModel::updateMapStyleDraft,
+            onDismiss = {
+                if (viewModel.saveUrls()) showAdvanced = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun AdvancedSettingsDialog(
+    state: SettingsUiState,
+    onDraft: (Country, String) -> Unit,
+    onMapStyleDraft: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .safeDrawingPadding()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.settings_advanced_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(onClick = onDismiss) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_close),
+                            contentDescription = stringResource(R.string.common_close),
+                        )
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.settings_advanced_warning),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                Text(
+                    text = stringResource(R.string.settings_advanced_save_on_close),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(bottom = 6.dp),
+                )
+                Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                    Text(
+                        text = stringResource(R.string.settings_map_style_section),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_map_style_section_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_https_only),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                    OutlinedTextField(
+                        value = state.mapStyleDraft,
+                        onValueChange = onMapStyleDraft,
+                        label = { Text(stringResource(R.string.settings_map_style_url)) },
+                        placeholder = { Text(AppSettings.DEFAULT_MAP_STYLE, maxLines = 1) },
+                        isError = state.mapStyleError,
+                        supportingText = if (state.mapStyleError) {
+                            { Text(stringResource(R.string.settings_invalid_url)) }
+                        } else {
+                            null
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Uri,
+                            imeAction = ImeAction.Done,
+                        ),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    )
+
+                    HorizontalDivider()
+                    Text(
+                        text = stringResource(R.string.settings_price_urls_section),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_price_urls_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_https_only),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                    Country.entries.forEach { country ->
+                        OutlinedTextField(
+                            value = state.drafts[country].orEmpty(),
+                            onValueChange = { onDraft(country, it) },
+                            label = { Text(stringResource(R.string.settings_url_country, countryLabel(country))) },
+                            placeholder = { Text(defaultUrl(country), maxLines = 1) },
+                            isError = state.errorCountry == country,
+                            supportingText = if (state.errorCountry == country) {
+                                { Text(stringResource(R.string.settings_invalid_url)) }
+                            } else {
+                                null
+                            },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Uri,
+                                imeAction = ImeAction.Done,
+                            ),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PermissionRow(
+    title: String,
+    summary: String,
+    checked: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            Text(text = summary, style = MaterialTheme.typography.bodySmall)
+        }
+        Switch(checked = checked, onCheckedChange = { onClick() })
+    }
+}
+
+@Composable
+private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        Text(
+            text = title.uppercase(),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp),
+        )
+        content()
+        HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
+    }
+}
+
+@Composable
+internal fun RowLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.padding(start = 16.dp, top = 6.dp),
+    )
+}
+
+@Composable
+private fun RowItem(title: String, summary: String? = null, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            summary?.let { Text(text = it, style = MaterialTheme.typography.bodySmall) }
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+    }
+}
+
+@Composable
+internal fun SwitchRow(
+    title: String,
+    summary: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(text = summary, style = MaterialTheme.typography.bodySmall)
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SegmentedRow(
+    options: List<Pair<String, String>>,
+    selected: String,
+    onSelect: (String) -> Unit,
+) {
+    SingleChoiceSegmentedButtonRow(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).height(34.dp),
+    ) {
+        options.forEachIndexed { index, (id, label) ->
+            SegmentedButton(
+                selected = id == selected,
+                onClick = { onSelect(id) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                modifier = Modifier.height(34.dp),
+                icon = {},
+                label = { Text(label, maxLines = 1, fontSize = 13.sp) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun BackupIntervalSelector(days: Int, onSelect: (Int) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.settings_backup_interval),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        Box {
+            Surface(
+                onClick = { expanded = true },
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = if (days == 1) {
+                            stringResource(R.string.settings_backup_every_day)
+                        } else {
+                            stringResource(R.string.settings_backup_every_days, days)
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    Icon(
+                        painter = painterResource(R.drawable.ic_chevron_down),
+                        contentDescription = null,
+                        modifier = Modifier.padding(start = 4.dp).size(18.dp),
+                    )
+                }
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                AppSettings.BACKUP_INTERVAL_OPTIONS.forEach { option ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                if (option == 1) {
+                                    stringResource(R.string.settings_backup_every_day)
+                                } else {
+                                    stringResource(R.string.settings_backup_every_days, option)
+                                },
+                            )
+                        },
+                        onClick = {
+                            onSelect(option)
+                            expanded = false
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LanguageDialog(
+    selected: String?,
+    onSelect: (String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val options = remember {
+        listOf(
+            LanguageOption(null, "System default"),
+            LanguageOption("en", "English"),
+            LanguageOption("es", "Español"),
+            LanguageOption("pt", "Português"),
+            LanguageOption("fr", "Français"),
+        )
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) } },
+        title = { Text(stringResource(R.string.settings_language)) },
+        text = {
+            Column {
+                options.forEach { option ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clickable { onSelect(option.tag) }.padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = option.tag == selected, onClick = { onSelect(option.tag) })
+                        Text(
+                            text = if (option.tag == null) stringResource(R.string.language_system) else option.label,
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun countryLabel(country: Country): String = when (country) {
+    Country.ES -> stringResource(R.string.country_spain)
+    Country.FR -> stringResource(R.string.country_france)
+    Country.PT -> stringResource(R.string.country_portugal)
+}
+
+@Composable
+private fun countriesSummary(countries: Set<Country>): String {
+    val labels = Country.entries.filter { it in countries }.map { countryLabel(it) }
+    return labels.joinToString(", ")
+}
+
+@Composable
+private fun fuelsSummary(fuels: List<FuelType>): String {
+    val labels = fuels.map { fuelLabel(it) }
+    return labels.joinToString(", ")
+}
+
+@Composable
+private fun languageSummary(tag: String?): String {
+    if (tag == null) return stringResource(R.string.language_system)
+    return when (tag) {
+        "en" -> "English"
+        "es" -> "Español"
+        "pt" -> "Português"
+        "fr" -> "Français"
+        else -> tag
+    }
+}
+
+private fun hasLocationPermission(context: android.content.Context): Boolean {
+    val fine = ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.ACCESS_FINE_LOCATION,
+    ) == PackageManager.PERMISSION_GRANTED
+    val coarse = ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.ACCESS_COARSE_LOCATION,
+    ) == PackageManager.PERMISSION_GRANTED
+    return fine || coarse
+}
+
+private fun openAppSettings(context: android.content.Context) {
+    val intent = Intent(
+        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+        Uri.fromParts("package", context.packageName, null),
+    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    context.startActivity(intent)
+}
+
+private fun defaultUrl(country: Country): String = when (country) {
+    Country.ES -> "…/FiltroProvincia/{provinceId}"
+    Country.FR -> "https://donnees.roulez-eco.fr/opendata/instantane"
+    Country.PT -> "https://precoscombustiveis.dgeg.gov.pt/api/…"
+}

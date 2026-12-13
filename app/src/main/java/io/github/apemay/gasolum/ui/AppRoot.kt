@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package io.github.apemay.gasolum.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import io.github.apemay.gasolum.core.domain.AppSettings
+import io.github.apemay.gasolum.core.domain.SettingsRepository
+import io.github.apemay.gasolum.ui.onboarding.OnboardingScreen
+import org.koin.core.context.GlobalContext
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import io.github.apemay.gasolum.ui.about.AboutScreen
+import io.github.apemay.gasolum.ui.fuels.FuelScreen
+import io.github.apemay.gasolum.ui.settings.CountriesScreen
+import io.github.apemay.gasolum.ui.settings.ModeConditionsScreen
+import io.github.apemay.gasolum.ui.offline.OfflineScreen
+import io.github.apemay.gasolum.ui.settings.SettingsScreen
+import io.github.apemay.gasolum.data.backup.BackupManager
+
+private enum class Screen { Home, Fuels, Countries, ModeConditions, Settings, Offline, About }
+
+@Composable
+fun AppRoot() {
+    val settingsRepository: SettingsRepository = remember { GlobalContext.get().get() }
+    val backupManager: BackupManager = remember { GlobalContext.get().get() }
+    val settings by settingsRepository.settings.collectAsState(initial = AppSettings())
+    LaunchedEffect(settings.onboardingDone) {
+        if (settings.onboardingDone) {
+            runCatching { backupManager.autoBackupIfNeeded() }
+        }
+    }
+    if (!settings.onboardingDone || settings.countries.isEmpty() || settings.fuels.isEmpty()) {
+        OnboardingScreen()
+        return
+    }
+
+    var screen by remember { mutableStateOf(Screen.Home) }
+    var fuelsReturn by remember { mutableStateOf(Screen.Home) }
+    var countriesReturn by remember { mutableStateOf(Screen.Home) }
+
+    fun back(): Boolean = when (screen) {
+        Screen.Home -> false
+        Screen.Fuels -> { screen = fuelsReturn; true }
+        Screen.Countries -> { screen = countriesReturn; true }
+        Screen.ModeConditions -> { screen = Screen.Settings; true }
+        Screen.Settings -> { screen = Screen.Home; true }
+        Screen.Offline, Screen.About -> { screen = Screen.Settings; true }
+    }
+
+    BackHandler(enabled = screen != Screen.Home) { back() }
+
+    when (screen) {
+        Screen.Home -> HomeScreen(
+            onOpenSettings = { screen = Screen.Settings },
+            onOpenFuels = { fuelsReturn = Screen.Home; screen = Screen.Fuels },
+        )
+        Screen.Fuels -> FuelScreen(
+            onBack = { back() },
+            modifier = Modifier.safeDrawingPadding(),
+        )
+        Screen.Countries -> CountriesScreen(
+            onBack = { back() },
+            modifier = Modifier.safeDrawingPadding(),
+        )
+        Screen.ModeConditions -> ModeConditionsScreen(
+            onBack = { back() },
+            modifier = Modifier.safeDrawingPadding(),
+        )
+        Screen.Settings -> SettingsScreen(
+            onBack = { back() },
+            onOpenOffline = { screen = Screen.Offline },
+            onOpenAbout = { screen = Screen.About },
+            onOpenFuels = { fuelsReturn = Screen.Settings; screen = Screen.Fuels },
+            onOpenCountries = { countriesReturn = Screen.Settings; screen = Screen.Countries },
+            onOpenModeConditions = { screen = Screen.ModeConditions },
+            modifier = Modifier.safeDrawingPadding(),
+        )
+        Screen.Offline -> OfflineScreen(
+            onBack = { back() },
+            modifier = Modifier.safeDrawingPadding(),
+        )
+        Screen.About -> AboutScreen(
+            onBack = { back() },
+            modifier = Modifier.safeDrawingPadding(),
+        )
+    }
+}

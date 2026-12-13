@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package io.github.apemay.gasolum.data.search
+
+import io.github.apemay.gasolum.core.domain.PlaceResult
+import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.client.request.parameter
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.isSuccess
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+/**
+ * Online fallback: [Photon](https://photon.komoot.io), a free OpenStreetMap
+ * geocoder. Only used when the user keeps the online search enabled.
+ */
+class PhotonPlaceSearch(private val client: HttpClient) {
+
+    suspend fun search(query: String, limit: Int): List<PlaceResult> {
+        val response = client.get("https://photon.komoot.io/api/") {
+            parameter("q", query)
+            parameter("limit", limit)
+        }
+        if (!response.status.isSuccess()) return emptyList()
+        val root = runCatching { Json.parseToJsonElement(response.bodyAsText()).jsonObject }
+            .getOrNull() ?: return emptyList()
+        val features = root["features"]?.jsonArray ?: return emptyList()
+        return features.mapNotNull { element ->
+            val feature = element.jsonObject
+            val props = feature["properties"]?.jsonObject ?: return@mapNotNull null
+            val coordinates = feature["geometry"]?.jsonObject?.get("coordinates")?.jsonArray
+                ?: return@mapNotNull null
+            if (coordinates.size < 2) return@mapNotNull null
+            val name = props["name"]?.jsonPrimitive?.content ?: return@mapNotNull null
+            PlaceResult(
+                id = name.hashCode().toLong(),
+                name = name,
+                city = props["city"]?.jsonPrimitive?.content,
+                kind = props["osm_value"]?.jsonPrimitive?.content ?: "OTHER",
+                latitude = coordinates[1].jsonPrimitive.double,
+                longitude = coordinates[0].jsonPrimitive.double,
+            )
+        }
+    }
+}

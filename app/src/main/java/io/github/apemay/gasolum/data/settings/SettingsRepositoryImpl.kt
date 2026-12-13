@@ -1,0 +1,145 @@
+/*
+ * Gasolum — Copyright (C) 2026 apemay
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+package io.github.apemay.gasolum.data.settings
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import io.github.apemay.gasolum.core.domain.AppSettings
+import io.github.apemay.gasolum.core.domain.Country
+import io.github.apemay.gasolum.core.domain.FuelType
+import io.github.apemay.gasolum.core.domain.MapTheme
+import io.github.apemay.gasolum.core.domain.OpenFilter
+import io.github.apemay.gasolum.core.domain.ThemeMode
+import io.github.apemay.gasolum.core.domain.SettingsRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
+
+class SettingsRepositoryImpl(private val context: Context) : SettingsRepository {
+
+    override val settings: Flow<AppSettings> = context.settingsDataStore.data.map { it.toSettings() }
+
+    override suspend fun current(): AppSettings = settings.first()
+
+    override suspend fun update(transform: (AppSettings) -> AppSettings) {
+        context.settingsDataStore.edit { preferences ->
+            val updated = transform(preferences.toSettings())
+            preferences[INTERVAL] = updated.refreshIntervalMinutes
+            preferences[WIFI_ONLY] = updated.wifiOnlyUpdates
+            preferences[SPAIN_URL] = updated.spainUrl.orEmpty()
+            preferences[FRANCE_URL] = updated.franceUrl.orEmpty()
+            preferences[PORTUGAL_URL] = updated.portugalUrl.orEmpty()
+            preferences[MAP_STYLE] = updated.mapStyleUrl.orEmpty()
+            preferences[COUNTRIES] = updated.countries.map { it.isoCode }.toSet()
+            preferences[FAVORITES] = updated.favoriteStations
+            preferences[OPEN_ONLY] = updated.openFilter == OpenFilter.OPEN
+            preferences[OPEN_FILTER] = updated.openFilter.name
+            preferences[FAVORITES_ONLY] = updated.favoritesOnly
+            preferences[AUTO_BACKUP] = updated.autoBackupEnabled
+            preferences[AUTO_BACKUP_INTERVAL] = updated.autoBackupIntervalDays
+            preferences[AUTO_BACKUP_FOLDER] = updated.autoBackupFolderUri.orEmpty()
+            preferences[LAST_AUTO_BACKUP] = updated.lastAutoBackupAt ?: 0L
+            preferences[COUNTRY] = updated.countries.firstOrNull()?.isoCode ?: Country.ES.isoCode
+            preferences[FUELS] = updated.fuels.joinToString(",") { it.id }
+            preferences[RADIUS] = updated.radiusKm
+            preferences[THEME] = updated.themeMode.name
+            preferences[LANGUAGE] = updated.languageTag.orEmpty()
+            preferences[ONLINE_SEARCH] = updated.onlineSearch
+            preferences[ONBOARDING] = updated.onboardingDone
+            preferences[MAP_THEME] = updated.mapTheme.name
+            preferences[DYNAMIC_COLOR] = updated.useDynamicColor
+            preferences[ROUTE_RADIUS] = updated.routeRadiusKm
+            preferences[ROUTE_DETOUR] = updated.routeMaxDetourMinutes
+            preferences[HIDE_UNREACHABLE] = updated.hideUnreachableStations
+        }
+    }
+
+    private fun Preferences.toSettings(): AppSettings = AppSettings(
+        refreshIntervalMinutes = this[INTERVAL] ?: AppSettings.DEFAULT_INTERVAL_MINUTES,
+        wifiOnlyUpdates = this[WIFI_ONLY] ?: false,
+        spainUrl = this[SPAIN_URL]?.takeIf { it.isNotBlank() },
+        franceUrl = this[FRANCE_URL]?.takeIf { it.isNotBlank() },
+        portugalUrl = this[PORTUGAL_URL]?.takeIf { it.isNotBlank() },
+        mapStyleUrl = this[MAP_STYLE]?.takeIf { it.isNotBlank() },
+        countries = (this[COUNTRIES]?.mapNotNull { iso ->
+            Country.entries.firstOrNull { it.isoCode == iso }
+        }?.takeIf { it.isNotEmpty() }
+            ?: listOfNotNull(Country.entries.firstOrNull { it.isoCode == this[COUNTRY] })
+            .takeIf { it.isNotEmpty() }
+            ?: emptyList()).toSet(),
+        favoriteStations = this[FAVORITES] ?: emptySet(),
+        openFilter = when (this[OPEN_FILTER]) {
+            "OPEN" -> OpenFilter.OPEN
+            "CLOSED" -> OpenFilter.CLOSED
+            "ALL" -> OpenFilter.ALL
+            else -> if (this[OPEN_ONLY] == true) OpenFilter.OPEN else OpenFilter.ALL
+        },
+        favoritesOnly = this[FAVORITES_ONLY] ?: false,
+        autoBackupEnabled = this[AUTO_BACKUP] ?: false,
+        autoBackupIntervalDays = this[AUTO_BACKUP_INTERVAL] ?: 7,
+        autoBackupFolderUri = this[AUTO_BACKUP_FOLDER]?.takeIf { it.isNotBlank() },
+        lastAutoBackupAt = this[LAST_AUTO_BACKUP]?.takeIf { it > 0 }, 
+        fuels = this[FUELS]
+            ?.split(",")
+            ?.mapNotNull(FuelType::fromId)
+            ?.takeIf { it.isNotEmpty() }
+            ?: emptyList(),
+        radiusKm = this[RADIUS]?.takeIf { it in AppSettings.RADIUS_OPTIONS }
+            ?: AppSettings.DEFAULT_RADIUS_KM,
+        themeMode = ThemeMode.entries.firstOrNull { it.name == this[THEME] } ?: ThemeMode.SYSTEM,
+        languageTag = this[LANGUAGE]?.takeIf { it.isNotBlank() },
+        onlineSearch = this[ONLINE_SEARCH] ?: true,
+        onboardingDone = this[ONBOARDING] ?: false,
+        useDynamicColor = this[DYNAMIC_COLOR] ?: false,
+        routeRadiusKm = this[ROUTE_RADIUS] ?: 5,
+        routeMaxDetourMinutes = this[ROUTE_DETOUR] ?: 5,
+        hideUnreachableStations = this[HIDE_UNREACHABLE] ?: true,
+        mapTheme = when (this[MAP_THEME]) {
+            "LIGHT" -> MapTheme.DAY
+            "DARK" -> MapTheme.NIGHT
+            else -> MapTheme.entries.firstOrNull { it.name == this[MAP_THEME] } ?: MapTheme.AUTO
+        },
+    )
+
+    private companion object {
+        val INTERVAL = intPreferencesKey("refresh_interval_minutes")
+        val WIFI_ONLY = booleanPreferencesKey("wifi_only_updates")
+        val SPAIN_URL = stringPreferencesKey("url_spain")
+        val FRANCE_URL = stringPreferencesKey("url_france")
+        val PORTUGAL_URL = stringPreferencesKey("url_portugal")
+        val MAP_STYLE = stringPreferencesKey("map_style_url")
+        val COUNTRIES = stringSetPreferencesKey("countries")
+        val FAVORITES = stringSetPreferencesKey("favorite_stations")
+        val OPEN_ONLY = booleanPreferencesKey("open_only")
+        val OPEN_FILTER = stringPreferencesKey("open_filter")
+        val FAVORITES_ONLY = booleanPreferencesKey("favorites_only")
+        val AUTO_BACKUP = booleanPreferencesKey("auto_backup")
+        val AUTO_BACKUP_INTERVAL = intPreferencesKey("auto_backup_interval_days")
+        val AUTO_BACKUP_FOLDER = stringPreferencesKey("auto_backup_folder")
+        val LAST_AUTO_BACKUP = longPreferencesKey("last_auto_backup_at")
+        val COUNTRY = stringPreferencesKey("country")
+        val FUELS = stringPreferencesKey("fuels")
+        val RADIUS = intPreferencesKey("radius_km")
+        val THEME = stringPreferencesKey("theme_mode")
+        val LANGUAGE = stringPreferencesKey("language_tag")
+        val ONLINE_SEARCH = booleanPreferencesKey("online_search")
+        val ONBOARDING = booleanPreferencesKey("onboarding_done")
+        val MAP_THEME = stringPreferencesKey("map_theme")
+        val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+        val ROUTE_RADIUS = intPreferencesKey("route_radius_km")
+        val ROUTE_DETOUR = intPreferencesKey("route_max_detour")
+        val HIDE_UNREACHABLE = booleanPreferencesKey("hide_unreachable_stations")
+    }
+}

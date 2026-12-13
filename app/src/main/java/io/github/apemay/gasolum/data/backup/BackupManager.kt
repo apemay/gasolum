@@ -1,0 +1,255 @@
+/*
+ * Gasolum — Copyright (C) 2026 apemay
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+package io.github.apemay.gasolum.data.backup
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.documentfile.provider.DocumentFile
+import io.github.apemay.gasolum.core.domain.AppSettings
+import io.github.apemay.gasolum.core.domain.Country
+import io.github.apemay.gasolum.core.domain.FuelType
+import io.github.apemay.gasolum.core.domain.MapTheme
+import io.github.apemay.gasolum.core.domain.OpenFilter
+import io.github.apemay.gasolum.core.domain.SettingsRepository
+import io.github.apemay.gasolum.core.domain.ThemeMode
+import io.github.apemay.gasolum.data.navigation.MapViewMode
+import io.github.apemay.gasolum.data.navigation.MapViewport
+import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
+import io.github.apemay.gasolum.core.domain.GeoPoint
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+@Serializable
+data class SettingsBackup(
+    val app: String = "gasolum",
+    val version: Int = 2,
+    val createdAt: String,
+    val settings: SettingsBackupData,
+    val navigation: NavigationBackupData? = null,
+)
+
+@Serializable
+data class BackupPoint(val latitude: Double, val longitude: Double)
+
+@Serializable
+data class BackupMapView(
+    val latitude: Double,
+    val longitude: Double,
+    val zoom: Double? = null,
+)
+
+@Serializable
+data class NavigationBackupData(
+    val lastMode: String? = null,
+    val homeQuery: String = "",
+    val homeCenter: BackupPoint? = null,
+    val originQuery: String = "",
+    val origin: BackupPoint? = null,
+    val destinationQuery: String = "",
+    val destination: BackupPoint? = null,
+    val exploreView: BackupMapView? = null,
+    val nearbyView: BackupMapView? = null,
+    val routeView: BackupMapView? = null,
+)
+
+@Serializable
+data class SettingsBackupData(
+    val languageTag: String? = null,
+    val themeMode: String = ThemeMode.SYSTEM.name,
+    val mapTheme: String = MapTheme.AUTO.name,
+    val useDynamicColor: Boolean = false,
+    val refreshIntervalMinutes: Int = AppSettings.DEFAULT_INTERVAL_MINUTES,
+    val wifiOnlyUpdates: Boolean = false,
+    val onlineSearch: Boolean = true,
+    val spainUrl: String? = null,
+    val franceUrl: String? = null,
+    val portugalUrl: String? = null,
+    val mapStyleUrl: String? = null,
+    val countries: List<String> = emptyList(),
+    val fuels: List<String> = emptyList(),
+    val radiusKm: Int = AppSettings.DEFAULT_RADIUS_KM,
+    val favoriteStations: List<String> = emptyList(),
+    val openFilter: String = OpenFilter.ALL.name,
+    val favoritesOnly: Boolean = false,
+    val routeRadiusKm: Int = 5,
+    val routeMaxDetourMinutes: Int = 5,
+    val hideUnreachableStations: Boolean = true,
+    val autoBackupEnabled: Boolean = false,
+    val autoBackupIntervalDays: Int = 7,
+)
+
+class BackupManager(
+    private val context: Context,
+    private val settings: SettingsRepository,
+    private val navigation: NavigationStateRepository,
+) {
+    private val json = Json {
+        prettyPrint = true
+        encodeDefaults = true
+        ignoreUnknownKeys = true
+    }
+    private val nameFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss")
+
+    fun suggestedName(now: ZonedDateTime = ZonedDateTime.now()): String =
+        "gasolum-${nameFormat.format(now)}.json"
+
+    suspend fun export(uri: Uri): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val nav = navigation.load()
+            val payload = json.encodeToString(
+                SettingsBackup(
+                    createdAt = java.time.Instant.now().toString(),
+                    settings = settings.current().toBackupData(),
+                    navigation = NavigationBackupData(
+                        lastMode = nav.lastMode,
+                        homeQuery = nav.homeQuery,
+                        homeCenter = nav.homeCenter?.toBackupPoint(),
+                        originQuery = nav.originQuery,
+                        origin = nav.origin?.toBackupPoint(),
+                        destinationQuery = nav.destinationQuery,
+                        destination = nav.destination?.toBackupPoint(),
+                        exploreView = nav.mapViews[MapViewMode.EXPLORE]?.toBackupView(),
+                        nearbyView = nav.mapViews[MapViewMode.NEARBY]?.toBackupView(),
+                        routeView = nav.mapViews[MapViewMode.ROUTE]?.toBackupView(),
+                    ),
+                ),
+            )
+            context.contentResolver.openOutputStream(uri, "wt")?.use { output ->
+                output.write(payload.toByteArray(Charsets.UTF_8))
+            } ?: error("No se pudo abrir el destino")
+        }
+    }
+
+    suspend fun restore(uri: Uri): Result<AppSettings> = withContext(Dispatchers.IO) {
+        runCatching {
+            val raw = context.contentResolver.openInputStream(uri)?.use { input ->
+                input.readBytes().toString(Charsets.UTF_8)
+            } ?: error("No se pudo leer el archivo")
+            val backup = json.decodeFromString<SettingsBackup>(raw)
+            require(backup.app == "gasolum") { "El archivo no es una copia de Gasolum" }
+            val data = backup.settings
+            settings.update { current ->
+                current.copy(
+                    languageTag = data.languageTag,
+                    themeMode = ThemeMode.entries.firstOrNull { it.name == data.themeMode } ?: current.themeMode,
+                    mapTheme = MapTheme.entries.firstOrNull { it.name == data.mapTheme } ?: current.mapTheme,
+                    useDynamicColor = data.useDynamicColor,
+                    refreshIntervalMinutes = data.refreshIntervalMinutes
+                        .takeIf { it in AppSettings.INTERVAL_OPTIONS } ?: current.refreshIntervalMinutes,
+                    wifiOnlyUpdates = data.wifiOnlyUpdates,
+                    onlineSearch = data.onlineSearch,
+                    spainUrl = data.spainUrl,
+                    franceUrl = data.franceUrl,
+                    portugalUrl = data.portugalUrl,
+                    mapStyleUrl = data.mapStyleUrl,
+                    countries = data.countries.mapNotNull { iso ->
+                        Country.entries.firstOrNull { it.isoCode == iso }
+                    }.takeIf { it.isNotEmpty() }?.toSet() ?: current.countries,
+                    fuels = data.fuels.mapNotNull(FuelType::fromId)
+                        .takeIf { it.isNotEmpty() } ?: current.fuels,
+                    radiusKm = data.radiusKm
+                        .takeIf { it in AppSettings.RADIUS_OPTIONS } ?: current.radiusKm,
+                    favoriteStations = data.favoriteStations.toSet(),
+                    openFilter = OpenFilter.entries.firstOrNull { it.name == data.openFilter }
+                        ?: OpenFilter.ALL,
+                    favoritesOnly = data.favoritesOnly && data.favoriteStations.isNotEmpty(),
+                    routeRadiusKm = data.routeRadiusKm.takeIf { it > 0 } ?: current.routeRadiusKm,
+                    routeMaxDetourMinutes = data.routeMaxDetourMinutes.coerceAtLeast(0),
+                    hideUnreachableStations = data.hideUnreachableStations,
+                    autoBackupEnabled = data.autoBackupEnabled,
+                    autoBackupIntervalDays = data.autoBackupIntervalDays
+                        .takeIf { it in AppSettings.BACKUP_INTERVAL_OPTIONS }
+                        ?: current.autoBackupIntervalDays,
+                )
+            }
+            backup.navigation?.let { nav ->
+                navigation.saveHome(nav.homeQuery, nav.homeCenter?.toGeoPoint())
+                navigation.saveRoute(
+                    originQuery = nav.originQuery,
+                    origin = nav.origin?.toGeoPoint(),
+                    destinationQuery = nav.destinationQuery,
+                    destination = nav.destination?.toGeoPoint(),
+                )
+                nav.lastMode?.let { navigation.saveLastMode(it) }
+                navigation.saveMapViews(
+                    buildMap {
+                        nav.exploreView?.let { put(MapViewMode.EXPLORE, it.toViewport()) }
+                        nav.nearbyView?.let { put(MapViewMode.NEARBY, it.toViewport()) }
+                        nav.routeView?.let { put(MapViewMode.ROUTE, it.toViewport()) }
+                    },
+                )
+            }
+            settings.current()
+        }
+    }
+
+    private fun GeoPoint.toBackupPoint() = BackupPoint(latitude, longitude)
+
+    private fun BackupPoint.toGeoPoint() = GeoPoint(latitude, longitude)
+
+    private fun MapViewport.toBackupView(): BackupMapView? = center?.let {
+        BackupMapView(it.latitude, it.longitude, zoom)
+    }
+
+    private fun BackupMapView.toViewport() = MapViewport(GeoPoint(latitude, longitude), zoom)
+
+    suspend fun setFolder(uri: Uri): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            context.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+            settings.update { it.copy(autoBackupFolderUri = uri.toString()) }
+        }
+    }
+
+    suspend fun autoBackupIfNeeded(): Result<Unit>? = withContext(Dispatchers.IO) {
+        val current = settings.current()
+        if (!current.autoBackupEnabled) return@withContext null
+        val folder = current.autoBackupFolderUri ?: return@withContext null
+        val intervalMs = current.autoBackupIntervalDays.coerceAtLeast(1) * 24L * 60L * 60L * 1000L
+        val now = System.currentTimeMillis()
+        val last = current.lastAutoBackupAt ?: 0L
+        if (now - last < intervalMs) return@withContext null
+        runCatching {
+            val tree = Uri.parse(folder)
+            val dir = DocumentFile.fromTreeUri(context, tree) ?: error("Carpeta no disponible")
+            val name = suggestedName()
+            val file = dir.createFile("application/json", name) ?: error("No se pudo crear el archivo")
+            export(file.uri).getOrThrow()
+            settings.update { it.copy(lastAutoBackupAt = now) }
+        }
+    }
+
+    private fun AppSettings.toBackupData() = SettingsBackupData(
+        languageTag = languageTag,
+        themeMode = themeMode.name,
+        mapTheme = mapTheme.name,
+        useDynamicColor = useDynamicColor,
+        refreshIntervalMinutes = refreshIntervalMinutes,
+        wifiOnlyUpdates = wifiOnlyUpdates,
+        onlineSearch = onlineSearch,
+        spainUrl = spainUrl,
+        franceUrl = franceUrl,
+        portugalUrl = portugalUrl,
+        mapStyleUrl = mapStyleUrl,
+        countries = countries.map { it.isoCode },
+        fuels = fuels.map { it.id },
+        radiusKm = radiusKm,
+        favoriteStations = favoriteStations.toList(),
+        openFilter = openFilter.name,
+        favoritesOnly = favoritesOnly,
+        routeRadiusKm = routeRadiusKm,
+        routeMaxDetourMinutes = routeMaxDetourMinutes,
+        hideUnreachableStations = hideUnreachableStations,
+        autoBackupEnabled = autoBackupEnabled,
+        autoBackupIntervalDays = autoBackupIntervalDays,
+    )
+}

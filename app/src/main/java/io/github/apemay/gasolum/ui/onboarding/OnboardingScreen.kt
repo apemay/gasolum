@@ -1,0 +1,481 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package io.github.apemay.gasolum.ui.onboarding
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.core.content.ContextCompat
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.apemay.gasolum.R
+import io.github.apemay.gasolum.core.domain.AppSettings
+import io.github.apemay.gasolum.core.domain.Country
+import io.github.apemay.gasolum.core.domain.FuelType
+import io.github.apemay.gasolum.ui.fuelLabel
+import io.github.apemay.gasolum.ui.components.SupportLinkCard
+import io.github.apemay.gasolum.core.domain.SettingsRepository
+import org.koin.core.context.GlobalContext
+
+private const val SOURCE_URL = "https://github.com/apemay/gasolum"
+private const val ISSUES_URL = "https://github.com/apemay/gasolum/issues"
+private const val KOFI_URL = "https://ko-fi.com/apemay"
+private const val GITHUB_SPONSORS_URL = "https://github.com/sponsors/apemay"
+
+@Composable
+fun OnboardingScreen() {
+    val viewModel: OnboardingViewModel = viewModel(factory = onboardingFactory())
+    val state by viewModel.state.collectAsState()
+    val context = LocalContext.current
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { viewModel.onPermissionResult() }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .safeDrawingPadding()
+            .padding(24.dp),
+    ) {
+        LinearProgressIndicator(
+            progress = { (state.step.ordinal + 1) / OnboardingStep.entries.size.toFloat() },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(modifier = Modifier.height(28.dp))
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 72.dp),
+        ) {
+            when (state.step) {
+                OnboardingStep.Welcome -> WelcomeStep(
+                    countries = state.countries,
+                    onCountry = viewModel::toggleCountry,
+                )
+                OnboardingStep.Fuel -> FuelStep(
+                    fuels = state.fuels,
+                    onToggle = viewModel::toggleFuel,
+                )
+                OnboardingStep.Permissions -> PermissionsStep()
+                OnboardingStep.Support -> SupportStep()
+                OnboardingStep.Download -> DownloadStep(state)
+                OnboardingStep.Ready -> ReadyStep()
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (state.step.ordinal > 0 && !state.downloading) {
+                TextButton(onClick = viewModel::back) {
+                    Text(stringResource(R.string.common_back))
+                }
+            } else {
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+            when (state.step) {
+                OnboardingStep.Download -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    when {
+                        state.downloading -> Button(onClick = {}, enabled = false) {
+                            Text(stringResource(R.string.onboarding_downloading))
+                        }
+                        state.downloadError -> {
+                            OutlinedButton(onClick = viewModel::skipDownload) {
+                                Text(stringResource(R.string.onboarding_download_skip))
+                            }
+                            Button(onClick = viewModel::startDownload) {
+                                Text(stringResource(R.string.onboarding_download_retry))
+                            }
+                        }
+                        else -> Button(onClick = viewModel::next) {
+                            Text(stringResource(R.string.onboarding_next))
+                        }
+                    }
+                }
+                OnboardingStep.Ready -> Button(onClick = viewModel::finish) {
+                    Text(stringResource(R.string.onboarding_start))
+                }
+                OnboardingStep.Permissions -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = viewModel::next) {
+                        Text(stringResource(R.string.onboarding_skip))
+                    }
+                    Button(onClick = {
+                        permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                    }) {
+                        Text(stringResource(R.string.onboarding_allow_location))
+                    }
+                }
+                else -> Button(
+                    onClick = viewModel::next,
+                    enabled = when (state.step) {
+                        OnboardingStep.Welcome -> state.countries.isNotEmpty()
+                        OnboardingStep.Fuel -> state.fuels.isNotEmpty()
+                        else -> true
+                    },
+                ) {
+                    Text(stringResource(R.string.onboarding_next))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WelcomeStep(countries: Set<Country>, onCountry: (Country) -> Unit) {
+    Text(
+        text = stringResource(R.string.onboarding_welcome_title),
+        style = MaterialTheme.typography.headlineMedium,
+        fontWeight = FontWeight.Bold,
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+    Text(
+        text = stringResource(R.string.onboarding_welcome_body),
+        style = MaterialTheme.typography.bodyLarge,
+    )
+    Spacer(modifier = Modifier.height(24.dp))
+    Text(
+        text = stringResource(R.string.onboarding_country_title),
+        style = MaterialTheme.typography.titleMedium,
+    )
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        Country.entries.forEach { option ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onCountry(option) }
+                    .padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(
+                    checked = option in countries,
+                    onCheckedChange = { onCountry(option) },
+                )
+                Text(
+                    text = countryName(option),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+            HorizontalDivider()
+        }
+    }
+    if (countries.isEmpty()) {
+        Text(
+            text = stringResource(R.string.onboarding_country_required),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+    }
+    Spacer(modifier = Modifier.height(8.dp))
+    Text(
+        text = stringResource(R.string.onboarding_country_hint),
+        style = MaterialTheme.typography.bodySmall,
+    )
+}
+
+private data class FuelCategory(val titleRes: Int, val fuels: List<FuelType>)
+
+private val FUEL_CATEGORIES = listOf(
+    FuelCategory(
+        R.string.fuel_section_gasoline,
+        listOf(
+            FuelType.GASOLINE_95_E5,
+            FuelType.GASOLINE_95_E10,
+            FuelType.GASOLINE_95_PREMIUM,
+            FuelType.GASOLINE_98,
+            FuelType.GASOLINE_95_E85,
+        ),
+    ),
+    FuelCategory(
+        R.string.fuel_section_diesel,
+        listOf(FuelType.DIESEL_A, FuelType.DIESEL_PREMIUM, FuelType.DIESEL_B),
+    ),
+    FuelCategory(
+        R.string.fuel_section_gas,
+        listOf(FuelType.LPG, FuelType.CNG, FuelType.LNG),
+    ),
+    FuelCategory(
+        R.string.fuel_section_other,
+        listOf(FuelType.HYDROGEN),
+    ),
+)
+
+@Composable
+private fun FuelStep(
+    fuels: List<FuelType>,
+    onToggle: (FuelType) -> Unit,
+) {
+    Text(
+        text = stringResource(R.string.onboarding_fuel_title),
+        style = MaterialTheme.typography.headlineMedium,
+        fontWeight = FontWeight.Bold,
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+    Text(
+        text = stringResource(R.string.onboarding_fuel_hint, AppSettings.MAX_FUELS),
+        style = MaterialTheme.typography.bodySmall,
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+    FUEL_CATEGORIES.forEach { category ->
+        Text(
+            text = stringResource(category.titleRes).uppercase(),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(top = 10.dp, bottom = 2.dp),
+        )
+        category.fuels.forEach { fuel ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onToggle(fuel) }
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(
+                    checked = fuel in fuels,
+                    onCheckedChange = { onToggle(fuel) },
+                )
+                Text(
+                    text = fuelLabel(fuel),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+                if (fuel == fuels.firstOrNull()) {
+                    Text(
+                        text = stringResource(R.string.fuel_primary),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+            }
+            HorizontalDivider()
+        }
+    }
+    if (fuels.isEmpty()) {
+        Text(
+            text = stringResource(R.string.onboarding_fuel_required),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+    }
+}
+
+@Composable
+private fun PermissionsStep() {
+    Text(
+        text = stringResource(R.string.onboarding_permissions_title),
+        style = MaterialTheme.typography.headlineMedium,
+        fontWeight = FontWeight.Bold,
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+    Text(
+        text = stringResource(R.string.onboarding_permissions_body),
+        style = MaterialTheme.typography.bodyLarge,
+    )
+    Spacer(modifier = Modifier.height(16.dp))
+    Card(shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.Icon(
+                imageVector = Icons.Filled.LocationOn,
+                contentDescription = null,
+            )
+            Text(
+                text = stringResource(R.string.onboarding_permissions_note),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(start = 12.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SupportStep() {
+    val context = LocalContext.current
+    Box(
+        modifier = Modifier
+            .size(56.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_favorite_filled),
+            contentDescription = null,
+            modifier = Modifier.size(28.dp),
+            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+        )
+    }
+    Spacer(modifier = Modifier.height(12.dp))
+    Text(
+        text = stringResource(R.string.onboarding_support_title),
+        style = MaterialTheme.typography.headlineMedium,
+        fontWeight = FontWeight.Bold,
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+    Text(
+        text = stringResource(R.string.onboarding_support_body),
+        style = MaterialTheme.typography.bodyLarge,
+    )
+    Spacer(modifier = Modifier.height(14.dp))
+    Text(
+        text = stringResource(R.string.onboarding_support_donate),
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SupportLinkCard(
+            title = stringResource(R.string.support_kofi_title),
+            subtitle = stringResource(R.string.support_kofi_subtitle),
+            iconRes = R.drawable.ic_coffee,
+            featured = true,
+            onClick = { openUrl(context, KOFI_URL) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        SupportLinkCard(
+            title = stringResource(R.string.support_github_title),
+            subtitle = stringResource(R.string.support_github_subtitle),
+            iconRes = R.drawable.ic_favorite_filled,
+            featured = true,
+            onClick = { openUrl(context, GITHUB_SPONSORS_URL) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        SupportLinkCard(
+            title = stringResource(R.string.support_source_title),
+            subtitle = stringResource(R.string.support_source_subtitle),
+            iconRes = R.drawable.ic_code,
+            onClick = { openUrl(context, SOURCE_URL) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        SupportLinkCard(
+            title = stringResource(R.string.support_bug_title),
+            subtitle = stringResource(R.string.support_bug_subtitle),
+            iconRes = R.drawable.ic_bug,
+            onClick = { openUrl(context, ISSUES_URL) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+    Spacer(modifier = Modifier.height(16.dp))
+    Text(
+        text = stringResource(R.string.onboarding_support_optional),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun DownloadStep(state: OnboardingUiState) {
+    Text(
+        text = stringResource(R.string.onboarding_download_title),
+        style = MaterialTheme.typography.headlineMedium,
+        fontWeight = FontWeight.Bold,
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+    Text(
+        text = stringResource(R.string.onboarding_download_body),
+        style = MaterialTheme.typography.bodyLarge,
+    )
+    Spacer(modifier = Modifier.height(28.dp))
+    if (state.downloading) {
+        androidx.compose.material3.CircularProgressIndicator()
+        Spacer(modifier = Modifier.height(16.dp))
+        state.downloadingCountry?.let { country ->
+            Text(
+                text = stringResource(R.string.onboarding_download_country, countryName(country)),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    } else if (state.downloadError) {
+        Text(
+            text = stringResource(R.string.onboarding_download_error),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+}
+
+@Composable
+private fun ReadyStep() {
+    Text(
+        text = stringResource(R.string.onboarding_ready_title),
+        style = MaterialTheme.typography.headlineMedium,
+        fontWeight = FontWeight.Bold,
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+    Text(
+        text = stringResource(R.string.onboarding_ready_body),
+        style = MaterialTheme.typography.bodyLarge,
+    )
+}
+
+private fun openUrl(context: Context, url: String) {
+    ContextCompat.startActivity(context, Intent(Intent.ACTION_VIEW, Uri.parse(url)), null)
+}
+
+@Composable
+private fun countryName(country: Country): String = when (country) {
+    Country.ES -> stringResource(R.string.country_spain)
+    Country.FR -> stringResource(R.string.country_france)
+    Country.PT -> stringResource(R.string.country_portugal)
+}
+
+@Composable
+private fun onboardingFactory(): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        val koin = GlobalContext.get()
+        return OnboardingViewModel(koin.get(), koin.get()) as T
+    }
+}

@@ -1,0 +1,113 @@
+/*
+ * Gasolum — Copyright (C) 2026 apemay
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+package io.github.apemay.gasolum.di
+
+import io.github.apemay.gasolum.core.domain.Country
+import io.github.apemay.gasolum.core.domain.PriceSource
+import io.github.apemay.gasolum.core.domain.RefreshPricesUseCase
+import io.github.apemay.gasolum.core.domain.SettingsRepository
+import io.github.apemay.gasolum.core.domain.GeocodingRepository
+import io.github.apemay.gasolum.core.domain.OfflineRegionStore
+import io.github.apemay.gasolum.core.domain.SnapshotStore
+import io.github.apemay.gasolum.core.domain.StationRepository
+import io.github.apemay.gasolum.core.domain.routing.CalculateDetoursUseCase
+import io.github.apemay.gasolum.core.domain.routing.RoutingEngine
+import io.github.apemay.gasolum.core.parsers.HttpPriceSource
+import io.github.apemay.gasolum.core.parsers.SourceOverrides
+import io.github.apemay.gasolum.data.local.OsmPlaceDao
+import io.github.apemay.gasolum.data.local.StationDao
+import io.github.apemay.gasolum.data.local.StationsDatabase
+import io.github.apemay.gasolum.data.location.AndroidLocationProvider
+import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
+import io.github.apemay.gasolum.data.network.ConnectivityChecker
+import io.github.apemay.gasolum.data.theme.SystemThemeResolver
+import io.github.apemay.gasolum.data.repository.RoomSnapshotStore
+import io.github.apemay.gasolum.data.repository.StationRepositoryImpl
+import io.github.apemay.gasolum.data.routing.BrouterRoutingEngine
+import io.github.apemay.gasolum.data.routing.NavigatorHandoff
+import io.github.apemay.gasolum.data.backup.BackupManager
+import io.github.apemay.gasolum.data.osm.OsmRegionInstaller
+import io.github.apemay.gasolum.data.search.CompositeGeocodingRepository
+import io.github.apemay.gasolum.data.search.PhotonPlaceSearch
+import io.github.apemay.gasolum.data.search.StationPlaceSearch
+import io.github.apemay.gasolum.data.routing.SegmentManager
+import io.github.apemay.gasolum.data.settings.SettingsRepositoryImpl
+import io.github.apemay.gasolum.ui.offline.OfflineViewModel
+import io.github.apemay.gasolum.ui.route.RouteViewModel
+import io.github.apemay.gasolum.ui.settings.SettingsViewModel
+import io.github.apemay.gasolum.work.PriceRefreshScheduler
+import io.github.apemay.gasolum.ui.home.HomeViewModel
+import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.HttpTimeoutConfig
+import androidx.work.WorkManager
+import io.ktor.client.engine.cio.CIO
+import org.koin.android.ext.koin.androidContext
+import org.koin.androidx.viewmodel.dsl.viewModel
+import org.koin.dsl.module
+
+/**
+ * Koin root module.
+ */
+val appModule = module {
+    single { StationsDatabase.build(androidContext()) }
+    single<StationDao> { get<StationsDatabase>().stationDao() }
+    single<OsmPlaceDao> { get<StationsDatabase>().osmPlaceDao() }
+    single<StationRepository> { StationRepositoryImpl(get()) }
+    single<SnapshotStore> { RoomSnapshotStore(get()) }
+    single { AndroidLocationProvider(androidContext()) }
+    single { ConnectivityChecker(androidContext()) }
+    single { NavigationStateRepository(androidContext()) }
+    single { SystemThemeResolver(androidContext()) }
+    single<SettingsRepository> { SettingsRepositoryImpl(androidContext()) }
+    single { PriceRefreshScheduler(androidContext()) }
+    single { SegmentManager(androidContext()) }
+    single<RoutingEngine> { BrouterRoutingEngine(androidContext(), get()) }
+    single { CalculateDetoursUseCase(get()) }
+    single { NavigatorHandoff(androidContext()) }
+    single { WorkManager.getInstance(androidContext()) }
+    single { OsmRegionInstaller(androidContext(), get()) }
+    single { StationPlaceSearch(get()) }
+    single { PhotonPlaceSearch(get()) }
+    single<GeocodingRepository> { CompositeGeocodingRepository(get(), get(), get(), get()) }
+    single<OfflineRegionStore> { get<OsmRegionInstaller>() }
+
+    single {
+        HttpClient(CIO) {
+            install(HttpTimeout) {
+                connectTimeoutMillis = 30_000
+                socketTimeoutMillis = 60_000
+                // Large .pbf downloads must not be aborted by the request timeout.
+                requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+            }
+        }
+    }
+    single<Map<Country, PriceSource>> {
+        val settings: SettingsRepository = get()
+        Country.entries.associateWith { country ->
+            HttpPriceSource(
+                country = country,
+                client = get(),
+                overridesProvider = {
+                    val current = settings.current()
+                    SourceOverrides(
+                        spain = current.spainUrl,
+                        france = current.franceUrl,
+                        portugal = current.portugalUrl,
+                    )
+                },
+            )
+        }
+    }
+
+    single { RefreshPricesUseCase(sources = get(), stations = get(), snapshots = get()) }
+
+    single { BackupManager(androidContext(), get(), get()) }
+
+    viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { SettingsViewModel(get(), get(), get(), get(), get(), get()) }
+    viewModel { RouteViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { OfflineViewModel(get(), get()) }
+}

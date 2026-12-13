@@ -1,0 +1,9 @@
+Primera versión pública.
+
+• Precios oficiales de España, Francia y Portugal, con selección de varios países.
+• Gasolineras cercanas por precio/distancia, con filtros de radio, abiertas y favoritas.
+• Ficha con horario, precio por litro y cómo llegar.
+• Modo ruta con desvíos reales, pines y listado ordenable.
+• Copias de seguridad JSON manuales y automáticas de ajustes y favoritos.
+• Mapas offline con búsqueda de calles y municipios.
+• Inglés, español, portugués y francés.

@@ -1,0 +1,1174 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package io.github.apemay.gasolum.ui
+
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.border
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.FilterChip
+import io.github.apemay.gasolum.core.domain.AppSettings
+import io.github.apemay.gasolum.core.domain.Country
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.zIndex
+import kotlin.math.roundToInt
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.apemay.gasolum.R
+import io.github.apemay.gasolum.core.domain.FuelType
+import io.github.apemay.gasolum.data.navigation.MapViewMode
+import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
+import io.github.apemay.gasolum.core.domain.GeoMath
+import io.github.apemay.gasolum.core.domain.GeoPoint
+import io.github.apemay.gasolum.core.domain.OpenFilter
+import io.github.apemay.gasolum.core.domain.PriceUnit
+import io.github.apemay.gasolum.core.domain.Station
+import io.github.apemay.gasolum.core.domain.StationOpenState
+import io.github.apemay.gasolum.core.domain.stationOpening
+import io.github.apemay.gasolum.ui.home.HomeStatus
+import io.github.apemay.gasolum.ui.home.HomeUiState
+import io.github.apemay.gasolum.ui.home.HomeViewModel
+import io.github.apemay.gasolum.ui.home.StationSort
+import io.github.apemay.gasolum.ui.components.FieldIcon
+import io.github.apemay.gasolum.ui.components.MapPickOverlay
+import io.github.apemay.gasolum.ui.components.StationDetailsSheet
+import io.github.apemay.gasolum.ui.components.PlaceDropdown
+import io.github.apemay.gasolum.ui.components.PlaceField
+import io.github.apemay.gasolum.ui.map.StationMapView
+import io.github.apemay.gasolum.ui.route.RouteScreen
+import io.github.apemay.gasolum.ui.route.RouteStatus
+import kotlinx.coroutines.delay
+import org.koin.core.context.GlobalContext
+import java.util.Locale
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomeScreen(
+    onOpenSettings: () -> Unit,
+    onOpenFuels: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val viewModel: HomeViewModel = viewModel(factory = homeViewModelFactory())
+    val state by viewModel.state.collectAsState()
+    var showMap by rememberSaveable { mutableStateOf(true) }
+    var filtersOpen by rememberSaveable { mutableStateOf(false) }
+    val navigationState: NavigationStateRepository = remember { GlobalContext.get().get() }
+    val scope = rememberCoroutineScope()
+    var mode by rememberSaveable { mutableStateOf(HomeMode.NEARBY) }
+    var mapViews by remember { mutableStateOf(emptyMap<MapViewMode, GeoPoint>()) }
+    @Suppress("UNUSED_VARIABLE")
+    var initialZooms by remember { mutableStateOf(emptyMap<MapViewMode, Double>()) }
+    LaunchedEffect(Unit) {
+        val saved = navigationState.load()
+        val savedMode = runCatching { HomeMode.valueOf(saved.lastMode) }.getOrDefault(HomeMode.NEARBY)
+        mode = savedMode
+        mapViews = saved.mapViews.mapValues { it.value.center }.filterValues { it != null }
+            .mapValues { it.value!! }
+        initialZooms = saved.mapViews.mapValues { it.value.zoom }.filterValues { it != null }
+            .mapValues { it.value!! }
+        if (savedMode == HomeMode.EXPLORE) viewModel.clearPlace()
+    }
+    var selected by remember { mutableStateOf<Station?>(null) }
+    var showLocationDialog by remember { mutableStateOf(false) }
+    var pickingOnMap by remember { mutableStateOf(false) }
+    var mapCenter by remember { mutableStateOf<io.github.apemay.gasolum.core.domain.GeoPoint?>(null) }
+    var mapZoom by remember { mutableStateOf<Double?>(null) }
+    var searchFocused by remember { mutableStateOf(false) }
+    var searchBounds by remember { mutableStateOf<Rect?>(null) }
+    val density = LocalDensity.current
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val favoritesEmptyMessage = stringResource(R.string.station_favorites_empty)
+    LaunchedEffect(mode, mapCenter, mapZoom) {
+        val center = mapCenter ?: return@LaunchedEffect
+        val zoom = mapZoom ?: return@LaunchedEffect
+        delay(400)
+        navigationState.saveMapView(mode.name, center, zoom)
+    }
+
+    fun closeSearchDropdown() {
+        searchFocused = false
+        focusManager.clearFocus()
+        keyboard?.hide()
+    }
+
+    fun toggleFavoriteFilter() {
+        if (state.favoriteStations.isEmpty()) {
+            scope.launch {
+                snackbarHostState.showSnackbar(favoritesEmptyMessage)
+            }
+        } else {
+            viewModel.toggleFavoritesOnly()
+        }
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted -> viewModel.onLocationPermissionResult(granted) }
+
+    Box(modifier = modifier.fillMaxSize()) {
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = {
+            Column(
+                modifier = Modifier
+                    .background(MaterialTheme.colorScheme.surface)
+                    .statusBarsPadding(),
+            ) {
+                ModeBar(
+                    mode = mode,
+                    onModeChange = { newMode ->
+                        closeSearchDropdown()
+                        pickingOnMap = false
+                        mapCenter = null
+                        mapZoom = null
+                        if (newMode == HomeMode.EXPLORE) viewModel.clearPlace()
+                        mode = newMode
+                        scope.launch { navigationState.saveLastMode(newMode.name) }
+                    },
+                    onOpenSettings = {
+                        closeSearchDropdown()
+                        onOpenSettings()
+                    },
+                )
+                if (mode == HomeMode.NEARBY) {
+                    HomeHeader(
+                        state = state,
+                        onQueryChange = viewModel::onSearchQueryChange,
+                        onClearQuery = { viewModel.onSearchQueryChange("") },
+                        active = searchFocused,
+                        onFocusChanged = { focused ->
+                            if (focused) {
+                                // Tapping the field while picking on the map cancels
+                                // the picker and reopens the dropdown.
+                                pickingOnMap = false
+                                searchFocused = true
+                            }
+                        },
+                        onBounds = { searchBounds = it },
+                        onPickOnMap = {
+                            closeSearchDropdown()
+                            showMap = true
+                            pickingOnMap = true
+                        },
+                    )
+                }
+            }
+        },
+    ) { padding ->
+        Column(modifier = Modifier.fillMaxSize().padding(padding).navigationBarsPadding()) {
+            if (mode == HomeMode.ROUTE) {
+                RouteScreen(
+                    onBack = null,
+                    listMode = false,
+                    bar = { status, progress, done, total ->
+                        val busy = status == RouteStatus.Downloading || status == RouteStatus.Calculating
+                        CommonBar(
+                            fuels = state.fuels,
+                            onOpenFuels = onOpenFuels,
+                            status = when (status) {
+                                RouteStatus.Downloading -> stringResource(
+                                    R.string.route_downloading,
+                                    progress,
+                                )
+                                RouteStatus.Calculating -> if (total > 0) {
+                                    stringResource(
+                                        R.string.route_calculating_progress,
+                                        done,
+                                        total,
+                                    )
+                                } else {
+                                    stringResource(R.string.route_calculating)
+                                }
+                                else -> null
+                            },
+                            busy = busy,
+                            stationCount = null,
+                            favoritesOnly = state.favoritesOnly,
+                            onToggleFavorites = { toggleFavoriteFilter() },
+                            onOpenFilters = {
+                                closeSearchDropdown()
+                                filtersOpen = true
+                            },
+                        )
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                CommonBar(
+                    fuels = state.fuels,
+                    onOpenFuels = onOpenFuels,
+                    status = null,
+                    stationCount = state.stations.size,
+                    showMap = showMap,
+                    onToggleView = { showMap = !showMap },
+                    favoritesOnly = state.favoritesOnly,
+                    onToggleFavorites = { toggleFavoriteFilter() },
+                    onOpenFilters = {
+                        closeSearchDropdown()
+                        filtersOpen = true
+                    },
+                )
+                val movedFromSelection = mapCenter?.let { current ->
+                    state.center == null || GeoMath.distanceMetres(current, state.center!!) > 200
+                } == true
+                val showSearchArea = showMap && mode == HomeMode.NEARBY &&
+                    !pickingOnMap && !searchFocused && movedFromSelection
+                Box(modifier = Modifier.fillMaxSize()) {
+                    if (showMap) {
+                        StationMapView(
+                            stations = state.stations,
+                            styleUrl = state.mapStyleUrl,
+                            center = state.center,
+                            fuel = state.fuels.firstOrNull(),
+                            priceTiersByCountry = state.priceTiersByCountry,
+                            countries = state.countries,
+                            radiusMetres = state.center?.let { state.radiusKm * 1000 },
+                            onSelectStation = { selected = it },
+                            onMapTap = { /* only explicit search / pick-on-map changes the center */ },
+                            initialCenter = mapViews[MapViewMode.valueOf(mode.name)],
+                            initialZoom = initialZooms[MapViewMode.valueOf(mode.name)],
+                            onCenterChanged = { mapCenter = it },
+                            onCameraChanged = { point, zoom ->
+                                mapCenter = point
+                                mapZoom = zoom
+                            },
+                            myLocation = state.userLocation,
+                            onRequestLocation = {
+                                if (!state.hasLocationPermission) {
+                                    permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                                }
+                            },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        if (pickingOnMap) {
+                            MapPickOverlay(
+                                iconRes = R.drawable.ic_origin,
+                                confirmLabel = stringResource(R.string.route_confirm_location),
+                                onConfirm = {
+                                    mapCenter?.let(viewModel::setCenter)
+                                    pickingOnMap = false
+                                },
+                                onCancel = { pickingOnMap = false },
+                            )
+                        }
+                    } else {
+                        StationList(
+                            state = state,
+                            center = state.center ?: state.userLocation,
+                            sort = state.sort,
+                            onSort = viewModel::setSort,
+                            onSelect = { selected = it },
+                            onNavigate = viewModel::openStation,
+                            onToggleFavorite = viewModel::toggleFavorite,
+                        )
+                    }
+                    if (showSearchArea) {
+                        Surface(
+                            onClick = { mapCenter?.let(viewModel::setCenter) },
+                            shape = RoundedCornerShape(24.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            shadowElevation = 6.dp,
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = 12.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Search,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Text(
+                                    text = stringResource(R.string.search_this_area),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    modifier = Modifier.padding(start = 8.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+        val bounds = searchBounds
+        if (searchFocused && bounds != null && !pickingOnMap) {
+            val topPx = bounds.bottom.roundToInt()
+            val leftPx = bounds.left.roundToInt()
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .offset { IntOffset(0, topPx) }
+                    .zIndex(1f)
+                    .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
+                        closeSearchDropdown()
+                    },
+            )
+            PlaceDropdown(
+                results = state.searchResults,
+                onMyLocation = {
+                    closeSearchDropdown()
+                    if (state.hasLocationPermission) {
+                        viewModel.useCurrentLocation()
+                    } else {
+                        permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                    }
+                },
+                onPickOnMap = {
+                    closeSearchDropdown()
+                    showMap = true
+                    pickingOnMap = true
+                },
+                onSelect = { place ->
+                    viewModel.onPlaceSelected(place)
+                    closeSearchDropdown()
+                },
+                shape = RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp),
+                modifier = Modifier
+                    .offset { IntOffset(leftPx, topPx) }
+                    .width(with(density) { bounds.width.toDp() })
+                    .zIndex(2f),
+            )
+        }
+        if (filtersOpen) {
+            SearchConditionsPanel(
+                state = state,
+                route = mode == HomeMode.ROUTE,
+                explore = mode == HomeMode.EXPLORE,
+                onClose = { filtersOpen = false },
+                onRadius = viewModel::setRadius,
+                onOpenFilter = viewModel::setOpenFilter,
+                onRouteRadius = viewModel::setRouteRadius,
+                onRouteDetour = viewModel::setRouteMaxDetour,
+            )
+        }
+    }
+
+    selected?.let { station ->
+        ModalBottomSheet(
+            onDismissRequest = { selected = null },
+            sheetState = rememberModalBottomSheetState(),
+            dragHandle = null,
+        ) {
+            val key = "${station.id.country.isoCode}:${station.id.sourceId}"
+            StationDetailsSheet(
+                station = station,
+                fuels = state.fuels,
+                isFavorite = key in state.favoriteStations,
+                onToggleFavorite = { viewModel.toggleFavorite(station) },
+                center = state.center ?: state.userLocation,
+                freshnessAgeMinutes = state.freshnessAgeMinutes,
+                onNavigate = { viewModel.openStation(station) },
+                onDismiss = { selected = null },
+            )
+        }
+    }
+
+    if (state.wifiWarning) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = viewModel::dismissWifiWarning,
+            title = { Text(stringResource(R.string.wifi_warning_title)) },
+            text = { Text(stringResource(R.string.wifi_warning_body)) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.refresh(force = true) }) {
+                    Text(stringResource(R.string.wifi_warning_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::dismissWifiWarning) {
+                    Text(stringResource(R.string.wifi_warning_cancel))
+                }
+            },
+        )
+    }
+
+    if (showLocationDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showLocationDialog = false },
+            confirmButton = {
+                TextButton(onClick = { showLocationDialog = false }) {
+                    Text(stringResource(R.string.common_close))
+                }
+            },
+            text = { Text(stringResource(R.string.home_no_location_permission)) },
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SearchConditionsPanel(
+    state: HomeUiState,
+    route: Boolean,
+    explore: Boolean,
+    onClose: () -> Unit,
+    onRadius: (Int) -> Unit,
+    onOpenFilter: (OpenFilter) -> Unit,
+    onRouteRadius: (Int) -> Unit,
+    onRouteDetour: (Int) -> Unit,
+) {
+    Box(modifier = Modifier.fillMaxSize().zIndex(20f)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.32f))
+                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
+                    onClose()
+                },
+        )
+        Surface(
+            shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 12.dp,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .heightIn(max = 420.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .padding(top = 2.dp, bottom = 2.dp)
+                        .size(width = 36.dp, height = 4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(MaterialTheme.colorScheme.outlineVariant)
+                        .align(Alignment.CenterHorizontally),
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (route) R.string.route_conditions_title else R.string.search_conditions_title,
+                        ),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(onClick = onClose, modifier = Modifier.size(32.dp)) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_close),
+                            contentDescription = stringResource(R.string.common_close),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+                if (route) {
+                    Text(
+                        text = stringResource(R.string.settings_route_radius),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+                    )
+                    SegmentedOptions(
+                        options = listOf("1", "3", "5", "10").map { it to it },
+                        selected = state.routeRadiusKm.toString(),
+                        onSelect = { onRouteRadius(it.toInt()) },
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_route_detour_minutes),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+                    )
+                    SegmentedOptions(
+                        options = listOf(
+                            "3" to "3",
+                            "5" to "5",
+                            "10" to "10",
+                            "0" to stringResource(R.string.settings_route_all),
+                        ),
+                        selected = state.routeMaxDetourMinutes.toString(),
+                        onSelect = { onRouteDetour(it.toInt()) },
+                    )
+                } else if (!explore) {
+                    Text(
+                        text = stringResource(R.string.settings_radius_km),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+                    )
+                    SegmentedOptions(
+                        options = AppSettings.RADIUS_OPTIONS.map { it.toString() to it.toString() },
+                        selected = state.radiusKm.toString(),
+                        onSelect = { onRadius(it.toInt()) },
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.station_status_filter),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+                )
+                SegmentedOptions(
+                    options = listOf(
+                        OpenFilter.ALL.name to stringResource(R.string.open_filter_all),
+                        OpenFilter.OPEN.name to stringResource(R.string.open_filter_open),
+                        OpenFilter.CLOSED.name to stringResource(R.string.open_filter_closed),
+                    ),
+                    selected = state.openFilter.name,
+                    onSelect = { value -> onOpenFilter(OpenFilter.valueOf(value)) },
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SegmentedOptions(
+    options: List<Pair<String, String>>,
+    selected: String,
+    onSelect: (String) -> Unit,
+) {
+    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().height(34.dp)) {
+        options.forEachIndexed { index, (id, label) ->
+            SegmentedButton(
+                selected = id == selected,
+                onClick = { onSelect(id) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                modifier = Modifier.height(34.dp),
+                icon = {},
+                label = { Text(label, maxLines = 1, fontSize = 13.sp) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun countryName(country: Country): String = when (country) {
+    Country.ES -> stringResource(R.string.country_spain)
+    Country.FR -> stringResource(R.string.country_france)
+    Country.PT -> stringResource(R.string.country_portugal)
+}
+
+@Composable
+private fun HomeHeader(
+    state: HomeUiState,
+    onQueryChange: (String) -> Unit,
+    onClearQuery: () -> Unit,
+    active: Boolean,
+    onFocusChanged: (Boolean) -> Unit,
+    onBounds: (Rect) -> Unit,
+    onPickOnMap: () -> Unit,
+) {
+    Surface(color = MaterialTheme.colorScheme.surface) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PlaceField(
+                    value = state.searchQuery,
+                    onValueChange = onQueryChange,
+                    placeholder = stringResource(R.string.search_hint),
+                    modifier = Modifier
+                        .weight(1f)
+                        .onGloballyPositioned { onBounds(it.boundsInRoot()) },
+                    shape = if (active) {
+                        RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+                    } else {
+                        RoundedCornerShape(12.dp)
+                    },
+                    onFocusChange = onFocusChanged,
+                    leading = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_origin),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                    trailing = {
+                        if (state.searchQuery.isNotEmpty()) {
+                            FieldIcon(
+                                iconRes = R.drawable.ic_close,
+                                description = stringResource(R.string.search_clear),
+                                onClick = onClearQuery,
+                            )
+                        }
+                    },
+                )
+            }
+            if (state.searching) {
+                androidx.compose.material3.LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                )
+            } else if (!active && !state.placeSelected && state.searchQuery.length >= 2 && state.searchResults.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.search_no_results),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(start = 8.dp, top = 4.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CommonBar(
+    fuels: List<FuelType>,
+    onOpenFuels: () -> Unit,
+    status: String?,
+    onOpenFilters: () -> Unit,
+    busy: Boolean = false,
+    stationCount: Int? = null,
+    showMap: Boolean = true,
+    onToggleView: (() -> Unit)? = null,
+    favoritesOnly: Boolean = false,
+    onToggleFavorites: (() -> Unit)? = null,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        IconButton(onClick = onOpenFilters) {
+            Icon(
+                painter = painterResource(R.drawable.ic_tune),
+                contentDescription = stringResource(R.string.search_conditions),
+            )
+        }
+        fuels.firstOrNull()?.let { primaryFuel ->
+            val extra = fuels.size - 1
+            AssistChip(
+                onClick = onOpenFuels,
+                label = {
+                    Text(
+                        text = if (extra > 0) {
+                            "${fuelLabel(primaryFuel)} +$extra"
+                        } else {
+                            fuelLabel(primaryFuel)
+                        },
+                        maxLines = 1,
+                    )
+                },
+            )
+        }
+        onToggleFavorites?.let { toggle ->
+            IconButton(
+                onClick = toggle,
+                modifier = Modifier.size(32.dp),
+            ) {
+                Icon(
+                    painter = painterResource(
+                        if (favoritesOnly) R.drawable.ic_favorite_filled
+                        else R.drawable.ic_favorite_border,
+                    ),
+                    contentDescription = stringResource(R.string.station_favorites_filter),
+                    modifier = Modifier.size(20.dp),
+                    tint = if (favoritesOnly) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        if (stationCount != null && onToggleView != null && !busy) {
+            Surface(
+                onClick = onToggleView,
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.height(32.dp),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        painter = painterResource(if (showMap) R.drawable.ic_list else R.drawable.ic_map),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = if (showMap) {
+                            stringResource(R.string.station_list_count, stationCount)
+                        } else {
+                            stringResource(R.string.station_map_view)
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(start = 5.dp),
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+        if (busy) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(16.dp),
+                strokeWidth = 2.dp,
+            )
+        }
+        status?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                modifier = Modifier.padding(start = if (busy) 6.dp else 0.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun StationList(
+    state: HomeUiState,
+    center: GeoPoint?,
+    sort: StationSort,
+    onSort: (StationSort) -> Unit,
+    onSelect: (Station) -> Unit,
+    onNavigate: (Station) -> Unit,
+    onToggleFavorite: (Station) -> Unit,
+) {
+    LazyColumn(
+        contentPadding = PaddingValues(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth().height(32.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.sort_by),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                CompactSortRow(
+                    options = listOf(
+                        StationSort.PRICE to stringResource(R.string.sort_price),
+                        StationSort.DISTANCE to stringResource(R.string.sort_distance),
+                        StationSort.NAME to stringResource(R.string.sort_name),
+                    ),
+                    selected = sort,
+                    onSelect = onSort,
+                    modifier = Modifier.weight(1f).height(30.dp),
+                )
+            }
+        }
+        items(state.stations.take(200)) { station ->
+            StationRow(
+                station = station,
+                fuels = state.fuels,
+                center = center,
+                showCountryCode = state.countries.size > 1,
+                onClick = { onSelect(station) },
+                onNavigate = { onNavigate(station) },
+                isFavorite = "${station.id.country.isoCode}:${station.id.sourceId}" in state.favoriteStations,
+                onToggleFavorite = { onToggleFavorite(station) },
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
+        if (state.stations.isEmpty()) {
+            item { Text(stringResource(R.string.home_empty), modifier = Modifier.padding(8.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun StationRow(
+    station: Station,
+    fuels: List<FuelType>,
+    center: GeoPoint?,
+    showCountryCode: Boolean,
+    onClick: () -> Unit,
+    onNavigate: () -> Unit,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
+) {
+    val fuel = fuels.firstOrNull { station.priceOf(it) != null }
+        ?: station.prices.firstOrNull()?.fuel
+    val price = fuel?.let(station::priceOf)
+    val opening = stationOpening(station)
+    val distance = center?.let { GeoMath.distanceMetres(it, station.location) }
+    val address = station.address.ifBlank { station.city }
+    val detail = buildList {
+        distance?.let { add(distanceText(it)) }
+        add(address)
+    }.joinToString(" · ")
+    val prefix = if (showCountryCode) "${station.id.country.isoCode} · " else ""
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = station.brand.ifBlank { station.city },
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(
+                    onClick = onToggleFavorite,
+                    modifier = Modifier.size(28.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            if (isFavorite) R.drawable.ic_favorite_filled
+                            else R.drawable.ic_favorite_border,
+                        ),
+                        contentDescription = stringResource(R.string.station_favorites_filter),
+                        modifier = Modifier.size(16.dp),
+                        tint = if (isFavorite) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(
+                    onClick = onNavigate,
+                    modifier = Modifier.size(28.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_directions),
+                        contentDescription = stringResource(R.string.station_directions),
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Spacer(modifier = Modifier.width(4.dp))
+                StationStatusChip(opening.state)
+            }
+            Text(
+                text = prefix + detail,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 1.dp),
+            )
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                text = price?.let {
+                    "${formatPrice(it.price.value)} €/${unitSuffix(it.unit)}"
+                } ?: "—",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
+            fuel?.let {
+                Text(
+                    text = fuelLabel(it),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactSortRow(
+    options: List<Pair<StationSort, String>>,
+    selected: StationSort,
+    onSelect: (StationSort) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(50)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        options.forEach { (option, label) ->
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .background(
+                        if (option == selected) MaterialTheme.colorScheme.primaryContainer
+                        else MaterialTheme.colorScheme.surface,
+                    )
+                    .clickable { onSelect(option) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontSize = 12.sp,
+                    color = if (option == selected) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    maxLines = 1,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StationStatusChip(state: StationOpenState) {
+    val container = when (state) {
+        StationOpenState.OPEN -> MaterialTheme.colorScheme.primaryContainer
+        StationOpenState.CLOSED -> MaterialTheme.colorScheme.errorContainer
+        StationOpenState.UNKNOWN -> MaterialTheme.colorScheme.surfaceVariant
+    }
+    val content = when (state) {
+        StationOpenState.OPEN -> MaterialTheme.colorScheme.onPrimaryContainer
+        StationOpenState.CLOSED -> MaterialTheme.colorScheme.onErrorContainer
+        StationOpenState.UNKNOWN -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Surface(color = container, shape = RoundedCornerShape(50)) {
+        Text(
+            text = stringResource(
+                when (state) {
+                    StationOpenState.OPEN -> R.string.station_open_female
+                    StationOpenState.CLOSED -> R.string.station_closed_female
+                    StationOpenState.UNKNOWN -> R.string.station_hours_unknown
+                },
+            ),
+            style = MaterialTheme.typography.labelSmall,
+            color = content,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+        )
+    }
+}
+
+private fun distanceText(metres: Double): String =
+    if (metres < 1_000) "${metres.toInt()} m"
+    else String.format(Locale.getDefault(), "%.1f km", metres / 1_000)
+
+private fun formatPrice(millesimal: Int): String =
+    String.format(Locale.getDefault(), "%.3f", millesimal / 1_000.0)
+
+private fun unitSuffix(unit: PriceUnit): String = when (unit) {
+    PriceUnit.LITRE -> "l"
+    PriceUnit.KILOGRAM -> "kg"
+    PriceUnit.CUBIC_METRE -> "m³"
+    PriceUnit.KILOWATT_HOUR -> "kWh"
+}
+
+@Composable
+private fun homeViewModelFactory(): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        val koin = GlobalContext.get()
+        return HomeViewModel(
+            koin.get(),
+            koin.get(),
+            koin.get(),
+            koin.get(),
+            koin.get(),
+            koin.get(),
+            koin.get(),
+            koin.get(),
+            koin.get(),
+            koin.get(),
+        ) as T
+    }
+}
+
+private enum class HomeMode { EXPLORE, NEARBY, ROUTE }
+
+@Composable
+private fun ModeBar(mode: HomeMode, onModeChange: (HomeMode) -> Unit, onOpenSettings: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().height(38.dp).padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(24.dp))
+                .padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            ModeTab(
+                icon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_map),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                },
+                label = stringResource(R.string.mode_explore),
+                active = mode == HomeMode.EXPLORE,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                onClick = { onModeChange(HomeMode.EXPLORE) },
+            )
+            ModeTab(
+                icon = {
+                    Icon(
+                        Icons.Filled.LocationOn,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                },
+                label = stringResource(R.string.mode_nearby),
+                active = mode == HomeMode.NEARBY,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                onClick = { onModeChange(HomeMode.NEARBY) },
+            )
+            ModeTab(
+                icon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_route),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                },
+                label = stringResource(R.string.mode_route),
+                active = mode == HomeMode.ROUTE,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                onClick = { onModeChange(HomeMode.ROUTE) },
+            )
+        }
+        IconButton(onClick = onOpenSettings, modifier = Modifier.size(38.dp)) {
+            Icon(
+                Icons.Filled.Settings,
+                contentDescription = stringResource(R.string.settings_title),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ModeTab(
+    icon: @Composable () -> Unit,
+    label: String,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        color = if (active) MaterialTheme.colorScheme.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent,
+        modifier = modifier,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.material3.LocalContentColor provides if (active) {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            ) {
+                icon()
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
+            }
+        }
+    }
+}

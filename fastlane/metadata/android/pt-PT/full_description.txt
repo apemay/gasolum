@@ -1,0 +1,11 @@
+O Gasolum mostra os preços oficiais de combustível de Espanha (MITECO), França (Roulez-Éco) e Portugal (DGEG) e encontra os postos mais baratos perto de si ou no seu trajeto, calculando o desvio real no próprio telemóvel.
+
+• Preços oficiais descarregados diretamente das fontes públicas. Sem contas, sem publicidade, sem rastreadores nem analítica.
+• Postos próximos ordenados por preço ou distância, com raio configurável.
+• Modo rota: escolhe origem e destino e vê os postos do trajeto com o tempo e a distância extra reais de cada paragem, não uma estimativa em linha reta.
+• Compatível com a app de navegação que já usa: OsmAnd, Organic Maps, Google Maps, Waze…, incluindo rotas com paragem.
+• Mapa MapLibre com estilos livres baseados em OpenStreetMap.
+• Procura de endereços offline: descarregue uma região e procure ruas e municípios sem internet.
+• Inglês, espanhol, português e francês.
+
+O Gasolum é software livre (GPLv3). O código é público e não tem servidores próprios: cada descarregamento vai da fonte oficial para o seu telemóvel.

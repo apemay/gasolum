@@ -1,0 +1,9 @@
+First public release.
+
+• Official fuel prices for Spain, France and Portugal, with multiple countries.
+• Nearby stations by price/distance, with radius, open-only and favourites filters.
+• Station details with opening hours, €/litre price and directions.
+• Route mode with real detours, price pins and a sortable list.
+• Manual and automatic JSON backups of settings and favourites.
+• Offline maps with street and town search.
+• English, Spanish, Portuguese and French.

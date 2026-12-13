@@ -1,0 +1,9 @@
+Première version publique.
+
+• Prix officiels des carburants en Espagne, France et Portugal, avec plusieurs pays.
+• Stations proches par prix/distance, avec filtres de rayon, ouvertes et favorites.
+• Fiche avec horaires, prix au litre et itinéraire.
+• Mode itinéraire avec détours réels, repères de prix et liste triable.
+• Sauvegardes JSON manuelles et automatiques des réglages et favoris.
+• Cartes hors ligne avec recherche de rues et communes.
+• Anglais, espagnol, portugais et français.

@@ -1,0 +1,505 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package io.github.apemay.gasolum.ui.home
+
+import android.util.Log
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import io.github.apemay.gasolum.core.domain.AppSettings
+import io.github.apemay.gasolum.core.domain.Country
+import io.github.apemay.gasolum.core.domain.FuelType
+import io.github.apemay.gasolum.core.domain.GeocodingRepository
+import io.github.apemay.gasolum.core.domain.GeoMath
+import io.github.apemay.gasolum.core.domain.GeoPoint
+import io.github.apemay.gasolum.core.domain.PlaceResult
+import io.github.apemay.gasolum.core.domain.MapStyle
+import io.github.apemay.gasolum.core.domain.MapTheme
+import io.github.apemay.gasolum.core.domain.OpenFilter
+import io.github.apemay.gasolum.core.domain.PriceTiers
+import io.github.apemay.gasolum.core.domain.RefreshPricesUseCase
+import io.github.apemay.gasolum.core.domain.RefreshReport
+import io.github.apemay.gasolum.core.domain.SettingsRepository
+import io.github.apemay.gasolum.core.domain.StationOpenState
+import io.github.apemay.gasolum.core.domain.stationOpening
+import io.github.apemay.gasolum.core.domain.SnapshotStore
+import io.github.apemay.gasolum.core.domain.Station
+import io.github.apemay.gasolum.core.domain.StationRepository
+import io.github.apemay.gasolum.data.location.AndroidLocationProvider
+import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
+import io.github.apemay.gasolum.data.network.ConnectivityChecker
+import io.github.apemay.gasolum.data.routing.NavigatorHandoff
+import io.github.apemay.gasolum.data.theme.SystemThemeResolver
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlin.time.ExperimentalTime
+
+enum class HomeStatus { Idle, Loading, Updated, NotModified, Error }
+
+enum class StationSort { PRICE, DISTANCE, NAME }
+
+data class HomeUiState(
+    val countries: Set<Country> = setOf(Country.ES),
+    val fuels: List<FuelType> = listOf(FuelType.DIESEL_A),
+    val radiusKm: Int = AppSettings.DEFAULT_RADIUS_KM,
+    val mapStyleUrl: String = AppSettings.DEFAULT_MAP_STYLE,
+    val center: GeoPoint? = null,
+    val userLocation: GeoPoint? = null,
+    val hasLocationPermission: Boolean = false,
+    val stations: List<Station> = emptyList(),
+    val priceTiersByCountry: Map<Country, PriceTiers?> = emptyMap(),
+    val status: HomeStatus = HomeStatus.Idle,
+    val updatedStations: Int = 0,
+    val updatedPrices: Int = 0,
+    val freshnessAgeMinutes: Long? = null,
+    val freshnessIsOfficial: Boolean = false,
+    val searchQuery: String = "",
+    val searchResults: List<PlaceResult> = emptyList(),
+    val searching: Boolean = false,
+    val placeSelected: Boolean = false,
+    val wifiWarning: Boolean = false,
+    val routeRadiusKm: Int = 5,
+    val routeMaxDetourMinutes: Int = 5,
+    val favoriteStations: Set<String> = emptySet(),
+    val sort: StationSort = StationSort.PRICE,
+    val favoritesOnly: Boolean = false,
+    val openFilter: OpenFilter = OpenFilter.ALL,
+)
+
+@OptIn(ExperimentalTime::class)
+class HomeViewModel(
+    private val refreshPrices: RefreshPricesUseCase,
+    private val stations: StationRepository,
+    private val locationProvider: AndroidLocationProvider,
+    private val snapshots: SnapshotStore,
+    private val settingsRepository: SettingsRepository,
+    private val geocoding: GeocodingRepository,
+    private val connectivity: ConnectivityChecker,
+    private val themeResolver: SystemThemeResolver,
+    private val navigationState: NavigationStateRepository,
+    private val navigator: NavigatorHandoff,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(HomeUiState(hasLocationPermission = locationProvider.hasPermission()))
+    val state: StateFlow<HomeUiState> = _state.asStateFlow()
+
+    private var searchJob: Job? = null
+    private var loadJob: Job? = null
+    private var loadGeneration = 0
+    private var autoRefreshChecked = false
+
+    init {
+        observeSettings()
+        watchAutomaticMapTheme()
+        loadList()
+        restoreAndPersist()
+    }
+
+    @OptIn(kotlinx.coroutines.FlowPreview::class)
+    private fun restoreAndPersist() {
+        viewModelScope.launch {
+            val saved = navigationState.load()
+            if (saved.homeQuery.isNotBlank() || saved.homeCenter != null) {
+                _state.update {
+                    it.copy(
+                        searchQuery = saved.homeQuery,
+                        center = saved.homeCenter,
+                        placeSelected = saved.homeCenter != null,
+                    )
+                }
+                loadList()
+            }
+            if (saved.homeCenter == null && _state.value.hasLocationPermission) {
+                resolveLocation()
+            }
+            _state
+                .map { it.searchQuery to it.center }
+                .distinctUntilChanged()
+                .debounce(400)
+                .collect { (query, center) -> navigationState.saveHome(query, center) }
+        }
+    }
+
+    fun toggleFavoritesOnly() {
+        if (_state.value.favoriteStations.isEmpty()) return
+        viewModelScope.launch {
+            settingsRepository.update { it.copy(favoritesOnly = !it.favoritesOnly) }
+        }
+    }
+
+    fun setOpenFilter(filter: OpenFilter) {
+        viewModelScope.launch {
+            settingsRepository.update { it.copy(openFilter = filter) }
+        }
+    }
+
+    fun setSort(sort: StationSort) {
+        _state.update { it.copy(sort = sort) }
+        loadList()
+    }
+
+    fun setRadius(radiusKm: Int) {
+        viewModelScope.launch {
+            settingsRepository.update { it.copy(radiusKm = radiusKm) }
+        }
+    }
+
+    fun toggleFuel(fuel: FuelType) {
+        viewModelScope.launch {
+            settingsRepository.update { settings ->
+                val current = settings.fuels
+                val updated = when {
+                    fuel in current && current.size > 1 -> current - fuel
+                    fuel !in current -> current + fuel
+                    else -> current
+                }
+                settings.copy(fuels = updated)
+            }
+        }
+    }
+
+    fun toggleCountry(country: Country) {
+        viewModelScope.launch {
+            settingsRepository.update { settings ->
+                val current = settings.countries
+                settings.copy(
+                    countries = when {
+                        country in current && current.size > 1 -> current - country
+                        country !in current -> current + country
+                        else -> current
+                    },
+                )
+            }
+        }
+    }
+
+    fun setRouteRadius(km: Int) {
+        viewModelScope.launch { settingsRepository.update { it.copy(routeRadiusKm = km) } }
+    }
+
+    fun setRouteMaxDetour(minutes: Int) {
+        viewModelScope.launch { settingsRepository.update { it.copy(routeMaxDetourMinutes = minutes) } }
+    }
+
+    fun toggleFavorite(station: Station) {
+        val key = "${station.id.country.isoCode}:${station.id.sourceId}"
+        viewModelScope.launch {
+            settingsRepository.update { settings ->
+                val next = if (key in settings.favoriteStations) {
+                    settings.favoriteStations - key
+                } else {
+                    settings.favoriteStations + key
+                }
+                settings.copy(favoriteStations = next)
+            }
+        }
+    }
+
+    fun openStation(station: Station) {
+        navigator.openStation(station.location, station.brand.ifBlank { station.city })
+    }
+
+    fun dismissWifiWarning() {
+        _state.update { it.copy(wifiWarning = false) }
+    }
+
+    fun onLocationPermissionResult(granted: Boolean) {
+        _state.update { it.copy(hasLocationPermission = granted) }
+        if (granted) resolveLocation() else loadList()
+    }
+
+    fun useCurrentLocation() {
+        viewModelScope.launch {
+            val point = locationProvider.currentLocation()
+            if (point != null) {
+                _state.update {
+                    it.copy(
+                        userLocation = point,
+                        center = point,
+                        searchQuery = String.format(java.util.Locale.getDefault(), "%.5f, %.5f", point.latitude, point.longitude),
+                        searchResults = emptyList(),
+                        placeSelected = true,
+                    )
+                }
+                loadList()
+            }
+        }
+    }
+
+    fun clearCenter() {
+        _state.update { it.copy(center = null) }
+        loadList()
+    }
+
+    fun onSearchQueryChange(query: String) {
+        _state.update {
+            it.copy(
+                searchQuery = query,
+                searchResults = emptyList(),
+                searching = query.length >= 2,
+                placeSelected = false,
+            )
+        }
+        searchJob?.cancel()
+        if (query.isBlank()) {
+            _state.update { it.copy(center = null) }
+            loadList()
+            return
+        }
+        if (query.length < 2) return
+        searchJob = viewModelScope.launch {
+            val results = geocoding.search(query, limit = 8)
+            _state.update { it.copy(searchResults = results, searching = false) }
+        }
+    }
+
+    fun setCenter(point: GeoPoint) {
+        _state.update {
+            it.copy(
+                center = point,
+                searchQuery = String.format(java.util.Locale.getDefault(), "%.5f, %.5f", point.latitude, point.longitude),
+                searchResults = emptyList(),
+                placeSelected = true,
+            )
+        }
+        loadList()
+    }
+
+    fun clearPlace() {
+        searchJob?.cancel()
+        _state.update {
+            it.copy(center = null, searchQuery = "", searchResults = emptyList(), placeSelected = false)
+        }
+        loadList()
+    }
+
+    fun onMapTap(point: GeoPoint) {
+        val label = String.format(java.util.Locale.getDefault(), "%.5f, %.5f", point.latitude, point.longitude)
+        _state.update {
+            it.copy(
+                center = point,
+                searchQuery = label,
+                searchResults = emptyList(),
+                placeSelected = true,
+            )
+        }
+        loadList()
+    }
+
+    fun onPlaceSelected(place: PlaceResult) {
+        _state.update {
+            it.copy(
+                center = place.point,
+                searchQuery = place.name,
+                searchResults = emptyList(),
+                placeSelected = true,
+            )
+        }
+        loadList()
+    }
+
+    fun refresh(force: Boolean = false) {
+        if (_state.value.status == HomeStatus.Loading) return
+        val startedAt = System.nanoTime()
+        viewModelScope.launch {
+            val settings = settingsRepository.current()
+            if (!force && settings.wifiOnlyUpdates && !connectivity.isOnWifi()) {
+                _state.update { it.copy(wifiWarning = true) }
+                return@launch
+            }
+            _state.update { it.copy(status = HomeStatus.Loading, wifiWarning = false) }
+            val current = _state.value
+            var updatedStations = 0
+            var updatedPrices = 0
+            var anyUpdated = false
+            var anyFailed = false
+            for (country in current.countries) {
+                val regions = if (country == Country.ES) regionsToRefresh(current) else emptyList()
+                val report = runCatching { refreshPrices.refresh(country, regions) }
+                    .getOrElse { RefreshReport.Failed(it.message.orEmpty()) }
+                Log.d(
+                    "HomeViewModel",
+                    "refresh $country regions=$regions took " +
+                        "${(System.nanoTime() - startedAt) / 1_000_000} ms -> $report",
+                )
+                when (report) {
+                    RefreshReport.NotModified -> Unit
+                    is RefreshReport.Failed -> anyFailed = true
+                    is RefreshReport.Updated -> {
+                        anyUpdated = true
+                        updatedStations += report.stations
+                        updatedPrices += report.prices
+                    }
+                }
+            }
+            when {
+                anyUpdated -> {
+                    _state.update {
+                        it.copy(
+                            status = HomeStatus.Updated,
+                            updatedStations = updatedStations,
+                            updatedPrices = updatedPrices,
+                        )
+                    }
+                    loadList()
+                }
+                anyFailed -> _state.update { it.copy(status = HomeStatus.Error) }
+                else -> _state.update { it.copy(status = HomeStatus.NotModified) }
+            }
+        }
+    }
+
+    private fun watchAutomaticMapTheme() {
+        viewModelScope.launch {
+            while (isActive) {
+                delay(60_000)
+                val settings = settingsRepository.current()
+                if (settings.mapTheme != MapTheme.AUTO) continue
+                val resolved = MapStyle.resolve(settings, themeResolver.isSystemDark())
+                _state.update {
+                    if (it.mapStyleUrl == resolved) it else it.copy(mapStyleUrl = resolved)
+                }
+            }
+        }
+    }
+
+    private fun observeSettings() {
+        viewModelScope.launch {
+            settingsRepository.settings.collect { settings ->
+                val previous = _state.value
+                var filtersChanged = previous.countries != settings.countries ||
+                    previous.fuels != settings.fuels ||
+                    previous.radiusKm != settings.radiusKm
+                filtersChanged = filtersChanged ||
+                    previous.favoritesOnly != settings.favoritesOnly ||
+                    previous.openFilter != settings.openFilter
+                val favoritesChanged = previous.favoriteStations != settings.favoriteStations
+                if (settings.favoritesOnly && settings.favoriteStations.isEmpty()) {
+                    settingsRepository.update { it.copy(favoritesOnly = false) }
+                }
+                _state.update {
+                    it.copy(
+                        countries = settings.countries,
+                        fuels = settings.fuels,
+                        radiusKm = settings.radiusKm,
+                        favoritesOnly = settings.favoritesOnly,
+                        openFilter = settings.openFilter,
+                        routeRadiusKm = settings.routeRadiusKm,
+                        routeMaxDetourMinutes = settings.routeMaxDetourMinutes,
+                        favoriteStations = settings.favoriteStations,
+                        mapStyleUrl = MapStyle.resolve(settings, themeResolver.isSystemDark()),
+                    )
+                }
+                if (filtersChanged || favoritesChanged) loadList()
+                if ((settings.countries - previous.countries).isNotEmpty()) {
+                    refresh()
+                }
+                if (!autoRefreshChecked) {
+                    autoRefreshChecked = true
+                    maybeAutoRefresh(settings)
+                }
+            }
+        }
+    }
+
+    private suspend fun maybeAutoRefresh(settings: AppSettings) {
+        if (!connectivity.isOnline()) return
+        val now = kotlin.time.Clock.System.now()
+        val stale = settings.countries.any { country ->
+            val snapshot = snapshots.get(country)
+            val timestamp = snapshot?.officialUpdatedAt ?: snapshot?.fetchedAt
+            val ageMinutes = timestamp?.let { (now - it).inWholeMinutes }
+            ageMinutes == null || ageMinutes >= settings.refreshIntervalMinutes
+        }
+        if (!stale) return
+        refresh()
+    }
+
+    private suspend fun regionsToRefresh(state: HomeUiState): List<String> {
+        val point = state.center ?: state.userLocation
+        if (point != null) {
+            val near = stations.regionsNear(point, REGION_RADIUS_METRES, Country.ES)
+            if (near.isNotEmpty()) return near.take(MAX_REGIONS)
+        }
+        return stations.regionsFor(Country.ES).take(MAX_REGIONS)
+    }
+
+    private fun resolveLocation() {
+        viewModelScope.launch {
+            val point = locationProvider.currentLocation()
+            if (point != null) {
+                _state.update { it.copy(userLocation = point, center = point) }
+                loadList()
+            }
+        }
+    }
+
+    private fun loadList() {
+        val generation = ++loadGeneration
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            val current = _state.value
+            val all = if (current.center != null) {
+                stations.nearby(current.center, current.radiusKm * 1000)
+                    .filter { station -> station.id.country in current.countries }
+            } else {
+                stations.allFor(current.countries)
+            }
+            val filtered = all
+                .filter { station -> station.prices.any { it.fuel in current.fuels } }
+                .filter { station ->
+                    !current.favoritesOnly || "${station.id.country.isoCode}:${station.id.sourceId}" in current.favoriteStations
+                }
+                .filter { station ->
+                    when (current.openFilter) {
+                        OpenFilter.ALL -> true
+                        OpenFilter.OPEN -> stationOpening(station).state == StationOpenState.OPEN
+                        OpenFilter.CLOSED -> stationOpening(station).state == StationOpenState.CLOSED
+                    }
+                }
+            val primary = current.fuels.firstOrNull() ?: FuelType.DIESEL_A
+            val sorted = when (current.sort) {
+                StationSort.PRICE -> filtered.sortedWith(
+                    compareBy(
+                        { station: Station -> station.priceOf(primary)?.price?.value ?: Int.MAX_VALUE },
+                        { station: Station -> station.brand.ifBlank { station.city } },
+                    ),
+                )
+                StationSort.DISTANCE -> filtered.sortedBy { station ->
+                    current.center?.let { GeoMath.distanceMetres(it, station.location) } ?: Double.MAX_VALUE
+                }
+                StationSort.NAME -> filtered.sortedBy { station ->
+                    station.brand.ifBlank { station.city }.lowercase()
+                }
+            }
+            val tiersByCountry = current.countries.associateWith { country ->
+                runCatching { stations.priceTiers(country, primary) }.getOrNull()
+            }
+            val snapshot = current.countries.mapNotNull { snapshots.get(it) }
+                .maxByOrNull { it.officialUpdatedAt ?: it.fetchedAt }
+            val timestamp = snapshot?.officialUpdatedAt ?: snapshot?.fetchedAt
+            if (!isActive || generation != loadGeneration) return@launch
+            val ageMinutes = timestamp?.let { (kotlin.time.Clock.System.now() - it).inWholeMinutes }
+            _state.update {
+                it.copy(
+                    stations = sorted,
+                    priceTiersByCountry = tiersByCountry,
+                    freshnessAgeMinutes = ageMinutes,
+                    freshnessIsOfficial = snapshot?.officialUpdatedAt != null,
+                )
+            }
+        }
+    }
+
+    private companion object {
+        const val REGION_RADIUS_METRES = 80_000
+        const val MAX_REGIONS = 4
+    }
+}

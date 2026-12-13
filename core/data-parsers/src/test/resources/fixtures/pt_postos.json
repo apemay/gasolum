@@ -1,0 +1,58 @@
+{
+ "status": true,
+ "mensagem": "sucesso",
+ "resultado": [
+  {
+   "Id": 69403,
+   "Nome": "E.S. CARRIÇA",
+   "TipoPosto": "Outro",
+   "Municipio": "Viseu",
+   "Preco": "1,599 €",
+   "Marca": "REPSOL",
+   "Combustivel": "Gasolina simples 95",
+   "DataAtualizacao": "2026-12-12 09:05",
+   "Distrito": "Viseu",
+   "Morada": "E.N. 337",
+   "Localidade": "Carriça",
+   "CodPostal": "3510-899",
+   "Latitude": 40.65532,
+   "Longitude": -7.98769,
+   "Quantidade": 2940
+  },
+  {
+   "Id": 69403,
+   "Nome": "E.S. CARRIÇA",
+   "TipoPosto": "Outro",
+   "Municipio": "Viseu",
+   "Preco": "1,459 €",
+   "Marca": "REPSOL",
+   "Combustivel": "Gasóleo simples",
+   "DataAtualizacao": "2026-12-12 09:05",
+   "Distrito": "Viseu",
+   "Morada": "E.N. 337",
+   "Localidade": "Carriça",
+   "CodPostal": "3510-899",
+   "Latitude": 40.65532,
+   "Longitude": -7.98769,
+   "Quantidade": 2940
+  },
+  {
+   "Id": 79063,
+   "Nome": "Transforpel Marinha Grande",
+   "TipoPosto": "Outro",
+   "Municipio": "Marinha Grande",
+   "Preco": "0,930 €",
+   "Marca": "TRANSFORPEL",
+   "Combustivel": "GPL Auto",
+   "DataAtualizacao": "2026-12-11 19:30",
+   "Distrito": "Leiria",
+   "Morada": "Zona Industrial da Embra",
+   "Localidade": "Marinha Grande",
+   "CodPostal": "2430-091",
+   "Latitude": 39.7503,
+   "Longitude": -8.96818,
+   "Quantidade": 13592
+  }
+ ],
+ "token": null
+}

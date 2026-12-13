@@ -1,0 +1,164 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package io.github.apemay.gasolum.ui.onboarding
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import io.github.apemay.gasolum.core.domain.AppSettings
+import io.github.apemay.gasolum.core.domain.Country
+import io.github.apemay.gasolum.core.domain.FuelType
+import io.github.apemay.gasolum.core.domain.RefreshPricesUseCase
+import io.github.apemay.gasolum.core.domain.RefreshReport
+import io.github.apemay.gasolum.core.domain.SettingsRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+enum class OnboardingStep { Welcome, Fuel, Permissions, Support, Download, Ready }
+
+private fun regionalCountry(): Country? {
+    val region = java.util.Locale.getDefault().country
+    return Country.entries.firstOrNull { it.isoCode.equals(region, ignoreCase = true) }
+}
+
+data class OnboardingUiState(
+    val step: OnboardingStep = OnboardingStep.Welcome,
+    val countries: Set<Country> = regionalCountry()?.let(::setOf) ?: emptySet(),
+    val fuels: List<FuelType> = emptyList(),
+    val locationAsked: Boolean = false,
+    val downloading: Boolean = false,
+    val downloaded: Boolean = false,
+    val downloadError: Boolean = false,
+    val downloadingCountry: Country? = null,
+)
+
+class OnboardingViewModel(
+    private val settingsRepository: SettingsRepository,
+    private val refreshPrices: RefreshPricesUseCase,
+) : ViewModel() {
+
+    private var downloadJob: Job? = null
+
+    private val _state = MutableStateFlow(OnboardingUiState())
+    val state: StateFlow<OnboardingUiState> = _state.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            val stored = settingsRepository.current()
+            _state.update {
+                it.copy(
+                    countries = stored.countries.ifEmpty { it.countries },
+                    fuels = stored.fuels,
+                )
+            }
+        }
+    }
+
+    fun toggleCountry(country: Country) {
+        val current = _state.value.countries
+        val updated = when {
+            country in current && current.size > 1 -> current - country
+            country !in current -> current + country
+            else -> current
+        }
+        _state.update { it.copy(countries = updated) }
+        viewModelScope.launch { settingsRepository.update { it.copy(countries = updated) } }
+    }
+
+    fun toggleFuel(fuel: FuelType) {
+        val current = _state.value.fuels
+        val updated = when {
+            fuel in current -> current - fuel
+            current.size >= AppSettings.MAX_FUELS -> current
+            else -> current + fuel
+        }
+        _state.update { it.copy(fuels = updated) }
+        viewModelScope.launch { settingsRepository.update { it.copy(fuels = updated) } }
+    }
+
+    fun next() {
+        val current = _state.value
+        if (current.step == OnboardingStep.Welcome && current.countries.isEmpty()) return
+        if (current.step == OnboardingStep.Fuel && current.fuels.isEmpty()) return
+        if (current.step == OnboardingStep.Welcome || current.step == OnboardingStep.Fuel) {
+            viewModelScope.launch {
+                settingsRepository.update {
+                    it.copy(countries = current.countries, fuels = current.fuels)
+                }
+            }
+        }
+        val next = OnboardingStep.entries.getOrNull(current.step.ordinal + 1) ?: return
+        _state.update { it.copy(step = next) }
+        if (next == OnboardingStep.Download) startDownload()
+    }
+
+    fun back() {
+        if (_state.value.downloading) return
+        val step = _state.value.step
+        val previous = OnboardingStep.entries.getOrNull(step.ordinal - 1) ?: return
+        _state.update { it.copy(step = previous) }
+    }
+
+    fun startDownload() {
+        if (_state.value.downloading || _state.value.downloaded) return
+        downloadJob?.cancel()
+        downloadJob = viewModelScope.launch {
+            _state.update {
+                it.copy(downloading = true, downloadError = false, downloaded = false)
+            }
+            for (country in _state.value.countries) {
+                _state.update { it.copy(downloadingCountry = country) }
+                val report = runCatching { refreshPrices.refresh(country) }
+                    .getOrElse { RefreshReport.Failed(it.message.orEmpty()) }
+                if (report is RefreshReport.Failed) {
+                    _state.update {
+                        it.copy(
+                            downloading = false,
+                            downloadingCountry = null,
+                            downloadError = true,
+                        )
+                    }
+                    return@launch
+                }
+            }
+            _state.update {
+                it.copy(
+                    step = OnboardingStep.Ready,
+                    downloading = false,
+                    downloadingCountry = null,
+                    downloaded = true,
+                )
+            }
+        }
+    }
+
+    fun skipDownload() {
+        downloadJob?.cancel()
+        _state.update {
+            it.copy(
+                step = OnboardingStep.Ready,
+                downloading = false,
+                downloadingCountry = null,
+                downloadError = false,
+            )
+        }
+    }
+
+    fun onPermissionResult() {
+        _state.update { it.copy(locationAsked = true) }
+        next()
+    }
+
+    fun finish() {
+        val countries = _state.value.countries
+        val fuels = _state.value.fuels
+        if (countries.isEmpty() || fuels.isEmpty()) return
+        viewModelScope.launch {
+            settingsRepository.update {
+                it.copy(countries = countries, fuels = fuels, onboardingDone = true)
+            }
+        }
+    }
+}

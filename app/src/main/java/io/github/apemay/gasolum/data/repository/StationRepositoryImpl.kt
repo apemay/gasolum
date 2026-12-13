@@ -1,0 +1,94 @@
+/*
+ * Gasolum — Copyright (C) 2026 apemay
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+package io.github.apemay.gasolum.data.repository
+
+import io.github.apemay.gasolum.core.domain.Country
+import io.github.apemay.gasolum.core.domain.FuelType
+import io.github.apemay.gasolum.core.domain.GeoMath
+import io.github.apemay.gasolum.core.domain.GeoPoint
+import io.github.apemay.gasolum.core.domain.PriceTiers
+import io.github.apemay.gasolum.core.domain.Station
+import io.github.apemay.gasolum.core.domain.StationId
+import io.github.apemay.gasolum.core.domain.StationRepository
+import io.github.apemay.gasolum.data.local.StationDao
+import io.github.apemay.gasolum.data.local.stationKey
+import io.github.apemay.gasolum.data.local.toDomain
+import io.github.apemay.gasolum.data.local.toEntity
+import io.github.apemay.gasolum.data.local.toPriceEntities
+
+class StationRepositoryImpl(
+    private val dao: StationDao,
+) : StationRepository {
+
+    override suspend fun upsertAll(stations: List<Station>) {
+        if (stations.isEmpty()) return
+        dao.insertStations(stations.map { it.toEntity() })
+        dao.insertPrices(stations.flatMap { it.toPriceEntities() })
+    }
+
+    override suspend fun nearby(center: GeoPoint, radiusMetres: Int, fuel: FuelType?): List<Station> {
+        val box = GeoMath.boundingBox(center, radiusMetres.toDouble())
+        val entities = dao.withinBoundingBox(
+            minLat = box.minLatitude,
+            maxLat = box.maxLatitude,
+            minLon = box.minLongitude,
+            maxLon = box.maxLongitude,
+        )
+        if (entities.isEmpty()) return emptyList()
+
+        val keys = entities.map { it.stationKey }
+        val prices = dao.pricesFor(keys).groupBy { it.stationKey }
+        return entities
+            .map { it.toDomain(prices[it.stationKey].orEmpty()) }
+            .filter { station -> fuel == null || station.prices.any { it.fuel == fuel } }
+            .filter { GeoMath.distanceMetres(center, it.location) <= radiusMetres }
+            .sortedBy { GeoMath.distanceMetres(center, it.location) }
+    }
+
+    override suspend fun byIds(ids: List<StationId>): List<Station> {
+        if (ids.isEmpty()) return emptyList()
+        val keys = ids.map { "${it.country.isoCode}:${it.sourceId}" }
+        val prices = dao.pricesFor(keys).groupBy { it.stationKey }
+        return dao.byKeys(keys).map { it.toDomain(prices[it.stationKey].orEmpty()) }
+    }
+
+    override suspend fun deleteByCountry(country: Country) {
+        dao.deletePricesFor(country.isoCode)
+        dao.deleteStationsFor(country.isoCode)
+    }
+
+    override suspend fun regionsFor(country: Country): List<String> = dao.regionsFor(country.isoCode)
+
+    override suspend fun regionsNear(center: GeoPoint, radiusMetres: Int, country: Country): List<String> {
+        val box = GeoMath.boundingBox(center, radiusMetres.toDouble())
+        return dao.regionsWithin(
+            country = country.isoCode,
+            minLat = box.minLatitude,
+            maxLat = box.maxLatitude,
+            minLon = box.minLongitude,
+            maxLon = box.maxLongitude,
+        )
+    }
+
+    override suspend fun deleteAll() = dao.deleteAllData()
+
+    override suspend fun allFor(countries: Set<Country>): List<Station> {
+        if (countries.isEmpty()) return emptyList()
+        val entities = dao.forCountries(countries.map { it.isoCode })
+        if (entities.isEmpty()) return emptyList()
+        val prices = dao.pricesFor(entities.map { it.stationKey }).groupBy { it.stationKey }
+        return entities.map { it.toDomain(prices[it.stationKey].orEmpty()) }
+    }
+
+    override suspend fun priceTiers(country: Country, fuel: FuelType): PriceTiers? {
+        val prices = dao.pricesForFuel(country.isoCode, fuel.id).sorted()
+        if (prices.isEmpty()) return null
+        val last = prices.lastIndex
+        val cuts = (1..4).map { part ->
+            prices[((prices.size * part) / 5).coerceIn(0, last)]
+        }
+        return PriceTiers(cuts)
+    }
+}

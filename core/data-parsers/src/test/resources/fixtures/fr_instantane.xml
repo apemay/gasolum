@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<pdv_liste>
+ <pdv id="34150003" latitude="4365100" longitude="354700" cp="34150" pop="R">
+  <adresse>Route de Pézenas</adresse>
+  <ville>GIGNAC</ville>
+  <horaires automate-24-24="1"><jour id="1" nom="Lundi" ferme=""/></horaires>
+  <prix nom="Gazole" id="1" maj="2026-12-12 08:30:00" valeur="1.863"/>
+  <prix nom="SP95" id="2" maj="2026-12-12 08:30:00" valeur="1.799"/>
+  <prix nom="E85" id="3" maj="2026-12-11 18:00:00" valeur="0.949"/>
+ </pdv>
+ <pdv id="13055001" latitude="4352830" longitude="517300" cp="13055" pop="A">
+  <adresse>A7 Aire de Lanson</adresse>
+  <ville>LANCON</ville>
+  <horaires automate-24-24="0"><jour id="1" nom="Lundi" ferme="1"/></horaires>
+  <prix nom="Gazole" id="1" maj="2026-12-12 09:15:00" valeur="1.912"/>
+  <prix nom="SP98" id="6" maj="2026-12-12 09:15:00" valeur="1.999"/>
+ </pdv>
+</pdv_liste>

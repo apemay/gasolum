@@ -1,0 +1,11 @@
+# Normaliza finales de línea y marca binarios
+* text=auto eol=lf
+*.jar binary
+*.bat text eol=crlf
+*.apk binary
+*.aab binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.pbf binary
+*.rd5 binary

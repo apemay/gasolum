@@ -1,0 +1,63 @@
+/*
+ * Gasolum — Copyright (C) 2026 apemay
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+package io.github.apemay.gasolum.core.domain
+
+/** Price download request. */
+data class PriceRequest(
+    /** Cache validator returned by the source last time. */
+    val etag: String? = null,
+    val lastModified: String? = null,
+    /**
+     * Regions of interest (MITECO province, district…). If empty, the source
+     * decides: Spain downloads the national dump and the rest ignore it.
+     */
+    val regions: List<String> = emptyList(),
+)
+
+/** Result of downloading a price source. */
+sealed interface FetchOutcome {
+    /** The source responded 304 Not Modified. */
+    data object NotModified : FetchOutcome
+
+    data class Fetched(
+        val stations: List<Station>,
+        val freshness: DataFreshness,
+        val etag: String? = null,
+        val lastModified: String? = null,
+    ) : FetchOutcome
+
+    data class Failed(val reason: String, val cause: Throwable? = null) : FetchOutcome
+}
+
+interface PriceSource {
+    val country: Country
+
+    suspend fun fetch(request: PriceRequest = PriceRequest()): FetchOutcome
+}
+
+interface StationRepository {
+    suspend fun upsertAll(stations: List<Station>)
+
+    suspend fun nearby(center: GeoPoint, radiusMetres: Int, fuel: FuelType? = null): List<Station>
+
+    suspend fun byIds(ids: List<StationId>): List<Station>
+
+    suspend fun deleteByCountry(country: Country)
+
+    /** Provinces/districts present in the database for a country. */
+    suspend fun regionsFor(country: Country): List<String>
+
+    /** Provinces/districts with stations within the given radius. */
+    suspend fun regionsNear(center: GeoPoint, radiusMetres: Int, country: Country): List<String>
+
+    /** All stored stations for the selected countries (to list without GPS). */
+    suspend fun allFor(countries: Set<Country>): List<Station>
+
+    /** Cut points for the three price tiers of a country and fuel (in thousandths). */
+    suspend fun priceTiers(country: Country, fuel: FuelType): PriceTiers?
+
+    /** Deletes all downloaded data. */
+    suspend fun deleteAll()
+}

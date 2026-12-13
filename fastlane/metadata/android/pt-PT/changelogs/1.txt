@@ -1,0 +1,9 @@
+Primeira versão pública.
+
+• Preços oficiais de Espanha, França e Portugal, com vários países.
+• Postos próximos por preço/distância, com filtros de raio, abertos e favoritos.
+• Ficha com horário, preço por litro e como chegar.
+• Modo rota com desvios reais, marcadores e lista ordenável.
+• Cópias de segurança JSON manuais e automáticas de definições e favoritos.
+• Mapas offline com pesquisa de ruas e municípios.
+• Inglês, espanhol, português e francês.

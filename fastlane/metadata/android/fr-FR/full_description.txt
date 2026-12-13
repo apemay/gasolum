@@ -1,0 +1,11 @@
+Gasolum affiche les prix officiels des carburants d’Espagne (MITECO), de France (Roulez-Éco) et du Portugal (DGEG) et trouve les stations les moins chères près de vous ou sur votre trajet, en calculant le vrai détour sur votre téléphone.
+
+• Prix officiels téléchargés directement depuis les sources publiques. Sans compte, sans publicité, sans traqueur ni analyse d’usage.
+• Stations proches triées par prix ou distance, avec un rayon configurable.
+• Mode itinéraire : choisissez le départ et l’arrivée et voyez les stations du trajet avec le temps et la distance supplémentaires réels de chaque arrêt, pas une estimation à vol d’oiseau.
+• Compatible avec votre application de navigation : OsmAnd, Organic Maps, Google Maps, Waze…, y compris les itinéraires avec arrêt.
+• Carte MapLibre avec des styles libres basés sur OpenStreetMap.
+• Recherche d’adresses hors ligne : téléchargez une région et cherchez rues et communes sans internet.
+• Anglais, espagnol, portugais et français.
+
+Gasolum est un logiciel libre (GPLv3). Son code est public et il n’a aucun serveur propre : chaque téléchargement va de la source officielle à votre téléphone.
