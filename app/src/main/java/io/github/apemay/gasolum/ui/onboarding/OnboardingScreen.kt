@@ -288,7 +288,7 @@ private fun FuelStep(
                 Text(
                     text = fuelLabel(fuel),
                     style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(start = 8.dp),
+                    modifier = Modifier.weight(1f).padding(start = 8.dp),
                 )
                 if (fuel == fuels.firstOrNull()) {
                     Text(
