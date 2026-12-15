@@ -383,4 +383,5 @@ Only HTTPS URLs are allowed.</string>
     <string name="about_more">See more details</string>
     <string name="about_github">GitHub</string>
     <string name="map_standard_view">Standard map</string>
+    <string name="route_detour_over_limit_value">Beyond the maximum detour (%1$d min · %2$s)</string>
 </resources>

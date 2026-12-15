@@ -630,9 +630,9 @@ class RouteViewModel(
                             failure = DetourFailure.UNREACHABLE,
                             hidden = current.hideUnreachable,
                         )
-                        DetourComputation.OverLimit -> row.copy(
+                        is DetourComputation.OverLimit -> row.copy(
                             state = DetourLoadState.FAILED,
-                            detour = null,
+                            detour = computation.detour,
                             failure = DetourFailure.OVER_LIMIT,
                             hidden = false,
                         )

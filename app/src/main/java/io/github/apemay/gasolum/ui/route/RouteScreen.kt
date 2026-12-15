@@ -648,7 +648,7 @@ private fun RouteStatusContent(
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         } ?: Text(
-                            text = failureText(row.failure),
+                            text = failureText(row.failure, row.detour),
                             style = MaterialTheme.typography.bodySmall,
                         )
 
@@ -664,7 +664,7 @@ private fun RouteStatusContent(
                         }
 
                         DetourLoadState.FAILED -> Text(
-                            text = failureText(row.failure),
+                            text = failureText(row.failure, row.detour),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -698,13 +698,20 @@ private fun RouteStatusContent(
 }
 
 @Composable
-private fun failureText(failure: DetourFailure?): String = stringResource(
-    when (failure) {
-        DetourFailure.UNREACHABLE -> R.string.route_detour_unreachable
-        DetourFailure.OVER_LIMIT -> R.string.route_detour_over_limit
-        null -> R.string.route_detour_failed
-    },
-)
+private fun failureText(failure: DetourFailure?, detour: DetourResult? = null): String = when {
+    failure == DetourFailure.OVER_LIMIT && detour != null -> stringResource(
+        R.string.route_detour_over_limit_value,
+        detour.detourTimeSeconds / 60,
+        detourDistanceLabel(detour.detourDistanceMetres),
+    )
+    else -> stringResource(
+        when (failure) {
+            DetourFailure.UNREACHABLE -> R.string.route_detour_unreachable
+            DetourFailure.OVER_LIMIT -> R.string.route_detour_over_limit
+            null -> R.string.route_detour_failed
+        },
+    )
+}
 
 private fun detourDistanceLabel(metres: Int): String =
     if (metres < 1_000) "$metres m" else String.format(Locale.getDefault(), "%.1f km", metres / 1_000.0)
@@ -781,16 +788,31 @@ private fun PickMap(
             map.uiSettings.isAttributionEnabled = false
             mapRef = map
             map.addOnMapClickListener { latLng ->
-                val click = GeoPoint(latLng.latitude, latLng.longitude)
-                val nearest = currentStationById.values.minByOrNull { station ->
-                    GeoMath.distanceMetres(click, station.location)
+                val screenPoint = map.projection.toScreenLocation(latLng)
+                val feature = map.queryRenderedFeatures(
+                    screenPoint,
+                    ROUTE_PIN_HIT_LAYER,
+                    ROUTE_PIN_LAYER,
+                ).firstOrNull()
+                val stationId = feature?.let {
+                    runCatching { it.getStringProperty(PROPERTY_STATION_ID) }.getOrNull()
                 }
-                if (nearest != null && GeoMath.distanceMetres(click, nearest.location) <= 300) {
-                    currentOnSelectStation(nearest)
+                val selected = stationId?.let { currentStationById[it] }
+                if (selected != null) {
+                    currentOnSelectStation(selected)
+                    true
                 } else {
-                    currentOnTap(click)
+                    val click = GeoPoint(latLng.latitude, latLng.longitude)
+                    val nearest = currentStationById.values.minByOrNull { station ->
+                        GeoMath.distanceMetres(click, station.location)
+                    }
+                    if (nearest != null && GeoMath.distanceMetres(click, nearest.location) <= 300) {
+                        currentOnSelectStation(nearest)
+                    } else {
+                        currentOnTap(click)
+                    }
+                    true
                 }
-                true
             }
         }
     }

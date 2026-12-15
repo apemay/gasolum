@@ -88,6 +88,11 @@ fun StationDetailsSheet(
         else -> stringResource(R.string.station_price_date_unknown)
     }
     val distanceText = when {
+        detourFailure == DetourFailure.OVER_LIMIT && detour != null -> stringResource(
+            R.string.route_detour_over_limit_value,
+            detour.detourTimeSeconds / 60,
+            distanceLabel(detour.detourDistanceMetres.toDouble()),
+        )
         detour != null -> stringResource(
             R.string.station_detour_summary,
             distanceLabel(detour.detourDistanceMetres.toDouble()),
