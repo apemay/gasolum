@@ -207,7 +207,7 @@ class HttpPriceSource(
     }.getOrNull()
 
     companion object {
-        const val DEFAULT_USER_AGENT = "Gasolum/0.1.0 (+https://github.com/apemay/gasolum)"
+        const val DEFAULT_USER_AGENT = "Gasolum/0.2.0 (+https://github.com/apemay/gasolum)"
         const val SPAIN_NATIONAL =
             "https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/" +
                 "PreciosCarburantes/EstacionesTerrestres/"
