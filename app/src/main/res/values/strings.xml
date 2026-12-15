@@ -54,7 +54,7 @@ Only HTTPS URLs are allowed.</string>
     <string name="route_use_location">My location</string>
     <string name="route_hint">Tap the map to set the destination, or use your location as origin.</string>
     <string name="route_downloading">Downloading %1$d%%</string>
-    <string name="route_calculating">Calculating detours…</string>
+    <string name="route_calculating">Calculating route…</string>
     <string name="route_no_location">No location. Set the origin on the map.</string>
     <string name="route_no_route">No route found between these points</string>
     <string name="route_no_map">Could not download the route maps.</string>

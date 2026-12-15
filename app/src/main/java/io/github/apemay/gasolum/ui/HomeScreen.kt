@@ -271,15 +271,7 @@ fun HomeScreen(
                                     R.string.route_downloading,
                                     progress,
                                 )
-                                RouteStatus.Calculating -> if (total > 0) {
-                                    stringResource(
-                                        R.string.route_calculating_progress,
-                                        done,
-                                        total,
-                                    )
-                                } else {
-                                    stringResource(R.string.route_calculating)
-                                }
+                                RouteStatus.Calculating -> stringResource(R.string.route_calculating)
                                 else -> null
                             },
                             busy = busy,

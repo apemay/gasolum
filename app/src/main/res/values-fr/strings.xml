@@ -54,7 +54,7 @@ Seules les URL https sont autorisées.</string>
     <string name="route_use_location">Ma position</string>
     <string name="route_hint">Touchez la carte pour définir l’arrivée ou utilisez votre position comme départ.</string>
     <string name="route_downloading">Téléchargement %1$d%%</string>
-    <string name="route_calculating">Calcul des détours…</string>
+    <string name="route_calculating">Calcul de l’itinéraire…</string>
     <string name="route_no_location">Pas de position. Définissez le départ sur la carte.</string>
     <string name="route_no_route">Aucun itinéraire trouvé entre ces points</string>
     <string name="route_no_map">Impossible de télécharger les cartes de l’itinéraire.</string>

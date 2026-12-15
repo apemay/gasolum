@@ -54,7 +54,7 @@ Solo se permiten URLs https.</string>
     <string name="route_use_location">Mi ubicación</string>
     <string name="route_hint">Toca el mapa para fijar el destino o usa tu ubicación como origen.</string>
     <string name="route_downloading">Descargando %1$d%%</string>
-    <string name="route_calculating">Calculando desvíos…</string>
+    <string name="route_calculating">Calculando ruta…</string>
     <string name="route_no_location">Sin ubicación. Fija el origen en el mapa.</string>
     <string name="route_no_route">No se ha encontrado ruta entre esos puntos</string>
     <string name="route_no_map">No se han podido descargar los mapas de la ruta.</string>
