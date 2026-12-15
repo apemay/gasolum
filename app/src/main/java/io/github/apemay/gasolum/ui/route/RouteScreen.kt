@@ -870,9 +870,11 @@ private fun PickMap(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             MapControl(
-                iconRes = R.drawable.ic_layers,
-                description = stringResource(R.string.map_satellite),
-                active = satellite,
+                iconRes = if (satellite) R.drawable.ic_satellite else R.drawable.ic_map,
+                description = stringResource(
+                    if (satellite) R.string.map_standard_view
+                    else R.string.map_satellite,
+                ),
             ) {
                 satellite = !satellite
             }

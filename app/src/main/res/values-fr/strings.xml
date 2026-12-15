@@ -382,4 +382,5 @@ Seules les URL https sont autorisées.</string>
     <string name="about_created_by">Créé par apemay</string>
     <string name="about_more">Voir plus de détails</string>
     <string name="about_github">GitHub</string>
+    <string name="map_standard_view">Carte standard</string>
 </resources>
