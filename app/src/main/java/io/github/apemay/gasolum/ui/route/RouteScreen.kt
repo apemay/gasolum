@@ -92,6 +92,9 @@ import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.core.domain.PriceTiers
 import io.github.apemay.gasolum.core.domain.GeoMath
 import io.github.apemay.gasolum.core.domain.GeoPoint
+import io.github.apemay.gasolum.core.domain.PlaceResult
+import io.github.apemay.gasolum.core.domain.favoriteLocationId
+import io.github.apemay.gasolum.core.domain.favoriteRouteId
 import io.github.apemay.gasolum.core.domain.Station
 import io.github.apemay.gasolum.core.domain.routing.DetourResult
 import kotlinx.coroutines.delay
@@ -155,6 +158,17 @@ fun RouteScreen(
 ) {
     val viewModel: RouteViewModel = viewModel(factory = routeViewModelFactory())
     val state by viewModel.state.collectAsState()
+    val originFavorite = state.origin?.let { point ->
+        state.favoriteLocations.any { it.id == favoriteLocationId(point) }
+    } == true
+    val destinationFavorite = state.destination?.let { point ->
+        state.favoriteLocations.any { it.id == favoriteLocationId(point) }
+    } == true
+    val routeFavorite = state.origin?.let { origin ->
+        state.destination?.let { destination ->
+            state.favoriteRoutes.any { it.id == favoriteRouteId(origin, destination) }
+        }
+    } == true
     var selectedStation by remember { mutableStateOf<Station?>(null) }
     var focusedField by remember { mutableStateOf<PickMode?>(null) }
     var mapCenter by remember { mutableStateOf<GeoPoint?>(null) }
@@ -177,7 +191,10 @@ fun RouteScreen(
     val density = LocalDensity.current
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(Unit) { viewModel.resumeRouteIfNeeded() }
+    LaunchedEffect(Unit) {
+        viewModel.reloadNavigation()
+        viewModel.resumeRouteIfNeeded()
+    }
     DisposableEffect(Unit) {
         onDispose { viewModel.cancelCalculation() }
     }
@@ -249,49 +266,101 @@ fun RouteScreen(
                     )
                 },
                 trailing = {
-                    if (state.originQuery.isNotEmpty()) {
-                        FieldIcon(
-                            iconRes = R.drawable.ic_close,
-                            description = stringResource(R.string.search_clear),
-                            onClick = viewModel::clearOrigin,
-                        )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        state.origin?.let { point ->
+                            FieldIcon(
+                                iconRes = if (originFavorite) R.drawable.ic_favorite_filled
+                                else R.drawable.ic_favorite_border,
+                                description = stringResource(
+                                    if (originFavorite) R.string.station_favorite_remove
+                                    else R.string.station_favorite_add,
+                                ),
+                                onClick = { viewModel.toggleFavoriteLocation(point, state.originQuery) },
+                            )
+                        }
+                        if (state.originQuery.isNotEmpty()) {
+                            FieldIcon(
+                                iconRes = R.drawable.ic_close,
+                                description = stringResource(R.string.search_clear),
+                                onClick = viewModel::clearOrigin,
+                            )
+                        }
                     }
                 },
             )
-            PlaceField(
-                value = state.destinationQuery,
-                onValueChange = viewModel::onDestinationQueryChange,
-                placeholder = stringResource(R.string.route_destination),
-                modifier = Modifier.fillMaxWidth().onGloballyPositioned { destinationBounds = it.boundsInRoot() },
-                shape = if (focusedField == PickMode.Destination) {
-                    RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
-                } else {
-                    RoundedCornerShape(12.dp)
-                },
-                onFocus = { viewModel.setActiveField(PickMode.Destination) },
-                onFocusChange = { focused ->
-                    if (focused) {
-                        viewModel.cancelMapPick()
-                        focusedField = PickMode.Destination
-                    }
-                },
-                leading = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_flag_checkered),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PlaceField(
+                    value = state.destinationQuery,
+                    onValueChange = viewModel::onDestinationQueryChange,
+                    placeholder = stringResource(R.string.route_destination),
+                    modifier = Modifier
+                        .weight(1f)
+                        .onGloballyPositioned { destinationBounds = it.boundsInRoot() },
+                    shape = if (focusedField == PickMode.Destination) {
+                        RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+                    } else {
+                        RoundedCornerShape(12.dp)
+                    },
+                    onFocus = { viewModel.setActiveField(PickMode.Destination) },
+                    onFocusChange = { focused ->
+                        if (focused) {
+                            viewModel.cancelMapPick()
+                            focusedField = PickMode.Destination
+                        }
+                    },
+                    leading = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_flag_checkered),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                    trailing = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            state.destination?.let { point ->
+                                FieldIcon(
+                                    iconRes = if (destinationFavorite) R.drawable.ic_favorite_filled
+                                    else R.drawable.ic_favorite_border,
+                                    description = stringResource(
+                                        if (destinationFavorite) R.string.station_favorite_remove
+                                        else R.string.station_favorite_add,
+                                    ),
+                                    onClick = { viewModel.toggleFavoriteLocation(point, state.destinationQuery) },
+                                )
+                            }
+                            if (state.destinationQuery.isNotEmpty()) {
+                                FieldIcon(
+                                    iconRes = R.drawable.ic_close,
+                                    description = stringResource(R.string.search_clear),
+                                    onClick = viewModel::clearDestination,
+                                )
+                            }
+                        }
+                    },
+                )
+                if (state.origin != null && state.destination != null) {
+                    FieldIcon(
+                        iconRes = if (routeFavorite) R.drawable.ic_favorite_filled
+                        else R.drawable.ic_favorite_border,
+                        description = stringResource(
+                            if (routeFavorite) R.string.route_favorite_remove
+                            else R.string.route_favorite_add,
+                        ),
+                        onClick = viewModel::toggleFavoriteRoute,
+                        tint = if (routeFavorite) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                },
-                trailing = {
-                    if (state.destinationQuery.isNotEmpty()) {
-                        FieldIcon(
-                            iconRes = R.drawable.ic_close,
-                            description = stringResource(R.string.search_clear),
-                            onClick = viewModel::clearDestination,
-                        )
-                    }
-                },
-            )
+                }
+            }
         }
 
         bar?.invoke(state.status, state.progress, state.candidatesDone, state.candidatesTotal)
@@ -319,6 +388,8 @@ fun RouteScreen(
                 pickTarget = state.pickMode,
                 initialCenter = routeViewport?.center,
                 initialZoom = routeViewport?.zoom,
+                favoritesOnly = state.favoritesOnly,
+                onToggleFavorites = viewModel::toggleFavoritesOnly,
                 onCenterChanged = { mapCenter = it },
                 onCameraChanged = { point, zoom ->
                     mapCenter = point
@@ -433,6 +504,23 @@ fun RouteScreen(
         val results = if (focusedField == PickMode.Origin) state.originResults else state.destinationResults
         PlaceDropdown(
             results = results,
+            favorites = state.favoriteLocations,
+            onFavoriteSelected = { favorite ->
+                val place = PlaceResult(
+                    id = 0,
+                    name = favorite.name,
+                    city = null,
+                    kind = "favorite",
+                    latitude = favorite.latitude,
+                    longitude = favorite.longitude,
+                )
+                if (focusedField == PickMode.Origin) {
+                    viewModel.onOriginPlaceSelected(place)
+                } else {
+                    viewModel.onDestinationPlaceSelected(place)
+                }
+                closeDropdown()
+            },
             onMyLocation = {
                 val destination = focusedField == PickMode.Destination
                 closeDropdown()
@@ -646,6 +734,8 @@ private fun PickMap(
     pickTarget: PickMode,
     initialCenter: GeoPoint? = null,
     initialZoom: Double? = null,
+    favoritesOnly: Boolean = false,
+    onToggleFavorites: (() -> Unit)? = null,
     onCenterChanged: (GeoPoint) -> Unit,
     onCameraChanged: (GeoPoint, Double) -> Unit = { _, _ -> },
     onConfirm: () -> Unit,
@@ -774,13 +864,26 @@ private fun PickMap(
             )
         }
         MapAttribution(satellite = satellite, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
-        Box(modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)) {
+        Column(
+            modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             MapControl(
                 iconRes = R.drawable.ic_layers,
                 description = stringResource(R.string.map_satellite),
                 active = satellite,
             ) {
                 satellite = !satellite
+            }
+            onToggleFavorites?.let { toggle ->
+                MapControl(
+                    iconRes = if (favoritesOnly) R.drawable.ic_favorite_filled else R.drawable.ic_favorite_border,
+                    description = stringResource(R.string.station_favorites_filter),
+                    active = favoritesOnly,
+                ) {
+                    toggle()
+                }
             }
         }
         Column(

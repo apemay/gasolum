@@ -2,6 +2,7 @@
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 java {
@@ -17,6 +18,7 @@ kotlin {
 
 dependencies {
     api(libs.kotlinx.datetime)
+    api(libs.kotlinx.serialization.json)
     api(libs.kotlinx.coroutines.core)
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)

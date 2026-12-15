@@ -10,6 +10,8 @@ import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
 import io.github.apemay.gasolum.core.domain.AppSettings
 import io.github.apemay.gasolum.core.domain.Country
+import io.github.apemay.gasolum.core.domain.FavoriteLocation
+import io.github.apemay.gasolum.core.domain.FavoriteRoute
 import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.core.domain.MapTheme
 import io.github.apemay.gasolum.core.domain.OpenFilter
@@ -76,6 +78,8 @@ data class SettingsBackupData(
     val fuels: List<String> = emptyList(),
     val radiusKm: Int = AppSettings.DEFAULT_RADIUS_KM,
     val favoriteStations: List<String> = emptyList(),
+    val favoriteLocations: List<FavoriteLocation> = emptyList(),
+    val favoriteRoutes: List<FavoriteRoute> = emptyList(),
     val openFilter: String = OpenFilter.ALL.name,
     val favoritesOnly: Boolean = false,
     val routeRadiusKm: Int = 5,
@@ -157,6 +161,8 @@ class BackupManager(
                     radiusKm = data.radiusKm
                         .takeIf { it in AppSettings.RADIUS_OPTIONS } ?: current.radiusKm,
                     favoriteStations = data.favoriteStations.toSet(),
+                    favoriteLocations = data.favoriteLocations,
+                    favoriteRoutes = data.favoriteRoutes,
                     openFilter = OpenFilter.entries.firstOrNull { it.name == data.openFilter }
                         ?: OpenFilter.ALL,
                     favoritesOnly = data.favoritesOnly && data.favoriteStations.isNotEmpty(),
@@ -244,6 +250,8 @@ class BackupManager(
         fuels = fuels.map { it.id },
         radiusKm = radiusKm,
         favoriteStations = favoriteStations.toList(),
+        favoriteLocations = favoriteLocations,
+        favoriteRoutes = favoriteRoutes,
         openFilter = openFilter.name,
         favoritesOnly = favoritesOnly,
         routeRadiusKm = routeRadiusKm,

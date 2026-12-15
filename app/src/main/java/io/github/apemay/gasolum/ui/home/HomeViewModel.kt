@@ -6,7 +6,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.apemay.gasolum.core.domain.AppSettings
 import io.github.apemay.gasolum.core.domain.Country
+import io.github.apemay.gasolum.core.domain.FavoriteLocation
 import io.github.apemay.gasolum.core.domain.FuelType
+import io.github.apemay.gasolum.core.domain.favoriteLocationId
 import io.github.apemay.gasolum.core.domain.GeocodingRepository
 import io.github.apemay.gasolum.core.domain.GeoMath
 import io.github.apemay.gasolum.core.domain.GeoPoint
@@ -68,6 +70,7 @@ data class HomeUiState(
     val routeRadiusKm: Int = 5,
     val routeMaxDetourMinutes: Int = 5,
     val favoriteStations: Set<String> = emptySet(),
+    val favoriteLocations: List<FavoriteLocation> = emptyList(),
     val sort: StationSort = StationSort.PRICE,
     val favoritesOnly: Boolean = false,
     val openFilter: OpenFilter = OpenFilter.ALL,
@@ -188,6 +191,30 @@ class HomeViewModel(
         viewModelScope.launch { settingsRepository.update { it.copy(routeMaxDetourMinutes = minutes) } }
     }
 
+    fun toggleFavoriteLocation(point: GeoPoint, name: String) {
+        val id = favoriteLocationId(point)
+        val label = name.ifBlank {
+            String.format(java.util.Locale.getDefault(), "%.5f, %.5f", point.latitude, point.longitude)
+        }
+        viewModelScope.launch {
+            settingsRepository.update { settings ->
+                val exists = settings.favoriteLocations.any { it.id == id }
+                settings.copy(
+                    favoriteLocations = if (exists) {
+                        settings.favoriteLocations.filterNot { it.id == id }
+                    } else {
+                        settings.favoriteLocations + FavoriteLocation(
+                            id = id,
+                            name = label,
+                            latitude = point.latitude,
+                            longitude = point.longitude,
+                        )
+                    },
+                )
+            }
+        }
+    }
+
     fun toggleFavorite(station: Station) {
         val key = "${station.id.country.isoCode}:${station.id.sourceId}"
         viewModelScope.launch {
@@ -213,6 +240,24 @@ class HomeViewModel(
     fun onLocationPermissionResult(granted: Boolean) {
         _state.update { it.copy(hasLocationPermission = granted) }
         if (granted) resolveLocation() else loadList()
+    }
+
+    fun reloadNavigation() {
+        viewModelScope.launch {
+            val saved = navigationState.load()
+            val current = _state.value
+            if (current.searchQuery != saved.homeQuery || current.center != saved.homeCenter) {
+                _state.update {
+                    it.copy(
+                        searchQuery = saved.homeQuery,
+                        center = saved.homeCenter,
+                        searchResults = emptyList(),
+                        placeSelected = saved.homeCenter != null,
+                    )
+                }
+                loadList()
+            }
+        }
     }
 
     fun useCurrentLocation() {
@@ -394,6 +439,7 @@ class HomeViewModel(
                         routeRadiusKm = settings.routeRadiusKm,
                         routeMaxDetourMinutes = settings.routeMaxDetourMinutes,
                         favoriteStations = settings.favoriteStations,
+                        favoriteLocations = settings.favoriteLocations,
                         mapStyleUrl = MapStyle.resolve(settings, themeResolver.isSystemDark()),
                     )
                 }

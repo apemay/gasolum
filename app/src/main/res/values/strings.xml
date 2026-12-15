@@ -348,4 +348,27 @@ Only HTTPS URLs are allowed.</string>
     <string name="settings_location_permission">Location permission</string>
     <string name="settings_location_granted">Granted. Tap to manage it in system settings.</string>
     <string name="settings_location_denied">Not granted. Tap to request permission.</string>
+    <string name="profile_title">My account</string>
+    <string name="profile_tab_favorites">Favorites</string>
+    <string name="profile_tab_refuelings">Refuelings</string>
+    <string name="profile_refuelings_soon">Refueling history is coming soon.</string>
+    <string name="profile_favorites_stations">Stations</string>
+    <string name="profile_favorites_locations">Locations</string>
+    <string name="profile_favorites_routes">Routes</string>
+    <string name="profile_no_favorite_stations">No favorite stations yet</string>
+    <string name="profile_no_favorite_locations">No favorite locations yet</string>
+    <string name="profile_no_favorite_routes">No favorite routes yet</string>
+    <string name="route_favorite_add">Save route</string>
+    <string name="route_favorite_remove">Remove route</string>
+    <string name="search_my_location_short">My location</string>
+    <string name="search_map_short">Map</string>
+    <string name="search_favorites_short">Favorites</string>
+    <string name="search_no_favorite_locations">No favorite locations yet</string>
+    <string name="profile_open_location">Open in Location</string>
+    <string name="profile_use_origin">Use as origin</string>
+    <string name="profile_use_destination">Use as destination</string>
+    <string name="profile_open_route">Open in Route</string>
+    <string name="profile_remove_title">Remove from favorites</string>
+    <string name="profile_remove_confirmation">Are you sure you want to remove this item from favorites?</string>
+    <string name="profile_remove_action">Remove</string>
 </resources>

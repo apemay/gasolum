@@ -54,6 +54,8 @@ data class AppSettings(
     val countries: Set<Country> = emptySet(),
     /** Stable station keys (`ISO:sourceId`) marked as favourites. */
     val favoriteStations: Set<String> = emptySet(),
+    val favoriteLocations: List<FavoriteLocation> = emptyList(),
+    val favoriteRoutes: List<FavoriteRoute> = emptyList(),
     val openFilter: OpenFilter = OpenFilter.ALL,
     val favoritesOnly: Boolean = false,
     /** Automatic settings backups. */

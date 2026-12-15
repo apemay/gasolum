@@ -93,6 +93,8 @@ fun StationMapView(
     onRequestLocation: () -> Unit,
     initialCenter: GeoPoint? = null,
     initialZoom: Double? = null,
+    favoritesOnly: Boolean = false,
+    onToggleFavorites: (() -> Unit)? = null,
     onCenterChanged: (GeoPoint) -> Unit = {},
     onCameraChanged: (GeoPoint, Double) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
@@ -207,13 +209,26 @@ fun StationMapView(
     Box(modifier = modifier) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
         MapAttribution(satellite = satellite, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
-        Box(modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)) {
+        Column(
+            modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             MapControl(
                 iconRes = R.drawable.ic_layers,
                 description = stringResource(R.string.map_satellite),
                 active = satellite,
             ) {
                 satellite = !satellite
+            }
+            onToggleFavorites?.let { toggle ->
+                MapControl(
+                    iconRes = if (favoritesOnly) R.drawable.ic_favorite_filled else R.drawable.ic_favorite_border,
+                    description = stringResource(R.string.station_favorites_filter),
+                    active = favoritesOnly,
+                ) {
+                    toggle()
+                }
             }
         }
         Column(

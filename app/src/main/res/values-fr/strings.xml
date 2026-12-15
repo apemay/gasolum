@@ -348,4 +348,27 @@ Seules les URL https sont autorisées.</string>
     <string name="settings_location_permission">Autorisation de localisation</string>
     <string name="settings_location_granted">Accordée. Touchez pour la gérer dans les réglages système.</string>
     <string name="settings_location_denied">Non accordée. Touchez pour demander l’autorisation.</string>
+    <string name="profile_title">Mon compte</string>
+    <string name="profile_tab_favorites">Favoris</string>
+    <string name="profile_tab_refuelings">Ravitaillements</string>
+    <string name="profile_refuelings_soon">L’historique des ravitaillements arrivera bientôt.</string>
+    <string name="profile_favorites_stations">Stations</string>
+    <string name="profile_favorites_locations">Lieux</string>
+    <string name="profile_favorites_routes">Itinéraires</string>
+    <string name="profile_no_favorite_stations">Aucune station favorite</string>
+    <string name="profile_no_favorite_locations">Aucun lieu favori</string>
+    <string name="profile_no_favorite_routes">Aucun itinéraire favori</string>
+    <string name="route_favorite_add">Enregistrer l’itinéraire</string>
+    <string name="route_favorite_remove">Supprimer l’itinéraire</string>
+    <string name="search_my_location_short">Ma position</string>
+    <string name="search_map_short">Carte</string>
+    <string name="search_favorites_short">Favoris</string>
+    <string name="search_no_favorite_locations">Aucun lieu favori</string>
+    <string name="profile_open_location">Ouvrir dans Lieux</string>
+    <string name="profile_use_origin">Utiliser comme origine</string>
+    <string name="profile_use_destination">Utiliser comme destination</string>
+    <string name="profile_open_route">Ouvrir dans Itinéraire</string>
+    <string name="profile_remove_title">Retirer des favoris</string>
+    <string name="profile_remove_confirmation">Voulez-vous vraiment retirer cet élément des favoris ?</string>
+    <string name="profile_remove_action">Retirer</string>
 </resources>

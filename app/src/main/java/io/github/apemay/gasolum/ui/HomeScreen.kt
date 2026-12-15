@@ -106,6 +106,8 @@ import io.github.apemay.gasolum.data.navigation.MapViewMode
 import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
 import io.github.apemay.gasolum.core.domain.GeoMath
 import io.github.apemay.gasolum.core.domain.GeoPoint
+import io.github.apemay.gasolum.core.domain.PlaceResult
+import io.github.apemay.gasolum.core.domain.favoriteLocationId
 import io.github.apemay.gasolum.core.domain.OpenFilter
 import io.github.apemay.gasolum.core.domain.PriceUnit
 import io.github.apemay.gasolum.core.domain.Station
@@ -133,6 +135,7 @@ import kotlinx.coroutines.launch
 fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenFuels: () -> Unit,
+    onOpenUser: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: HomeViewModel = viewModel(factory = homeViewModelFactory())
@@ -153,7 +156,7 @@ fun HomeScreen(
             .mapValues { it.value!! }
         initialZooms = saved.mapViews.mapValues { it.value.zoom }.filterValues { it != null }
             .mapValues { it.value!! }
-        if (savedMode == HomeMode.EXPLORE) viewModel.clearPlace()
+        if (savedMode == HomeMode.EXPLORE) viewModel.clearPlace() else viewModel.reloadNavigation()
     }
     var selected by remember { mutableStateOf<Station?>(null) }
     var showLocationDialog by remember { mutableStateOf(false) }
@@ -207,6 +210,7 @@ fun HomeScreen(
             ) {
                 ModeBar(
                     mode = mode,
+                    onOpenUser = onOpenUser,
                     onModeChange = { newMode ->
                         closeSearchDropdown()
                         pickingOnMap = false
@@ -226,6 +230,12 @@ fun HomeScreen(
                         state = state,
                         onQueryChange = viewModel::onSearchQueryChange,
                         onClearQuery = { viewModel.onSearchQueryChange("") },
+                        isFavorite = state.center?.let { point ->
+                            state.favoriteLocations.any { it.id == favoriteLocationId(point) }
+                        } == true,
+                        onToggleFavorite = {
+                            state.center?.let { viewModel.toggleFavoriteLocation(it, state.searchQuery) }
+                        },
                         active = searchFocused,
                         onFocusChanged = { focused ->
                             if (focused) {
@@ -274,8 +284,6 @@ fun HomeScreen(
                             },
                             busy = busy,
                             stationCount = null,
-                            favoritesOnly = state.favoritesOnly,
-                            onToggleFavorites = { toggleFavoriteFilter() },
                             onOpenFilters = {
                                 closeSearchDropdown()
                                 filtersOpen = true
@@ -292,8 +300,6 @@ fun HomeScreen(
                     stationCount = state.stations.size,
                     showMap = showMap,
                     onToggleView = { showMap = !showMap },
-                    favoritesOnly = state.favoritesOnly,
-                    onToggleFavorites = { toggleFavoriteFilter() },
                     onOpenFilters = {
                         closeSearchDropdown()
                         filtersOpen = true
@@ -318,6 +324,8 @@ fun HomeScreen(
                             onMapTap = { /* only explicit search / pick-on-map changes the center */ },
                             initialCenter = mapViews[MapViewMode.valueOf(mode.name)],
                             initialZoom = initialZooms[MapViewMode.valueOf(mode.name)],
+                            favoritesOnly = state.favoritesOnly,
+                            onToggleFavorites = { toggleFavoriteFilter() },
                             onCenterChanged = { mapCenter = it },
                             onCameraChanged = { point, zoom ->
                                 mapCenter = point
@@ -401,6 +409,20 @@ fun HomeScreen(
             )
             PlaceDropdown(
                 results = state.searchResults,
+                favorites = state.favoriteLocations,
+                onFavoriteSelected = { favorite ->
+                    viewModel.onPlaceSelected(
+                        PlaceResult(
+                            id = 0,
+                            name = favorite.name,
+                            city = null,
+                            kind = "favorite",
+                            latitude = favorite.latitude,
+                            longitude = favorite.longitude,
+                        ),
+                    )
+                    closeSearchDropdown()
+                },
                 onMyLocation = {
                     closeSearchDropdown()
                     if (state.hasLocationPermission) {
@@ -647,6 +669,8 @@ private fun HomeHeader(
     state: HomeUiState,
     onQueryChange: (String) -> Unit,
     onClearQuery: () -> Unit,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
     active: Boolean,
     onFocusChanged: (Boolean) -> Unit,
     onBounds: (Rect) -> Unit,
@@ -676,12 +700,28 @@ private fun HomeHeader(
                         )
                     },
                     trailing = {
-                        if (state.searchQuery.isNotEmpty()) {
-                            FieldIcon(
-                                iconRes = R.drawable.ic_close,
-                                description = stringResource(R.string.search_clear),
-                                onClick = onClearQuery,
-                            )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            if (state.placeSelected && state.center != null) {
+                                FieldIcon(
+                                    iconRes = if (isFavorite) R.drawable.ic_favorite_filled
+                                    else R.drawable.ic_favorite_border,
+                                    description = stringResource(
+                                        if (isFavorite) R.string.station_favorite_remove
+                                        else R.string.station_favorite_add,
+                                    ),
+                                    onClick = onToggleFavorite,
+                                )
+                            }
+                            if (state.searchQuery.isNotEmpty()) {
+                                FieldIcon(
+                                    iconRes = R.drawable.ic_close,
+                                    description = stringResource(R.string.search_clear),
+                                    onClick = onClearQuery,
+                                )
+                            }
                         }
                     },
                 )
@@ -711,8 +751,6 @@ private fun CommonBar(
     stationCount: Int? = null,
     showMap: Boolean = true,
     onToggleView: (() -> Unit)? = null,
-    favoritesOnly: Boolean = false,
-    onToggleFavorites: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
@@ -740,26 +778,6 @@ private fun CommonBar(
                     )
                 },
             )
-        }
-        onToggleFavorites?.let { toggle ->
-            IconButton(
-                onClick = toggle,
-                modifier = Modifier.size(32.dp),
-            ) {
-                Icon(
-                    painter = painterResource(
-                        if (favoritesOnly) R.drawable.ic_favorite_filled
-                        else R.drawable.ic_favorite_border,
-                    ),
-                    contentDescription = stringResource(R.string.station_favorites_filter),
-                    modifier = Modifier.size(20.dp),
-                    tint = if (favoritesOnly) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
-            }
         }
         Spacer(modifier = Modifier.weight(1f))
         if (stationCount != null && onToggleView != null && !busy) {
@@ -1072,7 +1090,7 @@ private fun homeViewModelFactory(): ViewModelProvider.Factory = object : ViewMod
 private enum class HomeMode { EXPLORE, NEARBY, ROUTE }
 
 @Composable
-private fun ModeBar(mode: HomeMode, onModeChange: (HomeMode) -> Unit, onOpenSettings: () -> Unit) {
+private fun ModeBar(mode: HomeMode, onOpenUser: () -> Unit, onModeChange: (HomeMode) -> Unit, onOpenSettings: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().height(38.dp).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1123,6 +1141,13 @@ private fun ModeBar(mode: HomeMode, onModeChange: (HomeMode) -> Unit, onOpenSett
                 active = mode == HomeMode.ROUTE,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
                 onClick = { onModeChange(HomeMode.ROUTE) },
+            )
+        }
+        IconButton(onClick = onOpenUser, modifier = Modifier.size(38.dp)) {
+            Icon(
+                painter = painterResource(R.drawable.ic_person),
+                contentDescription = stringResource(R.string.profile_title),
+                modifier = Modifier.size(20.dp),
             )
         }
         IconButton(onClick = onOpenSettings, modifier = Modifier.size(38.dp)) {

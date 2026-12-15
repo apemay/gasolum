@@ -7,7 +7,11 @@ package io.github.apemay.gasolum.ui.route
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.apemay.gasolum.core.domain.Country
+import io.github.apemay.gasolum.core.domain.FavoriteLocation
+import io.github.apemay.gasolum.core.domain.FavoriteRoute
 import io.github.apemay.gasolum.core.domain.FuelType
+import io.github.apemay.gasolum.core.domain.favoriteLocationId
+import io.github.apemay.gasolum.core.domain.favoriteRouteId
 import io.github.apemay.gasolum.core.domain.GeocodingRepository
 import io.github.apemay.gasolum.core.domain.GeoPoint
 import io.github.apemay.gasolum.core.domain.PriceTiers
@@ -74,6 +78,8 @@ data class RouteUiState(
     val hideUnreachable: Boolean = true,
     val priceTiersByCountry: Map<Country, PriceTiers?> = emptyMap(),
     val favoriteStations: Set<String> = emptySet(),
+    val favoriteLocations: List<FavoriteLocation> = emptyList(),
+    val favoriteRoutes: List<FavoriteRoute> = emptyList(),
     val openFilter: OpenFilter = OpenFilter.ALL,
     val favoritesOnly: Boolean = false,
     val baseMinutes: Int? = null,
@@ -134,6 +140,8 @@ class RouteViewModel(
                     it.copy(
                         countries = settings.countries,
                         favoriteStations = settings.favoriteStations,
+                        favoriteLocations = settings.favoriteLocations,
+                        favoriteRoutes = settings.favoriteRoutes,
                         openFilter = settings.openFilter,
                         favoritesOnly = settings.favoritesOnly,
                         hideUnreachable = settings.hideUnreachableStations,
@@ -290,6 +298,30 @@ class RouteViewModel(
             _state.value.status == RouteStatus.Downloading
         ) {
             _state.update { it.copy(status = RouteStatus.Idle) }
+        }
+    }
+
+    suspend fun reloadNavigation() {
+        val saved = navigationState.load()
+        val current = _state.value
+        if (current.origin == saved.origin &&
+            current.destination == saved.destination &&
+            current.originQuery == saved.originQuery &&
+            current.destinationQuery == saved.destinationQuery
+        ) {
+            return
+        }
+        _state.update {
+            it.copy(
+                origin = saved.origin,
+                originQuery = saved.originQuery,
+                destination = saved.destination,
+                destinationQuery = saved.destinationQuery,
+                error = null,
+            )
+        }
+        if (saved.origin != null && saved.destination != null) {
+            scheduleRoute()
         }
     }
 
@@ -615,6 +647,64 @@ class RouteViewModel(
             { it.priceMillesimal ?: Int.MAX_VALUE },
             { it.station.brand.ifBlank { it.station.city } },
         )
+    }
+
+    fun toggleFavoritesOnly() {
+        if (_state.value.favoriteStations.isEmpty()) return
+        viewModelScope.launch {
+            settingsRepository.update { it.copy(favoritesOnly = !it.favoritesOnly) }
+        }
+    }
+
+    fun toggleFavoriteLocation(point: GeoPoint, name: String) {
+        val id = favoriteLocationId(point)
+        val label = name.ifBlank {
+            String.format(java.util.Locale.getDefault(), "%.5f, %.5f", point.latitude, point.longitude)
+        }
+        viewModelScope.launch {
+            settingsRepository.update { settings ->
+                val exists = settings.favoriteLocations.any { it.id == id }
+                settings.copy(
+                    favoriteLocations = if (exists) {
+                        settings.favoriteLocations.filterNot { it.id == id }
+                    } else {
+                        settings.favoriteLocations + FavoriteLocation(
+                            id = id,
+                            name = label,
+                            latitude = point.latitude,
+                            longitude = point.longitude,
+                        )
+                    },
+                )
+            }
+        }
+    }
+
+    fun toggleFavoriteRoute() {
+        val current = _state.value
+        val origin = current.origin ?: return
+        val destination = current.destination ?: return
+        val id = favoriteRouteId(origin, destination)
+        viewModelScope.launch {
+            settingsRepository.update { settings ->
+                val exists = settings.favoriteRoutes.any { it.id == id }
+                settings.copy(
+                    favoriteRoutes = if (exists) {
+                        settings.favoriteRoutes.filterNot { it.id == id }
+                    } else {
+                        settings.favoriteRoutes + FavoriteRoute(
+                            id = id,
+                            originName = current.originQuery.ifBlank { "%.5f, %.5f".format(origin.latitude, origin.longitude) },
+                            originLatitude = origin.latitude,
+                            originLongitude = origin.longitude,
+                            destinationName = current.destinationQuery.ifBlank { "%.5f, %.5f".format(destination.latitude, destination.longitude) },
+                            destinationLatitude = destination.latitude,
+                            destinationLongitude = destination.longitude,
+                        )
+                    },
+                )
+            }
+        }
     }
 
     fun toggleFavorite(station: Station) {
