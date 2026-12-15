@@ -379,4 +379,7 @@ Só são permitidos URLs https.</string>
     <string name="onboarding_download_downloaded_unknown">Descarregados %1$s MB</string>
     <string name="onboarding_processing_items">A processar %1$d de %2$d postos…</string>
     <string name="onboarding_processing_items_unknown">A processar %1$d postos…</string>
+    <string name="about_created_by">Criado por apemay</string>
+    <string name="about_more">Ver mais dados</string>
+    <string name="about_github">GitHub</string>
 </resources>
