@@ -96,6 +96,7 @@ class HttpPriceSource(
         val url = PriceEndpoints.france(overrides.france)
         val response = client.get(url) {
             header(HttpHeaders.UserAgent, userAgent)
+            request.etag?.let { header("If-None-Match", it) }
             request.lastModified?.let { header(HttpHeaders.IfModifiedSince, it) }
         }
         if (response.status == HttpStatusCode.NotModified) return FetchOutcome.NotModified
