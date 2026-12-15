@@ -214,8 +214,19 @@ fun HomeScreen(
                     onModeChange = { newMode ->
                         closeSearchDropdown()
                         pickingOnMap = false
-                        mapCenter = null
-                        mapZoom = null
+                        val oldModeView = MapViewMode.valueOf(mode.name)
+                        mapCenter?.let { center ->
+                            mapZoom?.let { zoom ->
+                                mapViews = mapViews + (oldModeView to center)
+                                initialZooms = initialZooms + (oldModeView to zoom)
+                                scope.launch {
+                                    navigationState.saveMapView(oldModeView.name, center, zoom)
+                                }
+                            }
+                        }
+                        val newModeView = MapViewMode.valueOf(newMode.name)
+                        mapCenter = mapViews[newModeView]
+                        mapZoom = initialZooms[newModeView]
                         if (newMode == HomeMode.EXPLORE) viewModel.clearPlace()
                         mode = newMode
                         scope.launch { navigationState.saveLastMode(newMode.name) }

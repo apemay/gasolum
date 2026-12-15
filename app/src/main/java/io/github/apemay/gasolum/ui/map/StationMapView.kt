@@ -113,6 +113,7 @@ fun StationMapView(
     val currentOnMapTap by rememberUpdatedState(onMapTap)
     val currentOnCenterChanged by rememberUpdatedState(onCenterChanged)
     val currentOnCameraChanged by rememberUpdatedState(onCameraChanged)
+    var lastCenter by remember { mutableStateOf<GeoPoint?>(null) }
 
     val mapView = remember {
         MapView(context).apply { onCreate(null) }
@@ -195,8 +196,13 @@ fun StationMapView(
 
     LaunchedEffect(mapRef, center, initialCenter, initialZoom) {
         val map = mapRef ?: return@LaunchedEffect
-        val target = center ?: initialCenter
-        val zoom = if (center != null) 11.0 else initialZoom ?: 5.0
+        val centerChanged = center != lastCenter
+        val target = if (centerChanged && center != null) center else initialCenter ?: center
+        val zoom = if (centerChanged && center != null) {
+            11.0
+        } else {
+            initialZoom ?: if (center != null) 11.0 else 5.0
+        }
         val point = target ?: overviewCenter(countries)
         map.animateCamera(
             CameraUpdateFactory.newLatLngZoom(
@@ -204,6 +210,7 @@ fun StationMapView(
                 zoom,
             ),
         )
+        lastCenter = center
     }
 
     Box(modifier = modifier) {
