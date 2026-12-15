@@ -92,9 +92,11 @@ import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.core.domain.PriceTiers
 import io.github.apemay.gasolum.core.domain.GeoMath
 import io.github.apemay.gasolum.core.domain.GeoPoint
+import io.github.apemay.gasolum.core.domain.PlaceResult
+import io.github.apemay.gasolum.core.domain.favoriteLocationId
+import io.github.apemay.gasolum.core.domain.favoriteRouteId
 import io.github.apemay.gasolum.core.domain.Station
 import io.github.apemay.gasolum.core.domain.routing.DetourResult
-import kotlinx.coroutines.delay
 import org.koin.core.context.GlobalContext
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -150,24 +152,48 @@ import io.github.apemay.gasolum.ui.components.MapZoomControls
 fun RouteScreen(
     onBack: (() -> Unit)? = null,
     listMode: Boolean = false,
+    onToggleFavorites: (() -> Unit)? = null,
     bar: (@Composable (RouteStatus, Int, Int, Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: RouteViewModel = viewModel(factory = routeViewModelFactory())
     val state by viewModel.state.collectAsState()
+    val originFavorite = state.origin?.let { point ->
+        state.favoriteLocations.any { it.id == favoriteLocationId(point) }
+    } == true
+    val destinationFavorite = state.destination?.let { point ->
+        state.favoriteLocations.any { it.id == favoriteLocationId(point) }
+    } == true
+    val routeFavorite = state.origin?.let { origin ->
+        state.destination?.let { destination ->
+            state.favoriteRoutes.any { it.id == favoriteRouteId(origin, destination) }
+        }
+    } == true
     var selectedStation by remember { mutableStateOf<Station?>(null) }
     var focusedField by remember { mutableStateOf<PickMode?>(null) }
     var mapCenter by remember { mutableStateOf<GeoPoint?>(null) }
     var mapZoom by remember { mutableStateOf<Double?>(null) }
     var routeViewport by remember { mutableStateOf<MapViewport?>(null) }
+    var routeViewportLoaded by remember { mutableStateOf(false) }
+    var lastRouteEndpoints by remember { mutableStateOf<Pair<GeoPoint?, GeoPoint?>?>(null) }
     val navigationState: NavigationStateRepository = remember { GlobalContext.get().get() }
     LaunchedEffect(Unit) {
         routeViewport = navigationState.load().mapViews[MapViewMode.ROUTE]
+        routeViewportLoaded = true
+    }
+    LaunchedEffect(state.origin, state.destination, routeViewportLoaded, state.navigationRestored) {
+        if (!routeViewportLoaded || !state.navigationRestored) return@LaunchedEffect
+        val current = state.origin to state.destination
+        if (lastRouteEndpoints == null) {
+            lastRouteEndpoints = current
+        } else if (current != lastRouteEndpoints) {
+            routeViewport = null
+            lastRouteEndpoints = current
+        }
     }
     LaunchedEffect(mapCenter, mapZoom) {
         val center = mapCenter ?: return@LaunchedEffect
         val zoom = mapZoom ?: return@LaunchedEffect
-        delay(400)
         navigationState.saveMapView(MapViewMode.ROUTE.name, center, zoom)
     }
     var resultsFraction by rememberSaveable { mutableFloatStateOf(0f) }
@@ -177,7 +203,10 @@ fun RouteScreen(
     val density = LocalDensity.current
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(Unit) { viewModel.resumeRouteIfNeeded() }
+    LaunchedEffect(Unit) {
+        viewModel.reloadNavigation()
+        viewModel.resumeRouteIfNeeded()
+    }
     DisposableEffect(Unit) {
         onDispose { viewModel.cancelCalculation() }
     }
@@ -249,54 +278,106 @@ fun RouteScreen(
                     )
                 },
                 trailing = {
-                    if (state.originQuery.isNotEmpty()) {
-                        FieldIcon(
-                            iconRes = R.drawable.ic_close,
-                            description = stringResource(R.string.search_clear),
-                            onClick = viewModel::clearOrigin,
-                        )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        state.origin?.let { point ->
+                            FieldIcon(
+                                iconRes = if (originFavorite) R.drawable.ic_favorite_filled
+                                else R.drawable.ic_favorite_border,
+                                description = stringResource(
+                                    if (originFavorite) R.string.station_favorite_remove
+                                    else R.string.station_favorite_add,
+                                ),
+                                onClick = { viewModel.toggleFavoriteLocation(point, state.originQuery) },
+                            )
+                        }
+                        if (state.originQuery.isNotEmpty()) {
+                            FieldIcon(
+                                iconRes = R.drawable.ic_close,
+                                description = stringResource(R.string.search_clear),
+                                onClick = viewModel::clearOrigin,
+                            )
+                        }
                     }
                 },
             )
-            PlaceField(
-                value = state.destinationQuery,
-                onValueChange = viewModel::onDestinationQueryChange,
-                placeholder = stringResource(R.string.route_destination),
-                modifier = Modifier.fillMaxWidth().onGloballyPositioned { destinationBounds = it.boundsInRoot() },
-                shape = if (focusedField == PickMode.Destination) {
-                    RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
-                } else {
-                    RoundedCornerShape(12.dp)
-                },
-                onFocus = { viewModel.setActiveField(PickMode.Destination) },
-                onFocusChange = { focused ->
-                    if (focused) {
-                        viewModel.cancelMapPick()
-                        focusedField = PickMode.Destination
-                    }
-                },
-                leading = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_flag_checkered),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PlaceField(
+                    value = state.destinationQuery,
+                    onValueChange = viewModel::onDestinationQueryChange,
+                    placeholder = stringResource(R.string.route_destination),
+                    modifier = Modifier
+                        .weight(1f)
+                        .onGloballyPositioned { destinationBounds = it.boundsInRoot() },
+                    shape = if (focusedField == PickMode.Destination) {
+                        RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+                    } else {
+                        RoundedCornerShape(12.dp)
+                    },
+                    onFocus = { viewModel.setActiveField(PickMode.Destination) },
+                    onFocusChange = { focused ->
+                        if (focused) {
+                            viewModel.cancelMapPick()
+                            focusedField = PickMode.Destination
+                        }
+                    },
+                    leading = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_flag_checkered),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                    trailing = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            state.destination?.let { point ->
+                                FieldIcon(
+                                    iconRes = if (destinationFavorite) R.drawable.ic_favorite_filled
+                                    else R.drawable.ic_favorite_border,
+                                    description = stringResource(
+                                        if (destinationFavorite) R.string.station_favorite_remove
+                                        else R.string.station_favorite_add,
+                                    ),
+                                    onClick = { viewModel.toggleFavoriteLocation(point, state.destinationQuery) },
+                                )
+                            }
+                            if (state.destinationQuery.isNotEmpty()) {
+                                FieldIcon(
+                                    iconRes = R.drawable.ic_close,
+                                    description = stringResource(R.string.search_clear),
+                                    onClick = viewModel::clearDestination,
+                                )
+                            }
+                        }
+                    },
+                )
+                if (state.origin != null && state.destination != null) {
+                    FieldIcon(
+                        iconRes = if (routeFavorite) R.drawable.ic_favorite_filled
+                        else R.drawable.ic_favorite_border,
+                        description = stringResource(
+                            if (routeFavorite) R.string.route_favorite_remove
+                            else R.string.route_favorite_add,
+                        ),
+                        onClick = viewModel::toggleFavoriteRoute,
+                        tint = if (routeFavorite) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                },
-                trailing = {
-                    if (state.destinationQuery.isNotEmpty()) {
-                        FieldIcon(
-                            iconRes = R.drawable.ic_close,
-                            description = stringResource(R.string.search_clear),
-                            onClick = viewModel::clearDestination,
-                        )
-                    }
-                },
-            )
+                }
+            }
         }
 
         bar?.invoke(state.status, state.progress, state.candidatesDone, state.candidatesTotal)
 
-        val visibleRows = state.rows.filterNot { it.hidden }
+        val visibleRows = state.visibleRows()
         val panelVisible = !state.pickingOnMap && resultsFraction > 0.01f && visibleRows.isNotEmpty()
         LaunchedEffect(panelVisible) {
             if (panelVisible) viewModel.startListDetours() else viewModel.stopListDetours()
@@ -309,6 +390,10 @@ fun RouteScreen(
                 route = state.route,
                 stations = emptyList(),
                 candidates = visibleRows.map { it.station },
+                overLimitStations = state.rows
+                    .filter { it.failure == DetourFailure.OVER_LIMIT }
+                    .map { "${it.station.id.country.isoCode}:${it.station.id.sourceId}" }
+                    .toSet(),
                 countries = state.countries,
                 fuel = state.fuel,
                 priceTiersByCountry = state.priceTiersByCountry,
@@ -319,6 +404,8 @@ fun RouteScreen(
                 pickTarget = state.pickMode,
                 initialCenter = routeViewport?.center,
                 initialZoom = routeViewport?.zoom,
+                favoritesOnly = state.favoritesOnly,
+                onToggleFavorites = onToggleFavorites ?: viewModel::toggleFavoritesOnly,
                 onCenterChanged = { mapCenter = it },
                 onCameraChanged = { point, zoom ->
                     mapCenter = point
@@ -433,6 +520,23 @@ fun RouteScreen(
         val results = if (focusedField == PickMode.Origin) state.originResults else state.destinationResults
         PlaceDropdown(
             results = results,
+            favorites = state.favoriteLocations,
+            onFavoriteSelected = { favorite ->
+                val place = PlaceResult(
+                    id = 0,
+                    name = favorite.name,
+                    city = null,
+                    kind = "favorite",
+                    latitude = favorite.latitude,
+                    longitude = favorite.longitude,
+                )
+                if (focusedField == PickMode.Origin) {
+                    viewModel.onOriginPlaceSelected(place)
+                } else {
+                    viewModel.onDestinationPlaceSelected(place)
+                }
+                closeDropdown()
+            },
             onMyLocation = {
                 val destination = focusedField == PickMode.Destination
                 closeDropdown()
@@ -489,7 +593,7 @@ private fun ResultsPanel(
             Text(
                 text = stringResource(
                     R.string.route_results_count,
-                    state.rows.count { !it.hidden },
+                    state.visibleRows().size,
                 ),
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.weight(1f).padding(start = 12.dp),
@@ -525,7 +629,7 @@ private fun RouteStatusContent(
             )
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
         }
-        val visibleRows = state.rows.filterNot { it.hidden }
+        val visibleRows = state.visibleRows()
         if (visibleRows.isEmpty()) {
             Text(
                 text = stringResource(R.string.route_no_accessible),
@@ -560,7 +664,7 @@ private fun RouteStatusContent(
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         } ?: Text(
-                            text = failureText(row.failure),
+                            text = failureText(row.failure, row.detour),
                             style = MaterialTheme.typography.bodySmall,
                         )
 
@@ -576,7 +680,7 @@ private fun RouteStatusContent(
                         }
 
                         DetourLoadState.FAILED -> Text(
-                            text = failureText(row.failure),
+                            text = failureText(row.failure, row.detour),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -609,14 +713,43 @@ private fun RouteStatusContent(
     }
 }
 
+private fun routeBounds(
+    origin: GeoPoint?,
+    destination: GeoPoint?,
+    candidates: List<Station>,
+): LatLngBounds? {
+    if (origin == null || destination == null) return null
+    val builder = LatLngBounds.Builder()
+        .include(LatLng(origin.latitude, origin.longitude))
+        .include(LatLng(destination.latitude, destination.longitude))
+    candidates.forEach { station ->
+        builder.include(LatLng(station.location.latitude, station.location.longitude))
+    }
+    return builder.build()
+}
+
+private fun RouteUiState.visibleRows(): List<RouteStation> = rows
+    .filterNot { it.hidden }
+    .filter { row ->
+        !favoritesOnly ||
+            "${row.station.id.country.isoCode}:${row.station.id.sourceId}" in favoriteStations
+    }
+
 @Composable
-private fun failureText(failure: DetourFailure?): String = stringResource(
-    when (failure) {
-        DetourFailure.UNREACHABLE -> R.string.route_detour_unreachable
-        DetourFailure.OVER_LIMIT -> R.string.route_detour_over_limit
-        null -> R.string.route_detour_failed
-    },
-)
+private fun failureText(failure: DetourFailure?, detour: DetourResult? = null): String = when {
+    failure == DetourFailure.OVER_LIMIT && detour != null -> stringResource(
+        R.string.route_detour_over_limit_value,
+        detour.detourTimeSeconds / 60,
+        detourDistanceLabel(detour.detourDistanceMetres),
+    )
+    else -> stringResource(
+        when (failure) {
+            DetourFailure.UNREACHABLE -> R.string.route_detour_unreachable
+            DetourFailure.OVER_LIMIT -> R.string.route_detour_over_limit
+            null -> R.string.route_detour_failed
+        },
+    )
+}
 
 private fun detourDistanceLabel(metres: Int): String =
     if (metres < 1_000) "$metres m" else String.format(Locale.getDefault(), "%.1f km", metres / 1_000.0)
@@ -636,6 +769,7 @@ private fun PickMap(
     route: List<GeoPoint>,
     stations: List<DetourResult>,
     candidates: List<Station>,
+    overLimitStations: Set<String> = emptySet(),
     countries: Set<Country>,
     fuel: FuelType,
     priceTiersByCountry: Map<Country, PriceTiers?>,
@@ -646,6 +780,8 @@ private fun PickMap(
     pickTarget: PickMode,
     initialCenter: GeoPoint? = null,
     initialZoom: Double? = null,
+    favoritesOnly: Boolean = false,
+    onToggleFavorites: (() -> Unit)? = null,
     onCenterChanged: (GeoPoint) -> Unit,
     onCameraChanged: (GeoPoint, Double) -> Unit = { _, _ -> },
     onConfirm: () -> Unit,
@@ -656,6 +792,8 @@ private fun PickMap(
     var mapRef by remember { mutableStateOf<MapLibreMap?>(null) }
     var loadedStyle by remember { mutableStateOf<Style?>(null) }
     var satellite by remember { mutableStateOf(false) }
+    val routeOverview = remember { mutableStateOf<CameraPosition?>(null) }
+    val showRecenter = remember { mutableStateOf(false) }
     val primary = MaterialTheme.colorScheme.primary.toArgb()
     val onPrimary = MaterialTheme.colorScheme.onPrimary.toArgb()
     val currentOnTap by rememberUpdatedState(onTap)
@@ -684,6 +822,15 @@ private fun PickMap(
             map.addOnCameraIdleListener {
                 val target = map.cameraPosition.target ?: return@addOnCameraIdleListener
                 val point = GeoPoint(target.latitude, target.longitude)
+                val overview = routeOverview.value
+                val overviewTarget = overview?.target
+                showRecenter.value = overview != null && overviewTarget != null && (
+                    GeoMath.distanceMetres(
+                        point,
+                        GeoPoint(overviewTarget.latitude, overviewTarget.longitude),
+                    ) > 150 ||
+                        kotlin.math.abs(map.cameraPosition.zoom - overview.zoom) > 0.35
+                    )
                 onCenterChanged(point)
                 onCameraChanged(point, map.cameraPosition.zoom)
             }
@@ -691,16 +838,31 @@ private fun PickMap(
             map.uiSettings.isAttributionEnabled = false
             mapRef = map
             map.addOnMapClickListener { latLng ->
-                val click = GeoPoint(latLng.latitude, latLng.longitude)
-                val nearest = currentStationById.values.minByOrNull { station ->
-                    GeoMath.distanceMetres(click, station.location)
+                val screenPoint = map.projection.toScreenLocation(latLng)
+                val feature = map.queryRenderedFeatures(
+                    screenPoint,
+                    ROUTE_PIN_HIT_LAYER,
+                    ROUTE_PIN_LAYER,
+                ).firstOrNull()
+                val stationId = feature?.let {
+                    runCatching { it.getStringProperty(PROPERTY_STATION_ID) }.getOrNull()
                 }
-                if (nearest != null && GeoMath.distanceMetres(click, nearest.location) <= 300) {
-                    currentOnSelectStation(nearest)
+                val selected = stationId?.let { currentStationById[it] }
+                if (selected != null) {
+                    currentOnSelectStation(selected)
+                    true
                 } else {
-                    currentOnTap(click)
+                    val click = GeoPoint(latLng.latitude, latLng.longitude)
+                    val nearest = currentStationById.values.minByOrNull { station ->
+                        GeoMath.distanceMetres(click, station.location)
+                    }
+                    if (nearest != null && GeoMath.distanceMetres(click, nearest.location) <= 300) {
+                        currentOnSelectStation(nearest)
+                    } else {
+                        currentOnTap(click)
+                    }
+                    true
                 }
-                true
             }
         }
     }
@@ -711,30 +873,33 @@ private fun PickMap(
     }
 
     LaunchedEffect(
-        loadedStyle, origin, destination, route, stations, candidates, countries,
-        fuel, priceTiersByCountry, satellite, primary, onPrimary,
+        loadedStyle, origin, destination, route, stations, candidates, overLimitStations,
+        countries, fuel, priceTiersByCountry, satellite, primary, onPrimary,
     ) {
         val style = loadedStyle ?: return@LaunchedEffect
         runCatching {
             updatePoints(
-                context, style, origin, destination, route, stations, candidates, countries,
-                fuel, priceTiersByCountry, satellite, primary, onPrimary,
+                context, style, origin, destination, route, stations, candidates, overLimitStations,
+                countries, fuel, priceTiersByCountry, satellite, primary, onPrimary,
             )
         }
     }
 
     LaunchedEffect(mapRef, origin, destination, candidates, initialCenter, initialZoom) {
         val map = mapRef ?: return@LaunchedEffect
+        val bounds = routeBounds(origin, destination, candidates)
+        val overview = bounds?.let {
+            map.getCameraForLatLngBounds(it, intArrayOf(80, 80, 80, 80))
+        }
+        routeOverview.value = overview
         when {
-            origin != null && destination != null -> {
-                val builder = LatLngBounds.Builder()
-                    .include(LatLng(origin.latitude, origin.longitude))
-                    .include(LatLng(destination.latitude, destination.longitude))
-                candidates.forEach { station ->
-                    builder.include(LatLng(station.location.latitude, station.location.longitude))
-                }
-                map.animateCamera(CameraUpdateFactory.newLatLngBounds(builder.build(), 80))
-            }
+            initialCenter != null -> map.animateCamera(
+                CameraUpdateFactory.newLatLngZoom(
+                    LatLng(initialCenter.latitude, initialCenter.longitude),
+                    initialZoom ?: overview?.zoom ?: 10.0,
+                ),
+            )
+            bounds != null -> map.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, 80))
             origin != null -> map.animateCamera(
                 CameraUpdateFactory.newLatLngZoom(LatLng(origin.latitude, origin.longitude), 10.0),
             )
@@ -773,14 +938,65 @@ private fun PickMap(
                 onCancel = onCancel,
             )
         }
+        if (showRecenter.value && !picking) {
+            Surface(
+                onClick = {
+                    val bounds = routeBounds(origin, destination, candidates) ?: return@Surface
+                    routeOverview.value = mapRef?.getCameraForLatLngBounds(
+                        bounds,
+                        intArrayOf(80, 80, 80, 80),
+                    )
+                    mapRef?.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, 80))
+                    showRecenter.value = false
+                },
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = 6.dp,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 12.dp),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_my_location),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.route_center),
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+            }
+        }
         MapAttribution(satellite = satellite, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
-        Box(modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)) {
+        Column(
+            modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             MapControl(
-                iconRes = R.drawable.ic_layers,
-                description = stringResource(R.string.map_satellite),
-                active = satellite,
+                iconRes = if (satellite) R.drawable.ic_satellite else R.drawable.ic_map,
+                description = stringResource(
+                    if (satellite) R.string.map_standard_view
+                    else R.string.map_satellite,
+                ),
             ) {
                 satellite = !satellite
+            }
+            onToggleFavorites?.let { toggle ->
+                MapControl(
+                    iconRes = if (favoritesOnly) R.drawable.ic_favorite_filled else R.drawable.ic_favorite_border,
+                    description = stringResource(R.string.station_favorites_filter),
+                    active = favoritesOnly,
+                ) {
+                    toggle()
+                }
             }
         }
         Column(
@@ -815,6 +1031,7 @@ private fun updatePoints(
     route: List<GeoPoint>,
     stations: List<DetourResult>,
     candidates: List<Station>,
+    overLimitStations: Set<String>,
     countries: Set<Country>,
     fuel: FuelType,
     priceTiersByCountry: Map<Country, PriceTiers?>,
@@ -831,6 +1048,7 @@ private fun updatePoints(
         stations = candidates.ifEmpty { stations.map { it.station } },
         fuel = fuel,
         priceTiersByCountry = priceTiersByCountry,
+        overLimitStations = overLimitStations,
     )
     val features = listOfNotNull(
         origin?.let { point(it, "origin") },
@@ -878,6 +1096,7 @@ private fun updateStationPins(
     stations: List<Station>,
     fuel: FuelType,
     priceTiersByCountry: Map<Country, PriceTiers?>,
+    overLimitStations: Set<String> = emptySet(),
 ) {
     val images = listOf(
         PIN_VERY_CHEAP to COLOR_VERY_CHEAP,
@@ -889,6 +1108,7 @@ private fun updateStationPins(
     )
     images.forEach { (id, color) ->
         runCatching { style.addImage(id, pinBitmap(context, color)) }
+        runCatching { style.addImage("${id}_over", pinBitmap(context, color, striped = true)) }
     }
     val features = stations.distinctBy { "${it.id.country.isoCode}:${it.id.sourceId}" }.map { station ->
         val price = station.priceOf(fuel)?.price?.value
@@ -899,6 +1119,10 @@ private fun updateStationPins(
         ).apply {
             addStringProperty(PROPERTY_STATION_ID, "${station.id.country.isoCode}:${station.id.sourceId}")
             addNumberProperty(PROPERTY_TIER, tier)
+            addNumberProperty(
+                PROPERTY_OVER_LIMIT,
+                if ("${station.id.country.isoCode}:${station.id.sourceId}" in overLimitStations) 1 else 0,
+            )
         }
     }
     val collection = FeatureCollection.fromFeatures(features)
@@ -908,23 +1132,39 @@ private fun updateStationPins(
         return
     }
     style.addSource(GeoJsonSource(ROUTE_PIN_SOURCE, collection))
-    val iconExpression = Expression.match(
-        Expression.get(PROPERTY_TIER),
-        Expression.literal(0), Expression.literal(PIN_VERY_CHEAP),
-        Expression.literal(1), Expression.literal(PIN_CHEAP),
-        Expression.literal(2), Expression.literal(PIN_MID),
-        Expression.literal(3), Expression.literal(PIN_EXPENSIVE),
-        Expression.literal(4), Expression.literal(PIN_VERY_EXPENSIVE),
-        Expression.literal(PIN_NEUTRAL),
+    fun iconExpression(striped: Boolean): Expression {
+        fun image(id: String) = if (striped) "${id}_over" else id
+        return Expression.match(
+            Expression.get(PROPERTY_TIER),
+            Expression.literal(0), Expression.literal(image(PIN_VERY_CHEAP)),
+            Expression.literal(1), Expression.literal(image(PIN_CHEAP)),
+            Expression.literal(2), Expression.literal(image(PIN_MID)),
+            Expression.literal(3), Expression.literal(image(PIN_EXPENSIVE)),
+            Expression.literal(4), Expression.literal(image(PIN_VERY_EXPENSIVE)),
+            Expression.literal(image(PIN_NEUTRAL)),
+        )
+    }
+    style.addLayer(
+        SymbolLayer(ROUTE_PIN_LAYER, ROUTE_PIN_SOURCE)
+            .withFilter(Expression.eq(Expression.get(PROPERTY_OVER_LIMIT), Expression.literal(0)))
+            .withProperties(
+                PropertyFactory.iconImage(iconExpression(false)),
+                PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+                PropertyFactory.iconAllowOverlap(true),
+                PropertyFactory.iconIgnorePlacement(true),
+                PropertyFactory.iconSize(0.72f),
+            ),
     )
     style.addLayer(
-        SymbolLayer(ROUTE_PIN_LAYER, ROUTE_PIN_SOURCE).withProperties(
-            PropertyFactory.iconImage(iconExpression),
-            PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
-            PropertyFactory.iconAllowOverlap(true),
-            PropertyFactory.iconIgnorePlacement(true),
-            PropertyFactory.iconSize(0.72f),
-        ),
+        SymbolLayer(ROUTE_PIN_OVER_LIMIT_LAYER, ROUTE_PIN_SOURCE)
+            .withFilter(Expression.eq(Expression.get(PROPERTY_OVER_LIMIT), Expression.literal(1)))
+            .withProperties(
+                PropertyFactory.iconImage(iconExpression(true)),
+                PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+                PropertyFactory.iconAllowOverlap(true),
+                PropertyFactory.iconIgnorePlacement(true),
+                PropertyFactory.iconSize(0.72f),
+            ),
     )
     style.addLayer(
         CircleLayer(ROUTE_PIN_HIT_LAYER, ROUTE_PIN_SOURCE).withProperties(
@@ -1020,7 +1260,9 @@ private const val SATELLITE_LAYER = "satellite-layer"
 private const val ROUTE_PIN_SOURCE = "route-pin-source"
 private const val ROUTE_PIN_LAYER = "route-pin-layer"
 private const val ROUTE_PIN_HIT_LAYER = "route-pin-hit-layer"
+private const val ROUTE_PIN_OVER_LIMIT_LAYER = "route-pin-over-limit-layer"
 private const val PROPERTY_STATION_ID = "stationId"
+private const val PROPERTY_OVER_LIMIT = "overLimit"
 private const val PROPERTY_TIER = "tier"
 private const val SATELLITE_URL =
     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"

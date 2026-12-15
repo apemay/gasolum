@@ -18,6 +18,10 @@ import io.github.apemay.gasolum.core.domain.RefreshReport
 import io.github.apemay.gasolum.core.domain.SettingsRepository
 import io.github.apemay.gasolum.core.domain.SnapshotStore
 import io.github.apemay.gasolum.core.domain.StationRepository
+import io.github.apemay.gasolum.core.domain.StationId
+import io.github.apemay.gasolum.core.domain.FavoriteLocation
+import io.github.apemay.gasolum.core.domain.FavoriteRoute
+import io.github.apemay.gasolum.core.domain.Station
 import io.github.apemay.gasolum.core.parsers.PriceEndpoints
 import io.github.apemay.gasolum.data.backup.BackupManager
 import io.github.apemay.gasolum.core.domain.OpenFilter
@@ -40,6 +44,7 @@ data class SettingsUiState(
     val updateMessage: String? = null,
     val backupMessage: String? = null,
     val backupBusy: Boolean = false,
+    val favoriteStationDetails: List<Station> = emptyList(),
 )
 
 class SettingsViewModel(
@@ -57,6 +62,13 @@ class SettingsViewModel(
     init {
         viewModelScope.launch {
             repository.settings.collect { settings ->
+                val ids = settings.favoriteStations.mapNotNull { key ->
+                    val parts = key.split(":", limit = 2)
+                    if (parts.size != 2) return@mapNotNull null
+                    val country = Country.entries.firstOrNull { it.isoCode == parts[0] } ?: return@mapNotNull null
+                    StationId(country, parts[1])
+                }
+                val details = runCatching { stations.byIds(ids) }.getOrDefault(emptyList())
                 _state.update {
                     it.copy(
                         settings = settings,
@@ -64,6 +76,7 @@ class SettingsViewModel(
                             settings.urlFor(country).orEmpty()
                         },
                         mapStyleDraft = settings.mapStyleUrl.orEmpty(),
+                        favoriteStationDetails = details,
                     )
                 }
             }
@@ -76,6 +89,18 @@ class SettingsViewModel(
 
     fun updateDraft(country: Country, value: String) {
         _state.update { it.copy(drafts = it.drafts + (country to value), errorCountry = null, saved = false) }
+    }
+
+    fun removeFavoriteStation(key: String) = save {
+        it.copy(favoriteStations = it.favoriteStations - key)
+    }
+
+    fun removeFavoriteLocation(id: String) = save {
+        it.copy(favoriteLocations = it.favoriteLocations.filterNot { location -> location.id == id })
+    }
+
+    fun removeFavoriteRoute(id: String) = save {
+        it.copy(favoriteRoutes = it.favoriteRoutes.filterNot { route -> route.id == id })
     }
 
     fun setInterval(minutes: Int) = save { it.copy(refreshIntervalMinutes = minutes) }

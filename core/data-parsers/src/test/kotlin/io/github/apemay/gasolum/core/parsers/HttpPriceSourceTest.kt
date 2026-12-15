@@ -83,18 +83,26 @@ class HttpPriceSourceTest {
     }
 
     @Test
-    fun `France sends If-Modified-Since and handles 304`() = runBlocking {
-        var sentHeader: String? = null
+    fun `France sends validators and handles 304`() = runBlocking {
+        var sentLastModified: String? = null
+        var sentEtag: String? = null
         val engine = MockEngine {
-            sentHeader = it.headers[HttpHeaders.IfModifiedSince]
+            sentLastModified = it.headers[HttpHeaders.IfModifiedSince]
+            sentEtag = it.headers["If-None-Match"]
             respond("", HttpStatusCode.NotModified)
         }
         val source = HttpPriceSource(Country.FR, clientWith(engine), clock = { fixedNow })
 
-        val result = source.fetch(PriceRequest(lastModified = "Sat, 12 Dec 2026 08:15:00 GMT"))
+        val result = source.fetch(
+            PriceRequest(
+                etag = "\"abc123\"",
+                lastModified = "Sat, 12 Dec 2026 08:15:00 GMT",
+            ),
+        )
 
         assertEquals(FetchOutcome.NotModified, result)
-        assertEquals("Sat, 12 Dec 2026 08:15:00 GMT", sentHeader)
+        assertEquals("Sat, 12 Dec 2026 08:15:00 GMT", sentLastModified)
+        assertEquals("\"abc123\"", sentEtag)
     }
 
     @Test

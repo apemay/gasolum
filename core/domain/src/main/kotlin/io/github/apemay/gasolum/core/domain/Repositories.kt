@@ -4,6 +4,15 @@
  */
 package io.github.apemay.gasolum.core.domain
 
+/** Download progress for one price request. */
+data class PriceProgress(
+    val bytesRead: Long = 0,
+    val totalBytes: Long? = null,
+    val processing: Boolean = false,
+    val processedItems: Int? = null,
+    val totalItems: Int? = null,
+)
+
 /** Price download request. */
 data class PriceRequest(
     /** Cache validator returned by the source last time. */
@@ -14,6 +23,7 @@ data class PriceRequest(
      * decides: Spain downloads the national dump and the rest ignore it.
      */
     val regions: List<String> = emptyList(),
+    val onProgress: (PriceProgress) -> Unit = {},
 )
 
 /** Result of downloading a price source. */

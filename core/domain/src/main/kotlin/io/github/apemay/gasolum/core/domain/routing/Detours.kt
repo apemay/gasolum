@@ -35,7 +35,7 @@ enum class DetourFailure { UNREACHABLE, OVER_LIMIT }
 sealed interface DetourComputation {
     data class Ready(val result: DetourResult) : DetourComputation
     data object Unreachable : DetourComputation
-    data object OverLimit : DetourComputation
+    data class OverLimit(val detour: DetourResult) : DetourComputation
 }
 
 /** Result of preparing a route: base route + candidate stations. */
@@ -194,10 +194,11 @@ class CalculateDetoursUseCase(
             detourTimeSeconds = detourSeconds,
             totalTimeSeconds = route.timeSeconds,
         )
+        val detour = raw.toResult(prepared.fuel)
         val result = if (raw.detourTimeSeconds <= maxDetourSeconds(prepared.config)) {
-            DetourComputation.Ready(raw.toResult(prepared.fuel))
+            DetourComputation.Ready(detour)
         } else {
-            DetourComputation.OverLimit
+            DetourComputation.OverLimit(detour)
         }
         prepared.cache[key] = result
         return result

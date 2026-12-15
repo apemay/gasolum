@@ -16,12 +16,16 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.apemay.gasolum.core.domain.AppSettings
 import io.github.apemay.gasolum.core.domain.Country
+import io.github.apemay.gasolum.core.domain.FavoriteLocation
+import io.github.apemay.gasolum.core.domain.FavoriteRoute
 import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.core.domain.MapTheme
 import io.github.apemay.gasolum.core.domain.OpenFilter
 import io.github.apemay.gasolum.core.domain.ThemeMode
 import io.github.apemay.gasolum.core.domain.SettingsRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
@@ -44,6 +48,8 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
             preferences[MAP_STYLE] = updated.mapStyleUrl.orEmpty()
             preferences[COUNTRIES] = updated.countries.map { it.isoCode }.toSet()
             preferences[FAVORITES] = updated.favoriteStations
+            preferences[FAVORITE_LOCATIONS] = Json.encodeToString(updated.favoriteLocations)
+            preferences[FAVORITE_ROUTES] = Json.encodeToString(updated.favoriteRoutes)
             preferences[OPEN_ONLY] = updated.openFilter == OpenFilter.OPEN
             preferences[OPEN_FILTER] = updated.openFilter.name
             preferences[FAVORITES_ONLY] = updated.favoritesOnly
@@ -80,6 +86,12 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
             .takeIf { it.isNotEmpty() }
             ?: emptyList()).toSet(),
         favoriteStations = this[FAVORITES] ?: emptySet(),
+        favoriteLocations = this[FAVORITE_LOCATIONS]?.let { raw ->
+            runCatching { Json.decodeFromString<List<FavoriteLocation>>(raw) }.getOrNull()
+        } ?: emptyList(),
+        favoriteRoutes = this[FAVORITE_ROUTES]?.let { raw ->
+            runCatching { Json.decodeFromString<List<FavoriteRoute>>(raw) }.getOrNull()
+        } ?: emptyList(),
         openFilter = when (this[OPEN_FILTER]) {
             "OPEN" -> OpenFilter.OPEN
             "CLOSED" -> OpenFilter.CLOSED
@@ -122,6 +134,8 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         val MAP_STYLE = stringPreferencesKey("map_style_url")
         val COUNTRIES = stringSetPreferencesKey("countries")
         val FAVORITES = stringSetPreferencesKey("favorite_stations")
+        val FAVORITE_LOCATIONS = stringPreferencesKey("favorite_locations")
+        val FAVORITE_ROUTES = stringPreferencesKey("favorite_routes")
         val OPEN_ONLY = booleanPreferencesKey("open_only")
         val OPEN_FILTER = stringPreferencesKey("open_filter")
         val FAVORITES_ONLY = booleanPreferencesKey("favorites_only")

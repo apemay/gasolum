@@ -53,7 +53,11 @@ class RefreshPricesUseCase(
     private val stations: StationRepository,
     private val snapshots: SnapshotStore,
 ) {
-    suspend fun refresh(country: Country, regions: List<String> = emptyList()): RefreshReport = withContext(Dispatchers.Default) {
+    suspend fun refresh(
+        country: Country,
+        regions: List<String> = emptyList(),
+        onProgress: (PriceProgress) -> Unit = {},
+    ): RefreshReport = withContext(Dispatchers.Default) {
         val source = sources[country] ?: return@withContext RefreshReport.Failed("No source available for $country")
         val previous = snapshots.get(country)
         val outcome = source.fetch(
@@ -61,6 +65,7 @@ class RefreshPricesUseCase(
                 etag = previous?.etag,
                 lastModified = previous?.lastModified,
                 regions = regions,
+                onProgress = onProgress,
             ),
         )
         when (outcome) {

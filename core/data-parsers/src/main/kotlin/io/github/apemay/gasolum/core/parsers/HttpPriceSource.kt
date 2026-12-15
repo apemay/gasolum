@@ -10,16 +10,19 @@ import io.github.apemay.gasolum.core.domain.Country
 import io.github.apemay.gasolum.core.domain.DataFreshness
 import io.github.apemay.gasolum.core.domain.FetchOutcome
 import io.github.apemay.gasolum.core.domain.PriceRequest
+import io.github.apemay.gasolum.core.domain.PriceProgress
 import io.github.apemay.gasolum.core.domain.PriceSource
 import io.github.apemay.gasolum.core.domain.Station
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.HttpResponse
-import io.ktor.client.statement.bodyAsBytes
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
+import io.ktor.utils.io.readAvailable
+import java.io.ByteArrayOutputStream
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -69,7 +72,18 @@ class HttpPriceSource(
             }
             val response = get(url)
             if (!response.status.isSuccess()) return failure(response, url)
-            stations += SpainPriceParser.parse(response.bodyAsBytes(), fetchedAt).stations
+            val bytes = response.readBodyWithProgress(request)
+            stations += SpainPriceParser.parse(bytes, fetchedAt) { processed, total ->
+                request.onProgress(
+                    PriceProgress(
+                        bytesRead = bytes.size.toLong(),
+                        totalBytes = bytes.size.toLong(),
+                        processing = true,
+                        processedItems = processed,
+                        totalItems = total,
+                    ),
+                )
+            }.stations
         }
         return FetchOutcome.Fetched(
             stations = stations,
@@ -82,13 +96,25 @@ class HttpPriceSource(
         val url = PriceEndpoints.france(overrides.france)
         val response = client.get(url) {
             header(HttpHeaders.UserAgent, userAgent)
+            request.etag?.let { header("If-None-Match", it) }
             request.lastModified?.let { header(HttpHeaders.IfModifiedSince, it) }
         }
         if (response.status == HttpStatusCode.NotModified) return FetchOutcome.NotModified
         if (!response.status.isSuccess()) return failure(response, url)
 
         val fetchedAt = clock()
-        val parsed = FrancePriceParser.parseZip(response.bodyAsBytes(), fetchedAt)
+        val bytes = response.readBodyWithProgress(request)
+        val parsed = FrancePriceParser.parseZip(bytes, fetchedAt) { processed, total ->
+            request.onProgress(
+                PriceProgress(
+                    bytesRead = bytes.size.toLong(),
+                    totalBytes = bytes.size.toLong(),
+                    processing = true,
+                    processedItems = processed,
+                    totalItems = total,
+                ),
+            )
+        }
         return FetchOutcome.Fetched(
             stations = parsed.stations,
             freshness = parsed.freshness,
@@ -108,8 +134,18 @@ class HttpPriceSource(
             val url = PriceEndpoints.portugal(page, PAGE_SIZE, overrides.portugal)
             val response = get(url)
             if (!response.status.isSuccess()) return failure(response, url)
-            val payload = response.bodyAsBytes()
-            val parsed = PortugalPriceParser.parse(payload, fetchedAt)
+            val payload = response.readBodyWithProgress(request)
+            val parsed = PortugalPriceParser.parse(payload, fetchedAt) { processed, total ->
+                request.onProgress(
+                    PriceProgress(
+                        bytesRead = payload.size.toLong(),
+                        totalBytes = payload.size.toLong(),
+                        processing = true,
+                        processedItems = processed,
+                        totalItems = total,
+                    ),
+                )
+            }
             if (parsed.rows == 0) break
             stations += parsed.stations
             rows += parsed.rows
@@ -129,6 +165,35 @@ class HttpPriceSource(
         header(HttpHeaders.UserAgent, userAgent)
     }
 
+    /** Reads the body in chunks so callers receive progress while bytes arrive. */
+    private suspend fun HttpResponse.readBodyWithProgress(request: PriceRequest): ByteArray {
+        val total = headers[HttpHeaders.ContentLength]?.toLongOrNull()
+        val channel = bodyAsChannel()
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(64 * 1024)
+        var bytesRead = 0L
+        var lastReported = 0L
+        while (true) {
+            val read = channel.readAvailable(buffer, 0, buffer.size)
+            if (read == -1) break
+            if (read == 0) continue
+            output.write(buffer, 0, read)
+            bytesRead += read
+            if (bytesRead - lastReported >= 262_144 || (total != null && bytesRead >= total)) {
+                lastReported = bytesRead
+                request.onProgress(PriceProgress(bytesRead, total))
+            }
+        }
+        request.onProgress(
+            PriceProgress(
+                bytesRead = bytesRead,
+                totalBytes = total ?: bytesRead,
+                processing = true,
+            ),
+        )
+        return output.toByteArray()
+    }
+
     private fun failure(response: HttpResponse, url: String): FetchOutcome.Failed = FetchOutcome.Failed(
         "HTTP ${response.status.value} while downloading $url",
     )
@@ -142,7 +207,7 @@ class HttpPriceSource(
     }.getOrNull()
 
     companion object {
-        const val DEFAULT_USER_AGENT = "Gasolum/0.1.0 (+https://github.com/apemay/gasolum)"
+        const val DEFAULT_USER_AGENT = "Gasolum/0.2.0 (+https://github.com/apemay/gasolum)"
         const val SPAIN_NATIONAL =
             "https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/" +
                 "PreciosCarburantes/EstacionesTerrestres/"

@@ -93,6 +93,8 @@ fun StationMapView(
     onRequestLocation: () -> Unit,
     initialCenter: GeoPoint? = null,
     initialZoom: Double? = null,
+    favoritesOnly: Boolean = false,
+    onToggleFavorites: (() -> Unit)? = null,
     onCenterChanged: (GeoPoint) -> Unit = {},
     onCameraChanged: (GeoPoint, Double) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
@@ -111,6 +113,7 @@ fun StationMapView(
     val currentOnMapTap by rememberUpdatedState(onMapTap)
     val currentOnCenterChanged by rememberUpdatedState(onCenterChanged)
     val currentOnCameraChanged by rememberUpdatedState(onCameraChanged)
+    var lastCenter by remember { mutableStateOf<GeoPoint?>(null) }
 
     val mapView = remember {
         MapView(context).apply { onCreate(null) }
@@ -193,8 +196,13 @@ fun StationMapView(
 
     LaunchedEffect(mapRef, center, initialCenter, initialZoom) {
         val map = mapRef ?: return@LaunchedEffect
-        val target = center ?: initialCenter
-        val zoom = if (center != null) 11.0 else initialZoom ?: 5.0
+        val centerChanged = center != lastCenter
+        val target = if (centerChanged && center != null) center else initialCenter ?: center
+        val zoom = if (centerChanged && center != null) {
+            11.0
+        } else {
+            initialZoom ?: if (center != null) 11.0 else 5.0
+        }
         val point = target ?: overviewCenter(countries)
         map.animateCamera(
             CameraUpdateFactory.newLatLngZoom(
@@ -202,18 +210,34 @@ fun StationMapView(
                 zoom,
             ),
         )
+        lastCenter = center
     }
 
     Box(modifier = modifier) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
         MapAttribution(satellite = satellite, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
-        Box(modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)) {
+        Column(
+            modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             MapControl(
-                iconRes = R.drawable.ic_layers,
-                description = stringResource(R.string.map_satellite),
-                active = satellite,
+                iconRes = if (satellite) R.drawable.ic_satellite else R.drawable.ic_map,
+                description = stringResource(
+                    if (satellite) R.string.map_standard_view
+                    else R.string.map_satellite,
+                ),
             ) {
                 satellite = !satellite
+            }
+            onToggleFavorites?.let { toggle ->
+                MapControl(
+                    iconRes = if (favoritesOnly) R.drawable.ic_favorite_filled else R.drawable.ic_favorite_border,
+                    description = stringResource(R.string.station_favorites_filter),
+                    active = favoritesOnly,
+                ) {
+                    toggle()
+                }
             }
         }
         Column(
@@ -242,7 +266,7 @@ fun StationMapView(
     }
 }
 
-internal fun pinBitmap(context: Context, color: Int): Bitmap {
+internal fun pinBitmap(context: Context, color: Int, striped: Boolean = false): Bitmap {
     val density = context.resources.displayMetrics.density
     val size = (38 * density).toInt().coerceAtLeast(48)
     val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
@@ -264,6 +288,26 @@ internal fun pinBitmap(context: Context, color: Int): Bitmap {
     canvas.drawPath(tail, fill)
     val white = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = android.graphics.Color.WHITE }
     canvas.drawCircle(cx, cy, r * 0.72f, white)
+    if (striped) {
+        val hatch = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = android.graphics.Color.argb(185, 0, 0, 0)
+            style = Paint.Style.STROKE
+            strokeWidth = size * 0.045f
+            strokeCap = Paint.Cap.ROUND
+        }
+        fun drawHatch(clip: Path) {
+            canvas.save()
+            canvas.clipPath(clip)
+            var offset = -size.toFloat()
+            while (offset < size * 2f) {
+                canvas.drawLine(cx - size, cy + offset, cx + size, cy + offset - size * 2f, hatch)
+                offset += size * 0.12f
+            }
+            canvas.restore()
+        }
+        drawHatch(Path().apply { addCircle(cx, cy, r, Path.Direction.CW) })
+        drawHatch(tail)
+    }
     val iconSize = (r * 1.15f).toInt()
     val icon = ContextCompat.getDrawable(context, R.drawable.ic_local_gas_station)?.mutate()
     if (icon != null) {

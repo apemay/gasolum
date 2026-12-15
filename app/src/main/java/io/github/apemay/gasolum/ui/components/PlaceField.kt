@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
@@ -63,7 +64,7 @@ fun PlaceField(
         ),
     ) {
         Row(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             leading?.invoke()
@@ -100,16 +101,17 @@ fun PlaceField(
     }
 }
 
-/** 40 dp circular icon button that fits inside a [PlaceField]. */
+/** Compact icon button that fits inside a [PlaceField]. */
 @Composable
 fun FieldIcon(
     iconRes: Int,
     description: String,
     onClick: () -> Unit,
+    tint: Color = Color.Unspecified,
 ) {
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(36.dp)
             .clip(CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -117,7 +119,8 @@ fun FieldIcon(
         Icon(
             painter = painterResource(iconRes),
             contentDescription = description,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(18.dp),
+            tint = tint,
         )
     }
 }

@@ -13,6 +13,8 @@ import io.github.apemay.gasolum.core.domain.SettingsRepository
 import io.github.apemay.gasolum.core.domain.SnapshotStore
 import io.github.apemay.gasolum.core.domain.StationRepository
 import org.koin.core.component.KoinComponent
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 import org.koin.core.component.get
 
 /**
@@ -20,6 +22,7 @@ import org.koin.core.component.get
  * downloaded data (it never triggers the first nationwide download on its own).
  * In Spain it refreshes at most [MAX_REGIONS] already stored provinces.
  */
+@OptIn(ExperimentalTime::class)
 class PriceRefreshWorker(
     appContext: Context,
     params: WorkerParameters,
@@ -30,9 +33,16 @@ class PriceRefreshWorker(
         val stations: StationRepository = get()
         val snapshots: SnapshotStore = get()
         val settings: SettingsRepository = get()
+        val current = settings.current()
+        val now = Clock.System.now()
 
-        for (country in settings.current().countries) {
-            if (snapshots.get(country) == null) continue
+        for (country in current.countries) {
+            val snapshot = snapshots.get(country) ?: continue
+            // Periodic work can be delayed or run early; do not fetch sooner
+            // than the configured interval for this device.
+            if ((now - snapshot.fetchedAt).inWholeMinutes < current.refreshIntervalMinutes) {
+                continue
+            }
             val regions = if (country == Country.ES) {
                 stations.regionsFor(country).take(MAX_REGIONS)
             } else {

@@ -35,11 +35,20 @@ object SpainPriceParser {
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    fun parse(payload: ByteArray, fetchedAt: Instant): ParsedPrices {
+    fun parse(
+        payload: ByteArray,
+        fetchedAt: Instant,
+        onProgress: (processed: Int, total: Int) -> Unit = { _, _ -> },
+    ): ParsedPrices {
         val root = json.parseToJsonElement(payload.decodeToString()).jsonObject
         val entries = root["ListaEESSPrecio"]?.jsonArray ?: return ParsedPrices(emptyList(), DataFreshness(fetchedAt))
-        val stations = entries.mapNotNull { element ->
-            runCatching { parseStation(element.jsonObject) }.getOrNull()
+        val total = entries.size
+        val stations = entries.mapIndexedNotNull { index, element ->
+            val station = runCatching { parseStation(element.jsonObject) }.getOrNull()
+            if ((index + 1) % 500 == 0 || index == entries.lastIndex) {
+                onProgress(index + 1, total)
+            }
+            station
         }
         return ParsedPrices(stations, DataFreshness(fetchedAt = fetchedAt, officialUpdatedAt = null))
     }
