@@ -768,14 +768,20 @@ private fun CommonBar(
             AssistChip(
                 onClick = onOpenFuels,
                 label = {
-                    Text(
-                        text = if (extra > 0) {
-                            "${fuelLabel(primaryFuel)} +$extra"
-                        } else {
-                            fuelLabel(primaryFuel)
-                        },
-                        maxLines = 1,
-                    )
+                    Row {
+                        Text(
+                            text = fuelLabel(primaryFuel),
+                            maxLines = 1,
+                        )
+                        if (extra > 0) {
+                            Text(
+                                text = " +$extra",
+                                color = MaterialTheme.colorScheme.secondary,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                            )
+                        }
+                    }
                 },
             )
         }
