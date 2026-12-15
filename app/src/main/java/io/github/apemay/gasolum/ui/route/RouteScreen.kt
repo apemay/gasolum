@@ -378,6 +378,10 @@ fun RouteScreen(
                 route = state.route,
                 stations = emptyList(),
                 candidates = visibleRows.map { it.station },
+                overLimitStations = state.rows
+                    .filter { it.failure == DetourFailure.OVER_LIMIT }
+                    .map { "${it.station.id.country.isoCode}:${it.station.id.sourceId}" }
+                    .toSet(),
                 countries = state.countries,
                 fuel = state.fuel,
                 priceTiersByCountry = state.priceTiersByCountry,
@@ -731,6 +735,7 @@ private fun PickMap(
     route: List<GeoPoint>,
     stations: List<DetourResult>,
     candidates: List<Station>,
+    overLimitStations: Set<String> = emptySet(),
     countries: Set<Country>,
     fuel: FuelType,
     priceTiersByCountry: Map<Country, PriceTiers?>,
@@ -823,14 +828,14 @@ private fun PickMap(
     }
 
     LaunchedEffect(
-        loadedStyle, origin, destination, route, stations, candidates, countries,
-        fuel, priceTiersByCountry, satellite, primary, onPrimary,
+        loadedStyle, origin, destination, route, stations, candidates, overLimitStations,
+        countries, fuel, priceTiersByCountry, satellite, primary, onPrimary,
     ) {
         val style = loadedStyle ?: return@LaunchedEffect
         runCatching {
             updatePoints(
-                context, style, origin, destination, route, stations, candidates, countries,
-                fuel, priceTiersByCountry, satellite, primary, onPrimary,
+                context, style, origin, destination, route, stations, candidates, overLimitStations,
+                countries, fuel, priceTiersByCountry, satellite, primary, onPrimary,
             )
         }
     }
@@ -942,6 +947,7 @@ private fun updatePoints(
     route: List<GeoPoint>,
     stations: List<DetourResult>,
     candidates: List<Station>,
+    overLimitStations: Set<String>,
     countries: Set<Country>,
     fuel: FuelType,
     priceTiersByCountry: Map<Country, PriceTiers?>,
@@ -958,6 +964,7 @@ private fun updatePoints(
         stations = candidates.ifEmpty { stations.map { it.station } },
         fuel = fuel,
         priceTiersByCountry = priceTiersByCountry,
+        overLimitStations = overLimitStations,
     )
     val features = listOfNotNull(
         origin?.let { point(it, "origin") },
@@ -1005,6 +1012,7 @@ private fun updateStationPins(
     stations: List<Station>,
     fuel: FuelType,
     priceTiersByCountry: Map<Country, PriceTiers?>,
+    overLimitStations: Set<String> = emptySet(),
 ) {
     val images = listOf(
         PIN_VERY_CHEAP to COLOR_VERY_CHEAP,
@@ -1016,6 +1024,7 @@ private fun updateStationPins(
     )
     images.forEach { (id, color) ->
         runCatching { style.addImage(id, pinBitmap(context, color)) }
+        runCatching { style.addImage("${id}_over", pinBitmap(context, color, striped = true)) }
     }
     val features = stations.distinctBy { "${it.id.country.isoCode}:${it.id.sourceId}" }.map { station ->
         val price = station.priceOf(fuel)?.price?.value
@@ -1026,6 +1035,10 @@ private fun updateStationPins(
         ).apply {
             addStringProperty(PROPERTY_STATION_ID, "${station.id.country.isoCode}:${station.id.sourceId}")
             addNumberProperty(PROPERTY_TIER, tier)
+            addNumberProperty(
+                PROPERTY_OVER_LIMIT,
+                if ("${station.id.country.isoCode}:${station.id.sourceId}" in overLimitStations) 1 else 0,
+            )
         }
     }
     val collection = FeatureCollection.fromFeatures(features)
@@ -1035,23 +1048,39 @@ private fun updateStationPins(
         return
     }
     style.addSource(GeoJsonSource(ROUTE_PIN_SOURCE, collection))
-    val iconExpression = Expression.match(
-        Expression.get(PROPERTY_TIER),
-        Expression.literal(0), Expression.literal(PIN_VERY_CHEAP),
-        Expression.literal(1), Expression.literal(PIN_CHEAP),
-        Expression.literal(2), Expression.literal(PIN_MID),
-        Expression.literal(3), Expression.literal(PIN_EXPENSIVE),
-        Expression.literal(4), Expression.literal(PIN_VERY_EXPENSIVE),
-        Expression.literal(PIN_NEUTRAL),
+    fun iconExpression(striped: Boolean): Expression {
+        fun image(id: String) = if (striped) "${id}_over" else id
+        return Expression.match(
+            Expression.get(PROPERTY_TIER),
+            Expression.literal(0), Expression.literal(image(PIN_VERY_CHEAP)),
+            Expression.literal(1), Expression.literal(image(PIN_CHEAP)),
+            Expression.literal(2), Expression.literal(image(PIN_MID)),
+            Expression.literal(3), Expression.literal(image(PIN_EXPENSIVE)),
+            Expression.literal(4), Expression.literal(image(PIN_VERY_EXPENSIVE)),
+            Expression.literal(image(PIN_NEUTRAL)),
+        )
+    }
+    style.addLayer(
+        SymbolLayer(ROUTE_PIN_LAYER, ROUTE_PIN_SOURCE)
+            .withFilter(Expression.eq(Expression.get(PROPERTY_OVER_LIMIT), Expression.literal(0)))
+            .withProperties(
+                PropertyFactory.iconImage(iconExpression(false)),
+                PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+                PropertyFactory.iconAllowOverlap(true),
+                PropertyFactory.iconIgnorePlacement(true),
+                PropertyFactory.iconSize(0.72f),
+            ),
     )
     style.addLayer(
-        SymbolLayer(ROUTE_PIN_LAYER, ROUTE_PIN_SOURCE).withProperties(
-            PropertyFactory.iconImage(iconExpression),
-            PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
-            PropertyFactory.iconAllowOverlap(true),
-            PropertyFactory.iconIgnorePlacement(true),
-            PropertyFactory.iconSize(0.72f),
-        ),
+        SymbolLayer(ROUTE_PIN_OVER_LIMIT_LAYER, ROUTE_PIN_SOURCE)
+            .withFilter(Expression.eq(Expression.get(PROPERTY_OVER_LIMIT), Expression.literal(1)))
+            .withProperties(
+                PropertyFactory.iconImage(iconExpression(true)),
+                PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+                PropertyFactory.iconAllowOverlap(true),
+                PropertyFactory.iconIgnorePlacement(true),
+                PropertyFactory.iconSize(0.72f),
+            ),
     )
     style.addLayer(
         CircleLayer(ROUTE_PIN_HIT_LAYER, ROUTE_PIN_SOURCE).withProperties(
@@ -1147,7 +1176,9 @@ private const val SATELLITE_LAYER = "satellite-layer"
 private const val ROUTE_PIN_SOURCE = "route-pin-source"
 private const val ROUTE_PIN_LAYER = "route-pin-layer"
 private const val ROUTE_PIN_HIT_LAYER = "route-pin-hit-layer"
+private const val ROUTE_PIN_OVER_LIMIT_LAYER = "route-pin-over-limit-layer"
 private const val PROPERTY_STATION_ID = "stationId"
+private const val PROPERTY_OVER_LIMIT = "overLimit"
 private const val PROPERTY_TIER = "tier"
 private const val SATELLITE_URL =
     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"

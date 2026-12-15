@@ -266,7 +266,7 @@ fun StationMapView(
     }
 }
 
-internal fun pinBitmap(context: Context, color: Int): Bitmap {
+internal fun pinBitmap(context: Context, color: Int, striped: Boolean = false): Bitmap {
     val density = context.resources.displayMetrics.density
     val size = (38 * density).toInt().coerceAtLeast(48)
     val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
@@ -288,6 +288,26 @@ internal fun pinBitmap(context: Context, color: Int): Bitmap {
     canvas.drawPath(tail, fill)
     val white = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = android.graphics.Color.WHITE }
     canvas.drawCircle(cx, cy, r * 0.72f, white)
+    if (striped) {
+        val hatch = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = android.graphics.Color.argb(185, 0, 0, 0)
+            style = Paint.Style.STROKE
+            strokeWidth = size * 0.045f
+            strokeCap = Paint.Cap.ROUND
+        }
+        fun drawHatch(clip: Path) {
+            canvas.save()
+            canvas.clipPath(clip)
+            var offset = -size.toFloat()
+            while (offset < size * 2f) {
+                canvas.drawLine(cx - size, cy + offset, cx + size, cy + offset - size * 2f, hatch)
+                offset += size * 0.12f
+            }
+            canvas.restore()
+        }
+        drawHatch(Path().apply { addCircle(cx, cy, r, Path.Direction.CW) })
+        drawHatch(tail)
+    }
     val iconSize = (r * 1.15f).toInt()
     val icon = ContextCompat.getDrawable(context, R.drawable.ic_local_gas_station)?.mutate()
     if (icon != null) {
