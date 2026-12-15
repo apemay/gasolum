@@ -97,7 +97,6 @@ import io.github.apemay.gasolum.core.domain.favoriteLocationId
 import io.github.apemay.gasolum.core.domain.favoriteRouteId
 import io.github.apemay.gasolum.core.domain.Station
 import io.github.apemay.gasolum.core.domain.routing.DetourResult
-import kotlinx.coroutines.delay
 import org.koin.core.context.GlobalContext
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -175,14 +174,26 @@ fun RouteScreen(
     var mapCenter by remember { mutableStateOf<GeoPoint?>(null) }
     var mapZoom by remember { mutableStateOf<Double?>(null) }
     var routeViewport by remember { mutableStateOf<MapViewport?>(null) }
+    var routeViewportLoaded by remember { mutableStateOf(false) }
+    var lastRouteEndpoints by remember { mutableStateOf<Pair<GeoPoint?, GeoPoint?>?>(null) }
     val navigationState: NavigationStateRepository = remember { GlobalContext.get().get() }
     LaunchedEffect(Unit) {
         routeViewport = navigationState.load().mapViews[MapViewMode.ROUTE]
+        routeViewportLoaded = true
+    }
+    LaunchedEffect(state.origin, state.destination, routeViewportLoaded, state.navigationRestored) {
+        if (!routeViewportLoaded || !state.navigationRestored) return@LaunchedEffect
+        val current = state.origin to state.destination
+        if (lastRouteEndpoints == null) {
+            lastRouteEndpoints = current
+        } else if (current != lastRouteEndpoints) {
+            routeViewport = null
+            lastRouteEndpoints = current
+        }
     }
     LaunchedEffect(mapCenter, mapZoom) {
         val center = mapCenter ?: return@LaunchedEffect
         val zoom = mapZoom ?: return@LaunchedEffect
-        delay(400)
         navigationState.saveMapView(MapViewMode.ROUTE.name, center, zoom)
     }
     var resultsFraction by rememberSaveable { mutableFloatStateOf(0f) }
@@ -702,6 +713,21 @@ private fun RouteStatusContent(
     }
 }
 
+private fun routeBounds(
+    origin: GeoPoint?,
+    destination: GeoPoint?,
+    candidates: List<Station>,
+): LatLngBounds? {
+    if (origin == null || destination == null) return null
+    val builder = LatLngBounds.Builder()
+        .include(LatLng(origin.latitude, origin.longitude))
+        .include(LatLng(destination.latitude, destination.longitude))
+    candidates.forEach { station ->
+        builder.include(LatLng(station.location.latitude, station.location.longitude))
+    }
+    return builder.build()
+}
+
 private fun RouteUiState.visibleRows(): List<RouteStation> = rows
     .filterNot { it.hidden }
     .filter { row ->
@@ -766,6 +792,8 @@ private fun PickMap(
     var mapRef by remember { mutableStateOf<MapLibreMap?>(null) }
     var loadedStyle by remember { mutableStateOf<Style?>(null) }
     var satellite by remember { mutableStateOf(false) }
+    val routeOverview = remember { mutableStateOf<CameraPosition?>(null) }
+    val showRecenter = remember { mutableStateOf(false) }
     val primary = MaterialTheme.colorScheme.primary.toArgb()
     val onPrimary = MaterialTheme.colorScheme.onPrimary.toArgb()
     val currentOnTap by rememberUpdatedState(onTap)
@@ -794,6 +822,15 @@ private fun PickMap(
             map.addOnCameraIdleListener {
                 val target = map.cameraPosition.target ?: return@addOnCameraIdleListener
                 val point = GeoPoint(target.latitude, target.longitude)
+                val overview = routeOverview.value
+                val overviewTarget = overview?.target
+                showRecenter.value = overview != null && overviewTarget != null && (
+                    GeoMath.distanceMetres(
+                        point,
+                        GeoPoint(overviewTarget.latitude, overviewTarget.longitude),
+                    ) > 150 ||
+                        kotlin.math.abs(map.cameraPosition.zoom - overview.zoom) > 0.35
+                    )
                 onCenterChanged(point)
                 onCameraChanged(point, map.cameraPosition.zoom)
             }
@@ -850,16 +887,19 @@ private fun PickMap(
 
     LaunchedEffect(mapRef, origin, destination, candidates, initialCenter, initialZoom) {
         val map = mapRef ?: return@LaunchedEffect
+        val bounds = routeBounds(origin, destination, candidates)
+        val overview = bounds?.let {
+            map.getCameraForLatLngBounds(it, intArrayOf(80, 80, 80, 80))
+        }
+        routeOverview.value = overview
         when {
-            origin != null && destination != null -> {
-                val builder = LatLngBounds.Builder()
-                    .include(LatLng(origin.latitude, origin.longitude))
-                    .include(LatLng(destination.latitude, destination.longitude))
-                candidates.forEach { station ->
-                    builder.include(LatLng(station.location.latitude, station.location.longitude))
-                }
-                map.animateCamera(CameraUpdateFactory.newLatLngBounds(builder.build(), 80))
-            }
+            initialCenter != null -> map.animateCamera(
+                CameraUpdateFactory.newLatLngZoom(
+                    LatLng(initialCenter.latitude, initialCenter.longitude),
+                    initialZoom ?: overview?.zoom ?: 10.0,
+                ),
+            )
+            bounds != null -> map.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, 80))
             origin != null -> map.animateCamera(
                 CameraUpdateFactory.newLatLngZoom(LatLng(origin.latitude, origin.longitude), 10.0),
             )
@@ -897,6 +937,42 @@ private fun PickMap(
                 onConfirm = onConfirm,
                 onCancel = onCancel,
             )
+        }
+        if (showRecenter.value && !picking) {
+            Surface(
+                onClick = {
+                    val bounds = routeBounds(origin, destination, candidates) ?: return@Surface
+                    routeOverview.value = mapRef?.getCameraForLatLngBounds(
+                        bounds,
+                        intArrayOf(80, 80, 80, 80),
+                    )
+                    mapRef?.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, 80))
+                    showRecenter.value = false
+                },
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = 6.dp,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 12.dp),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_my_location),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.route_center),
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+            }
         }
         MapAttribution(satellite = satellite, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
         Column(

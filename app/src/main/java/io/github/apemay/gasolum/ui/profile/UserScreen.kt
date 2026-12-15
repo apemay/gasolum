@@ -58,6 +58,7 @@ import io.github.apemay.gasolum.core.domain.FavoriteLocation
 import io.github.apemay.gasolum.core.domain.FavoriteRoute
 import io.github.apemay.gasolum.core.domain.GeoPoint
 import io.github.apemay.gasolum.core.domain.Station
+import io.github.apemay.gasolum.data.navigation.MapViewMode
 import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
 import io.github.apemay.gasolum.data.routing.NavigatorHandoff
 import io.github.apemay.gasolum.ui.components.BackButton
@@ -108,6 +109,7 @@ fun UserScreen(
                 destinationQuery = route.destinationName,
                 destination = GeoPoint(route.destinationLatitude, route.destinationLongitude),
             )
+            navigationState.clearMapView(MapViewMode.ROUTE.name)
             navigationState.saveLastMode("ROUTE")
             onBack()
         }
@@ -123,6 +125,7 @@ fun UserScreen(
                 destinationQuery = if (endpoint == Endpoint.Destination) place.name else saved.destinationQuery,
                 destination = if (endpoint == Endpoint.Destination) point else saved.destination,
             )
+            navigationState.clearMapView(MapViewMode.ROUTE.name)
             navigationState.saveLastMode("ROUTE")
             onBack()
         }

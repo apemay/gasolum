@@ -384,4 +384,5 @@ Solo se permiten URLs https.</string>
     <string name="about_github">GitHub</string>
     <string name="map_standard_view">Mapa estándar</string>
     <string name="route_detour_over_limit_value">Fuera del desvío máximo (%1$d min · %2$s)</string>
+    <string name="route_center">Centrar en ruta</string>
 </resources>

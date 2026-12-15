@@ -89,6 +89,29 @@ class NavigationStateRepository(private val context: Context) {
         }
     }
 
+    suspend fun clearMapView(mode: String) {
+        val key = runCatching { MapViewMode.valueOf(mode) }.getOrDefault(MapViewMode.NEARBY)
+        context.navigationDataStore.edit { preferences ->
+            when (key) {
+                MapViewMode.EXPLORE -> {
+                    preferences.remove(EXPLORE_LAT)
+                    preferences.remove(EXPLORE_LON)
+                    preferences.remove(EXPLORE_ZOOM)
+                }
+                MapViewMode.NEARBY -> {
+                    preferences.remove(NEARBY_LAT)
+                    preferences.remove(NEARBY_LON)
+                    preferences.remove(NEARBY_ZOOM)
+                }
+                MapViewMode.ROUTE -> {
+                    preferences.remove(ROUTE_LAT)
+                    preferences.remove(ROUTE_LON)
+                    preferences.remove(ROUTE_ZOOM)
+                }
+            }
+        }
+    }
+
     suspend fun saveMapView(mode: String, center: GeoPoint, zoom: Double) {
         context.navigationDataStore.edit { preferences ->
             val key = runCatching { MapViewMode.valueOf(mode) }.getOrDefault(MapViewMode.NEARBY)

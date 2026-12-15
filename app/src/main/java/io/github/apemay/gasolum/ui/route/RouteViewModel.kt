@@ -93,6 +93,7 @@ data class RouteUiState(
     val pickingOnMap: Boolean = false,
     val candidatesDone: Int = 0,
     val candidatesTotal: Int = 0,
+    val navigationRestored: Boolean = false,
 )
 
 class RouteViewModel(
@@ -175,6 +176,7 @@ class RouteViewModel(
                     originQuery = saved.originQuery,
                     destination = saved.destination,
                     destinationQuery = saved.destinationQuery,
+                    navigationRestored = true,
                 )
             }
             if (saved.origin != null && saved.destination != null) {
@@ -317,6 +319,7 @@ class RouteViewModel(
                 destination = saved.destination,
                 destinationQuery = saved.destinationQuery,
                 error = null,
+                navigationRestored = true,
             )
         }
         if (saved.origin != null && saved.destination != null) {

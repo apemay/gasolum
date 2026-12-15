@@ -171,6 +171,7 @@ fun HomeScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val favoritesEmptyMessage = stringResource(R.string.station_favorites_empty)
     LaunchedEffect(mode, mapCenter, mapZoom) {
+        if (mode == HomeMode.ROUTE) return@LaunchedEffect
         val center = mapCenter ?: return@LaunchedEffect
         val zoom = mapZoom ?: return@LaunchedEffect
         delay(400)
@@ -214,13 +215,15 @@ fun HomeScreen(
                     onModeChange = { newMode ->
                         closeSearchDropdown()
                         pickingOnMap = false
-                        val oldModeView = MapViewMode.valueOf(mode.name)
-                        mapCenter?.let { center ->
-                            mapZoom?.let { zoom ->
-                                mapViews = mapViews + (oldModeView to center)
-                                initialZooms = initialZooms + (oldModeView to zoom)
-                                scope.launch {
-                                    navigationState.saveMapView(oldModeView.name, center, zoom)
+                        if (mode != HomeMode.ROUTE) {
+                            val oldModeView = MapViewMode.valueOf(mode.name)
+                            mapCenter?.let { center ->
+                                mapZoom?.let { zoom ->
+                                    mapViews = mapViews + (oldModeView to center)
+                                    initialZooms = initialZooms + (oldModeView to zoom)
+                                    scope.launch {
+                                        navigationState.saveMapView(oldModeView.name, center, zoom)
+                                    }
                                 }
                             }
                         }
