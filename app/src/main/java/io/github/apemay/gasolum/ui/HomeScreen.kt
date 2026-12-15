@@ -272,6 +272,7 @@ fun HomeScreen(
                 RouteScreen(
                     onBack = null,
                     listMode = false,
+                    onToggleFavorites = { toggleFavoriteFilter() },
                     bar = { status, progress, done, total ->
                         val busy = status == RouteStatus.Downloading || status == RouteStatus.Calculating
                         CommonBar(

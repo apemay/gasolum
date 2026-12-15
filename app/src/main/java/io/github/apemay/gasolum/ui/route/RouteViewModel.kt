@@ -134,8 +134,7 @@ class RouteViewModel(
                 val configChanged = lastRouteConfig != null && lastRouteConfig != config
                 val fuelChanged = previous.fuel != fuel
                 val countriesChanged = previous.countries != settings.countries
-                val filtersChanged = previous.openFilter != settings.openFilter ||
-                    previous.favoritesOnly != settings.favoritesOnly
+                val filtersChanged = previous.openFilter != settings.openFilter
                 _state.update {
                     it.copy(
                         countries = settings.countries,
@@ -458,10 +457,6 @@ class RouteViewModel(
                     OpenFilter.CLOSED -> stationOpening(station).state == StationOpenState.CLOSED
                 }
             }
-            .filter { station ->
-                !settings.favoritesOnly ||
-                    "${station.id.country.isoCode}:${station.id.sourceId}" in settings.favoriteStations
-            }
         val tiersByCountry = countries.associateWith { country ->
             runCatching { stations.priceTiers(country, fuel) }.getOrNull()
         }
@@ -583,7 +578,10 @@ class RouteViewModel(
                 if (targetReady != null && visibleReadyCount() >= targetReady) return@launch
                 val current = _state.value.rows.firstOrNull { it.station.id == item.station.id } ?: continue
                 if (current.hidden || current.state == DetourLoadState.READY ||
-                    current.state == DetourLoadState.FAILED
+                    current.state == DetourLoadState.FAILED ||
+                    (_state.value.favoritesOnly &&
+                        "${current.station.id.country.isoCode}:${current.station.id.sourceId}" !in
+                        _state.value.favoriteStations)
                 ) {
                     continue
                 }
@@ -595,8 +593,14 @@ class RouteViewModel(
         }
     }
 
-    private fun visibleReadyCount(): Int =
-        _state.value.rows.count { it.state == DetourLoadState.READY && !it.hidden }
+    private fun visibleReadyCount(): Int {
+        val state = _state.value
+        return state.rows.count { row ->
+            row.state == DetourLoadState.READY && !row.hidden &&
+                (!state.favoritesOnly ||
+                    "${row.station.id.country.isoCode}:${row.station.id.sourceId}" in state.favoriteStations)
+        }
+    }
 
     private fun markCalculating(station: Station) {
         _state.update { current ->

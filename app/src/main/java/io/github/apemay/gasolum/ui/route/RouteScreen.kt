@@ -153,6 +153,7 @@ import io.github.apemay.gasolum.ui.components.MapZoomControls
 fun RouteScreen(
     onBack: (() -> Unit)? = null,
     listMode: Boolean = false,
+    onToggleFavorites: (() -> Unit)? = null,
     bar: (@Composable (RouteStatus, Int, Int, Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -365,7 +366,7 @@ fun RouteScreen(
 
         bar?.invoke(state.status, state.progress, state.candidatesDone, state.candidatesTotal)
 
-        val visibleRows = state.rows.filterNot { it.hidden }
+        val visibleRows = state.visibleRows()
         val panelVisible = !state.pickingOnMap && resultsFraction > 0.01f && visibleRows.isNotEmpty()
         LaunchedEffect(panelVisible) {
             if (panelVisible) viewModel.startListDetours() else viewModel.stopListDetours()
@@ -393,7 +394,7 @@ fun RouteScreen(
                 initialCenter = routeViewport?.center,
                 initialZoom = routeViewport?.zoom,
                 favoritesOnly = state.favoritesOnly,
-                onToggleFavorites = viewModel::toggleFavoritesOnly,
+                onToggleFavorites = onToggleFavorites ?: viewModel::toggleFavoritesOnly,
                 onCenterChanged = { mapCenter = it },
                 onCameraChanged = { point, zoom ->
                     mapCenter = point
@@ -581,7 +582,7 @@ private fun ResultsPanel(
             Text(
                 text = stringResource(
                     R.string.route_results_count,
-                    state.rows.count { !it.hidden },
+                    state.visibleRows().size,
                 ),
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.weight(1f).padding(start = 12.dp),
@@ -617,7 +618,7 @@ private fun RouteStatusContent(
             )
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
         }
-        val visibleRows = state.rows.filterNot { it.hidden }
+        val visibleRows = state.visibleRows()
         if (visibleRows.isEmpty()) {
             Text(
                 text = stringResource(R.string.route_no_accessible),
@@ -700,6 +701,13 @@ private fun RouteStatusContent(
         )
     }
 }
+
+private fun RouteUiState.visibleRows(): List<RouteStation> = rows
+    .filterNot { it.hidden }
+    .filter { row ->
+        !favoritesOnly ||
+            "${row.station.id.country.isoCode}:${row.station.id.sourceId}" in favoriteStations
+    }
 
 @Composable
 private fun failureText(failure: DetourFailure?, detour: DetourResult? = null): String = when {
