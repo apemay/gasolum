@@ -371,4 +371,12 @@ Only HTTPS URLs are allowed.</string>
     <string name="profile_remove_title">Remove from favorites</string>
     <string name="profile_remove_confirmation">Are you sure you want to remove this item from favorites?</string>
     <string name="profile_remove_action">Remove</string>
+    <string name="onboarding_download_processing">Processing downloaded data…</string>
+    <string name="onboarding_download_progress">Downloading… %1$s of %2$s MB</string>
+    <string name="onboarding_download_progress_unknown">Downloading… %1$s MB</string>
+    <string name="onboarding_download_country_progress">Downloading %1$s (%2$d of %3$d)…</string>
+    <string name="onboarding_download_downloaded">Downloaded %1$s of %2$s MB</string>
+    <string name="onboarding_download_downloaded_unknown">Downloaded %1$s MB</string>
+    <string name="onboarding_processing_items">Processing %1$d of %2$d stations…</string>
+    <string name="onboarding_processing_items_unknown">Processing %1$d stations…</string>
 </resources>

@@ -371,4 +371,12 @@ Só são permitidos URLs https.</string>
     <string name="profile_remove_title">Remover dos favoritos</string>
     <string name="profile_remove_confirmation">Tem a certeza de que quer remover este item dos favoritos?</string>
     <string name="profile_remove_action">Remover</string>
+    <string name="onboarding_download_processing">A processar os dados descarregados…</string>
+    <string name="onboarding_download_progress">A descarregar… %1$s de %2$s MB</string>
+    <string name="onboarding_download_progress_unknown">A descarregar… %1$s MB</string>
+    <string name="onboarding_download_country_progress">A descarregar %1$s (%2$d de %3$d)…</string>
+    <string name="onboarding_download_downloaded">Descarregados %1$s de %2$s MB</string>
+    <string name="onboarding_download_downloaded_unknown">Descarregados %1$s MB</string>
+    <string name="onboarding_processing_items">A processar %1$d de %2$d postos…</string>
+    <string name="onboarding_processing_items_unknown">A processar %1$d postos…</string>
 </resources>

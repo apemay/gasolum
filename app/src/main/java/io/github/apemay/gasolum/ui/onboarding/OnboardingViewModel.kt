@@ -32,6 +32,13 @@ data class OnboardingUiState(
     val downloaded: Boolean = false,
     val downloadError: Boolean = false,
     val downloadingCountry: Country? = null,
+    val downloadBytes: Long? = null,
+    val downloadTotal: Long? = null,
+    val downloadProcessing: Boolean = false,
+    val downloadCountryIndex: Int = 0,
+    val downloadCountryCount: Int = 0,
+    val downloadProcessedItems: Int? = null,
+    val downloadProcessedTotal: Int? = null,
 )
 
 class OnboardingViewModel(
@@ -108,10 +115,33 @@ class OnboardingViewModel(
             _state.update {
                 it.copy(downloading = true, downloadError = false, downloaded = false)
             }
-            for (country in _state.value.countries) {
-                _state.update { it.copy(downloadingCountry = country) }
-                val report = runCatching { refreshPrices.refresh(country) }
-                    .getOrElse { RefreshReport.Failed(it.message.orEmpty()) }
+            val countryList = _state.value.countries.toList()
+            for ((index, country) in countryList.withIndex()) {
+                _state.update {
+                    it.copy(
+                        downloadingCountry = country,
+                        downloadBytes = null,
+                        downloadTotal = null,
+                        downloadProcessing = false,
+                        downloadCountryIndex = index + 1,
+                        downloadCountryCount = countryList.size,
+                        downloadProcessedItems = null,
+                        downloadProcessedTotal = null,
+                    )
+                }
+                val report = runCatching {
+                    refreshPrices.refresh(country) { progress ->
+                        _state.update {
+                            it.copy(
+                                downloadBytes = progress.bytesRead,
+                                downloadTotal = progress.totalBytes,
+                                downloadProcessing = progress.processing,
+                                downloadProcessedItems = progress.processedItems,
+                                downloadProcessedTotal = progress.totalItems,
+                            )
+                        }
+                    }
+                }.getOrElse { RefreshReport.Failed(it.message.orEmpty()) }
                 if (report is RefreshReport.Failed) {
                     _state.update {
                         it.copy(
@@ -128,6 +158,10 @@ class OnboardingViewModel(
                     step = OnboardingStep.Ready,
                     downloading = false,
                     downloadingCountry = null,
+                    downloadCountryIndex = 0,
+                    downloadCountryCount = 0,
+                    downloadProcessedItems = null,
+                    downloadProcessedTotal = null,
                     downloaded = true,
                 )
             }

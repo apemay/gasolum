@@ -32,13 +32,21 @@ object PortugalPriceParser {
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    fun parse(payload: ByteArray, fetchedAt: Instant): ParsedPrices {
+    fun parse(
+        payload: ByteArray,
+        fetchedAt: Instant,
+        onProgress: (processed: Int, total: Int) -> Unit = { _, _ -> },
+    ): ParsedPrices {
         val response = json.decodeFromString<DgegResponse>(payload.decodeToString())
         if (!response.status) return ParsedPrices(emptyList(), DataFreshness(fetchedAt))
 
+        val total = response.resultado.size
         val grouped = LinkedHashMap<Long, MutableList<DgegStation>>()
-        for (row in response.resultado) {
+        for ((index, row) in response.resultado.withIndex()) {
             grouped.getOrPut(row.id) { mutableListOf() }.add(row)
+            if ((index + 1) % 500 == 0 || index == response.resultado.lastIndex) {
+                onProgress(index + 1, total)
+            }
         }
 
         val stations = grouped.values.mapNotNull { rows -> buildStation(rows) }

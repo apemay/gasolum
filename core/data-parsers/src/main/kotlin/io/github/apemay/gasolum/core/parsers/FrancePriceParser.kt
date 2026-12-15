@@ -37,12 +37,16 @@ object FrancePriceParser {
     private val charset: Charset = Charsets.ISO_8859_1
 
     /** The endpoint returns a ZIP with a single XML inside. */
-    fun parseZip(payload: ByteArray, fetchedAt: Instant): ParsedPrices {
+    fun parseZip(
+        payload: ByteArray,
+        fetchedAt: Instant,
+        onProgress: (processed: Int, total: Int?) -> Unit = { _, _ -> },
+    ): ParsedPrices {
         ZipInputStream(ByteArrayInputStream(payload)).use { zip ->
             var entry = zip.nextEntry
             while (entry != null) {
                 if (!entry.isDirectory && entry.name.endsWith(".xml", ignoreCase = true)) {
-                    return parseXml(zip, fetchedAt)
+                    return parseXml(zip, fetchedAt, onProgress)
                 }
                 entry = zip.nextEntry
             }
@@ -50,8 +54,12 @@ object FrancePriceParser {
         throw IllegalArgumentException("The Roulez-Éco ZIP contains no XML")
     }
 
-    fun parseXml(input: InputStream, fetchedAt: Instant): ParsedPrices {
-        val handler = StationHandler()
+    fun parseXml(
+        input: InputStream,
+        fetchedAt: Instant,
+        onProgress: (processed: Int, total: Int?) -> Unit = { _, _ -> },
+    ): ParsedPrices {
+        val handler = StationHandler(onProgress)
         val factory = SAXParserFactory.newInstance().apply {
             isNamespaceAware = false
             runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
@@ -60,6 +68,7 @@ object FrancePriceParser {
         }
         val parser = factory.newSAXParser()
         parser.parse(InputSource(InputStreamReader(input, charset)), handler)
+        onProgress(handler.stationCount, null)
         val freshness = DataFreshness(
             fetchedAt = fetchedAt,
             officialUpdatedAt = handler.stations.mapNotNull { it.lastOfficialUpdate }.maxOrNull(),
@@ -67,8 +76,12 @@ object FrancePriceParser {
         return ParsedPrices(handler.stations.map { it.build() }, freshness)
     }
 
-    private class StationHandler : DefaultHandler() {
+    private class StationHandler(
+        private val onProgress: (processed: Int, total: Int?) -> Unit,
+    ) : DefaultHandler() {
         val stations = mutableListOf<StationBuilder>()
+        private var processedStations = 0
+        val stationCount: Int get() = processedStations
         private var current: StationBuilder? = null
         private var text = StringBuilder()
         private var capture: String? = null
@@ -77,6 +90,8 @@ object FrancePriceParser {
             text = StringBuilder()
             when (qName) {
                 "pdv" -> {
+                    processedStations++
+                    if (processedStations % 500 == 0) onProgress(processedStations, null)
                     val id = attributes.getValue("id")?.toLongOrNull()
                     val lat = attributes.getValue("latitude")?.toIntOrNull()
                     val lon = attributes.getValue("longitude")?.toIntOrNull()

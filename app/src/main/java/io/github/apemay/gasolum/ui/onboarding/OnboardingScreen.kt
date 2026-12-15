@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -59,6 +60,7 @@ import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.ui.fuelLabel
 import io.github.apemay.gasolum.ui.components.SupportLinkCard
 import io.github.apemay.gasolum.core.domain.SettingsRepository
+import java.util.Locale
 import org.koin.core.context.GlobalContext
 
 private const val SOURCE_URL = "https://github.com/apemay/gasolum"
@@ -417,32 +419,126 @@ private fun SupportStep() {
 
 @Composable
 private fun DownloadStep(state: OnboardingUiState) {
-    Text(
-        text = stringResource(R.string.onboarding_download_title),
-        style = MaterialTheme.typography.headlineMedium,
-        fontWeight = FontWeight.Bold,
-    )
-    Spacer(modifier = Modifier.height(8.dp))
-    Text(
-        text = stringResource(R.string.onboarding_download_body),
-        style = MaterialTheme.typography.bodyLarge,
-    )
-    Spacer(modifier = Modifier.height(28.dp))
-    if (state.downloading) {
-        androidx.compose.material3.CircularProgressIndicator()
-        Spacer(modifier = Modifier.height(16.dp))
-        state.downloadingCountry?.let { country ->
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(R.string.onboarding_download_title),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.onboarding_download_body),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(28.dp))
+        if (state.downloading) {
+            androidx.compose.material3.CircularProgressIndicator()
+            Spacer(modifier = Modifier.height(16.dp))
+            state.downloadingCountry?.let { country ->
+                Text(
+                    text = if (state.downloadCountryCount > 1) {
+                        stringResource(
+                            R.string.onboarding_download_country_progress,
+                            countryName(country),
+                            state.downloadCountryIndex,
+                            state.downloadCountryCount,
+                        )
+                    } else {
+                        stringResource(R.string.onboarding_download_country, countryName(country))
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            if (state.downloadProcessing) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.onboarding_download_processing),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                state.downloadProcessedItems?.let { processed ->
+                    Text(
+                        text = if (state.downloadProcessedTotal != null) {
+                            stringResource(
+                                R.string.onboarding_processing_items,
+                                processed,
+                                state.downloadProcessedTotal,
+                            )
+                        } else {
+                            stringResource(
+                                R.string.onboarding_processing_items_unknown,
+                                processed,
+                            )
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+            state.downloadBytes?.let { bytesRead ->
+                val downloaded = String.format(Locale.getDefault(), "%.1f", bytesRead / 1_048_576.0)
+                val total = state.downloadTotal?.let {
+                    String.format(Locale.getDefault(), "%.1f", it / 1_048_576.0)
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = when {
+                        state.downloadProcessing && total != null -> stringResource(
+                            R.string.onboarding_download_downloaded,
+                            downloaded,
+                            total,
+                        )
+                        state.downloadProcessing -> stringResource(
+                            R.string.onboarding_download_downloaded_unknown,
+                            downloaded,
+                        )
+                        total != null -> stringResource(
+                            R.string.onboarding_download_progress,
+                            downloaded,
+                            total,
+                        )
+                        else -> stringResource(
+                            R.string.onboarding_download_progress_unknown,
+                            downloaded,
+                        )
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            val processingTotal = state.downloadProcessedTotal
+            val processingDone = state.downloadProcessedItems
+            val totalBytes = state.downloadTotal
+            if (processingTotal != null && processingTotal > 0 && processingDone != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                LinearProgressIndicator(
+                    progress = { processingDone.toFloat() / processingTotal.toFloat() },
+                    modifier = Modifier.width(220.dp),
+                )
+            } else if (totalBytes != null && totalBytes > 0) {
+                Spacer(modifier = Modifier.height(8.dp))
+                LinearProgressIndicator(
+                    progress = { (state.downloadBytes ?: 0L).toFloat() / totalBytes.toFloat() },
+                    modifier = Modifier.width(220.dp),
+                )
+            }
+        } else if (state.downloadError) {
             Text(
-                text = stringResource(R.string.onboarding_download_country, countryName(country)),
+                text = stringResource(R.string.onboarding_download_error),
                 style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
             )
         }
-    } else if (state.downloadError) {
-        Text(
-            text = stringResource(R.string.onboarding_download_error),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
-        )
     }
 }
 
