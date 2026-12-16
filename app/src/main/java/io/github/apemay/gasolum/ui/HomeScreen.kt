@@ -123,6 +123,8 @@ import io.github.apemay.gasolum.ui.components.StationDetailsSheet
 import io.github.apemay.gasolum.ui.components.PlaceDropdown
 import io.github.apemay.gasolum.ui.components.PlaceField
 import io.github.apemay.gasolum.ui.map.StationMapView
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
 import io.github.apemay.gasolum.ui.route.RouteScreen
 import io.github.apemay.gasolum.ui.route.RouteStatus
 import kotlinx.coroutines.delay
@@ -163,8 +165,10 @@ fun HomeScreen(
     var pickingOnMap by remember { mutableStateOf(false) }
     var mapCenter by remember { mutableStateOf<io.github.apemay.gasolum.core.domain.GeoPoint?>(null) }
     var mapZoom by remember { mutableStateOf<Double?>(null) }
+    var mapBounds by remember { mutableStateOf<LatLngBounds?>(null) }
     var searchFocused by remember { mutableStateOf(false) }
     var searchBounds by remember { mutableStateOf<Rect?>(null) }
+    val listedStations = displayedStations(mode, state.stations, mapBounds)
     val density = LocalDensity.current
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -304,7 +308,7 @@ fun HomeScreen(
                     fuels = state.fuels,
                     onOpenFuels = onOpenFuels,
                     status = null,
-                    stationCount = state.stations.size,
+                    stationCount = listedStations.size,
                     showMap = showMap,
                     onToggleView = { showMap = !showMap },
                     onOpenFilters = {
@@ -338,6 +342,7 @@ fun HomeScreen(
                                 mapCenter = point
                                 mapZoom = zoom
                             },
+                            onVisibleRegionChanged = { mapBounds = it },
                             myLocation = state.userLocation,
                             onRequestLocation = {
                                 if (!state.hasLocationPermission) {
@@ -360,6 +365,7 @@ fun HomeScreen(
                     } else {
                         StationList(
                             state = state,
+                            stations = listedStations,
                             center = state.center ?: state.userLocation,
                             sort = state.sort,
                             onSort = viewModel::setSort,
@@ -839,9 +845,21 @@ private fun CommonBar(
     }
 }
 
+private fun displayedStations(
+    mode: HomeMode,
+    stations: List<Station>,
+    bounds: LatLngBounds?,
+): List<Station> {
+    if (mode != HomeMode.EXPLORE || bounds == null) return stations
+    return stations.filter { station ->
+        bounds.contains(LatLng(station.location.latitude, station.location.longitude))
+    }
+}
+
 @Composable
 private fun StationList(
     state: HomeUiState,
+    stations: List<Station>,
     center: GeoPoint?,
     sort: StationSort,
     onSort: (StationSort) -> Unit,
@@ -877,7 +895,7 @@ private fun StationList(
                 )
             }
         }
-        items(state.stations.take(200)) { station ->
+        items(stations.take(200)) { station ->
             StationRow(
                 station = station,
                 fuels = state.fuels,
@@ -890,7 +908,7 @@ private fun StationList(
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
-        if (state.stations.isEmpty()) {
+        if (stations.isEmpty()) {
             item { Text(stringResource(R.string.home_empty), modifier = Modifier.padding(8.dp)) }
         }
     }

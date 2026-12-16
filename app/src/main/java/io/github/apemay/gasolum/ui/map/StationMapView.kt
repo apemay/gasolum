@@ -50,6 +50,7 @@ import io.github.apemay.gasolum.core.domain.Station
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
@@ -97,6 +98,7 @@ fun StationMapView(
     onToggleFavorites: (() -> Unit)? = null,
     onCenterChanged: (GeoPoint) -> Unit = {},
     onCameraChanged: (GeoPoint, Double) -> Unit = { _, _ -> },
+    onVisibleRegionChanged: (LatLngBounds?) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -113,6 +115,7 @@ fun StationMapView(
     val currentOnMapTap by rememberUpdatedState(onMapTap)
     val currentOnCenterChanged by rememberUpdatedState(onCenterChanged)
     val currentOnCameraChanged by rememberUpdatedState(onCameraChanged)
+    val currentOnVisibleRegionChanged by rememberUpdatedState(onVisibleRegionChanged)
     var lastCenter by remember { mutableStateOf<GeoPoint?>(null) }
 
     val mapView = remember {
@@ -140,6 +143,9 @@ fun StationMapView(
                 val point = GeoPoint(target.latitude, target.longitude)
                 currentOnCenterChanged(point)
                 currentOnCameraChanged(point, map.cameraPosition.zoom)
+                runCatching { map.projection.visibleRegion.latLngBounds }
+                    .getOrNull()
+                    ?.let(currentOnVisibleRegionChanged)
             }
             map.addOnMapClickListener { latLng ->
                 val point = map.projection.toScreenLocation(latLng)
