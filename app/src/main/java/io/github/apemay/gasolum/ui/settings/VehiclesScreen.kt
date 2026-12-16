@@ -246,7 +246,7 @@ private fun vehicleDetails(vehicle: VehicleProfile): String {
 }
 
 @Composable
-private fun VehicleDialog(
+internal fun VehicleDialog(
     initial: VehicleProfile?,
     settings: AppSettings,
     onDismiss: () -> Unit,
@@ -261,14 +261,24 @@ private fun VehicleDialog(
     val numberError = stringResource(R.string.vehicle_error_number)
     var name by remember(initial?.id) { mutableStateOf(initial?.name ?: defaultName) }
     var fuel by remember(initial?.id) { mutableStateOf(initialFuel) }
+    val isNew = initial == null
     var consumption by remember(initial?.id) {
-        mutableStateOf(initial?.consumptionPer100Km?.let(::formatEditableNumber).orEmpty())
+        mutableStateOf(
+            initial?.consumptionPer100Km?.let(::formatEditableNumber)
+                ?: if (isNew) formatEditableNumber(6.5) else "",
+        )
     }
     var tank by remember(initial?.id) {
-        mutableStateOf(initial?.tankAmount?.let(::formatEditableNumber).orEmpty())
+        mutableStateOf(
+            initial?.tankAmount?.let(::formatEditableNumber)
+                ?: if (isNew) formatEditableNumber(50.0) else "",
+        )
     }
     var usualFill by remember(initial?.id) {
-        mutableStateOf(initial?.usualFillAmount?.let(::formatEditableNumber).orEmpty())
+        mutableStateOf(
+            initial?.usualFillAmount?.let(::formatEditableNumber)
+                ?: if (isNew) formatEditableNumber(45.0) else "",
+        )
     }
     var reference by remember(initial?.id) {
         mutableStateOf(initial?.referencePriceMillesimal?.let(::formatPriceInput).orEmpty())
@@ -345,29 +355,23 @@ private fun VehicleDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                OutlinedTextField(
+                NumberStepperField(
                     value = consumption,
                     onValueChange = { consumption = it; error = null },
-                    label = { Text(stringResource(R.string.vehicle_consumption, unit)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    label = stringResource(R.string.vehicle_consumption, unit),
+                    step = 0.1,
                 )
-                OutlinedTextField(
+                NumberStepperField(
                     value = tank,
                     onValueChange = { tank = it; error = null },
-                    label = { Text(stringResource(R.string.vehicle_tank, unit)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    label = stringResource(R.string.vehicle_tank, unit),
+                    step = 1.0,
                 )
-                OutlinedTextField(
+                NumberStepperField(
                     value = usualFill,
                     onValueChange = { usualFill = it; error = null },
-                    label = { Text(stringResource(R.string.vehicle_usual_fill, unit)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    label = stringResource(R.string.vehicle_usual_fill, unit),
+                    step = 1.0,
                 )
                 OutlinedTextField(
                     value = reference,
@@ -444,6 +448,39 @@ private fun VehicleDialog(
             }
         }
     }
+}
+
+@Composable
+private fun NumberStepperField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    step: Double,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            label = { Text(label) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(onClick = { onValueChange(adjustNumber(value, -step)) }) {
+            Text("−", style = MaterialTheme.typography.titleLarge)
+        }
+        IconButton(onClick = { onValueChange(adjustNumber(value, step)) }) {
+            Text("+", style = MaterialTheme.typography.titleLarge)
+        }
+    }
+}
+
+private fun adjustNumber(raw: String, delta: Double): String {
+    val current = parseOptionalNumber(raw) ?: 0.0
+    return formatEditableNumber((current + delta).coerceAtLeast(0.0))
 }
 
 private fun parseOptionalNumber(raw: String): Double? =

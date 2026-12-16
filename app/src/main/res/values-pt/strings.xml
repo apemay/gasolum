@@ -274,9 +274,9 @@ Só são permitidos URLs https.</string>
     <string name="open_filter_open">Abertos</string>
     <string name="open_filter_closed">Fechados</string>
     <string name="settings_backup_create">Criar cópia de segurança</string>
-    <string name="settings_backup_create_summary">Guarda todas as definições, vistas, carros e abastecimentos num único ficheiro JSON.</string>
+    <string name="settings_backup_create_summary">Guarda todas as definições, vistas, veículos e abastecimentos num único ficheiro JSON.</string>
     <string name="settings_backup_restore">Restaurar cópia</string>
-    <string name="settings_backup_restore_summary">Carrega todas as definições, vistas, carros e abastecimentos de um único ficheiro JSON.</string>
+    <string name="settings_backup_restore_summary">Carrega todas as definições, vistas, veículos e abastecimentos de um único ficheiro JSON.</string>
     <string name="settings_backup_auto">Cópias automáticas</string>
     <string name="settings_backup_auto_summary">Cria uma cópia ao abrir a app se o intervalo tiver passado.</string>
     <string name="settings_backup_interval">Periodicidade da cópia</string>

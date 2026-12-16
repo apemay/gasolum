@@ -71,6 +71,7 @@ import io.github.apemay.gasolum.ui.components.StationDetailsSheet
 import io.github.apemay.gasolum.ui.settings.SettingsViewModel
 import io.github.apemay.gasolum.ui.fuelLabel
 import io.github.apemay.gasolum.ui.settings.settingsViewModelFactory
+import io.github.apemay.gasolum.ui.settings.VehicleDialog
 import java.util.Locale
 import kotlinx.coroutines.launch
 import org.koin.core.context.GlobalContext
@@ -83,6 +84,8 @@ private enum class Endpoint { Origin, Destination }
 @Composable
 fun UserScreen(
     onBack: () -> Unit,
+    startInRefuelings: Boolean = false,
+    onOpenVehicles: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val viewModel: SettingsViewModel = viewModel(factory = settingsViewModelFactory())
@@ -92,12 +95,17 @@ fun UserScreen(
     val navigationState = remember { GlobalContext.get().get<NavigationStateRepository>() }
     val navigator = remember { GlobalContext.get().get<NavigatorHandoff>() }
     val scope = rememberCoroutineScope()
-    var sectionName by rememberSaveable { mutableStateOf(ProfileSection.Favorites.name) }
+    var sectionName by rememberSaveable {
+        mutableStateOf(
+            if (startInRefuelings) ProfileSection.Refuelings.name else ProfileSection.Favorites.name,
+        )
+    }
     var favoriteSectionName by rememberSaveable { mutableStateOf(FavoriteSection.Stations.name) }
     var selectedStation by remember { mutableStateOf<Station?>(null) }
     var refuelStation by remember { mutableStateOf<Station?>(null) }
     var refuelEditing by remember { mutableStateOf<RefuelEntry?>(null) }
     var refuelDeleting by remember { mutableStateOf<RefuelEntry?>(null) }
+    var addingVehicle by remember { mutableStateOf(false) }
     var pendingRemoval by remember { mutableStateOf<(() -> Unit)?>(null) }
     var renameTarget by remember { mutableStateOf<RenameTarget?>(null) }
     var renameText by remember { mutableStateOf("") }
@@ -180,6 +188,8 @@ fun UserScreen(
             RefuelHistoryTab(
                 entries = refuelEntries,
                 vehicles = state.settings.vehicles,
+                onAddVehicle = { addingVehicle = true },
+                onManageVehicles = onOpenVehicles,
                 onEdit = { refuelEditing = it },
                 onDelete = { refuelDeleting = it },
             )
@@ -541,6 +551,17 @@ fun UserScreen(
                 TextButton(onClick = { refuelDeleting = null }) {
                     Text(stringResource(R.string.refuel_cancel))
                 }
+            },
+        )
+    }
+    if (addingVehicle) {
+        VehicleDialog(
+            initial = null,
+            settings = state.settings,
+            onDismiss = { addingVehicle = false },
+            onSave = { vehicle, makeActive ->
+                viewModel.saveVehicle(vehicle, makeActive)
+                addingVehicle = false
             },
         )
     }

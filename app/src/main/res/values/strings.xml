@@ -274,9 +274,9 @@ Only HTTPS URLs are allowed.</string>
     <string name="open_filter_open">Open</string>
     <string name="open_filter_closed">Closed</string>
     <string name="settings_backup_create">Create backup</string>
-    <string name="settings_backup_create_summary">Save all settings, views, cars and refuelling records in one JSON file.</string>
+    <string name="settings_backup_create_summary">Save all settings, views, vehicles and refuelling records in one JSON file.</string>
     <string name="settings_backup_restore">Restore backup</string>
-    <string name="settings_backup_restore_summary">Load all settings, views, cars and refuelling records from one JSON file.</string>
+    <string name="settings_backup_restore_summary">Load all settings, views, vehicles and refuelling records from one JSON file.</string>
     <string name="settings_backup_auto">Automatic backups</string>
     <string name="settings_backup_auto_summary">Create a backup when opening the app if the interval has elapsed.</string>
     <string name="settings_backup_interval">Backup frequency</string>

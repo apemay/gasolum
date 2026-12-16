@@ -274,9 +274,9 @@ Sono consentiti solo URL https.</string>
     <string name="open_filter_open">Aperti</string>
     <string name="open_filter_closed">Chiusi</string>
     <string name="settings_backup_create">Crea backup</string>
-    <string name="settings_backup_create_summary">Salva tutte le impostazioni, viste, auto e rifornimenti in un unico file JSON.</string>
+    <string name="settings_backup_create_summary">Salva tutte le impostazioni, viste, veicoli e rifornimenti in un unico file JSON.</string>
     <string name="settings_backup_restore">Ripristina backup</string>
-    <string name="settings_backup_restore_summary">Carica tutte le impostazioni, viste, auto e rifornimenti da un unico file JSON.</string>
+    <string name="settings_backup_restore_summary">Carica tutte le impostazioni, viste, veicoli e rifornimenti da un unico file JSON.</string>
     <string name="settings_backup_auto">Backup automatici</string>
     <string name="settings_backup_auto_summary">Crea un backup all’apertura dell’app se è trascorso l’intervallo.</string>
     <string name="settings_backup_interval">Frequenza dei backup</string>

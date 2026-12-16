@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Card
@@ -25,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +55,8 @@ import java.util.Locale
 fun RefuelHistoryTab(
     entries: List<RefuelEntry>,
     vehicles: List<VehicleProfile>,
+    onAddVehicle: () -> Unit,
+    onManageVehicles: () -> Unit,
     onEdit: (RefuelEntry) -> Unit,
     onDelete: (RefuelEntry) -> Unit,
     modifier: Modifier = Modifier,
@@ -67,7 +71,34 @@ fun RefuelHistoryTab(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        if (vehicles.isNotEmpty()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.vehicles_label),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f),
+            )
+            if (vehicles.isNotEmpty()) {
+                TextButton(onClick = onManageVehicles) {
+                    Text(stringResource(R.string.vehicles_manage))
+                }
+            }
+            IconButton(onClick = onAddVehicle) {
+                Icon(
+                    imageVector = Icons.Filled.Add,
+                    contentDescription = stringResource(R.string.vehicle_add),
+                )
+            }
+        }
+        if (vehicles.isEmpty()) {
+            Text(
+                text = stringResource(R.string.vehicles_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),

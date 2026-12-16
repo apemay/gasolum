@@ -274,9 +274,9 @@ Seules les URL https sont autorisées.</string>
     <string name="open_filter_open">Ouvertes</string>
     <string name="open_filter_closed">Fermées</string>
     <string name="settings_backup_create">Créer une sauvegarde</string>
-    <string name="settings_backup_create_summary">Enregistre tous les réglages, vues, voitures et pleins dans un seul fichier JSON.</string>
+    <string name="settings_backup_create_summary">Enregistre tous les réglages, vues, véhicules et pleins dans un seul fichier JSON.</string>
     <string name="settings_backup_restore">Restaurer une sauvegarde</string>
-    <string name="settings_backup_restore_summary">Charge tous les réglages, vues, voitures et pleins depuis un seul fichier JSON.</string>
+    <string name="settings_backup_restore_summary">Charge tous les réglages, vues, véhicules et pleins depuis un seul fichier JSON.</string>
     <string name="settings_backup_auto">Sauvegardes automatiques</string>
     <string name="settings_backup_auto_summary">Crée une sauvegarde à l’ouverture si l’intervalle est écoulé.</string>
     <string name="settings_backup_interval">Fréquence des sauvegardes</string>
