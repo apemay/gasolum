@@ -315,9 +315,9 @@ Seules les URL https sont autorisées.</string>
     <string name="support_github_title">GitHub Sponsors</string>
     <string name="support_github_subtitle">Sponsorisez le développement mensuel ou ponctuel</string>
     <string name="support_source_title">Code source</string>
-    <string name="support_source_subtitle">Consultez le code open source sur GitHub</string>
+    <string name="support_source_subtitle">Consultez le dépôt open source sur GitHub</string>
     <string name="support_bug_title">Signaler un bug</string>
-    <string name="support_bug_subtitle">Aidez à améliorer Gasolum en signalant les erreurs</string>
+    <string name="support_bug_subtitle">Signalez-nous tout problème rencontré</string>
     <string name="onboarding_support_optional">Toutes les fonctionnalités sont gratuites. Les contributions sont entièrement volontaires et aident à maintenir le projet.</string>
     <string name="settings_mode_conditions">Conditions par mode</string>
     <string name="settings_mode_conditions_summary">Rayon, état, favoris et calcul des détours.</string>
@@ -378,7 +378,8 @@ Seules les URL https sont autorisées.</string>
     <string name="onboarding_processing_items">Traitement de %1$d station(s) sur %2$d…</string>
     <string name="onboarding_processing_items_unknown">Traitement de %1$d station(s)…</string>
     <string name="about_created_by">Créé par apemay</string>
-    <string name="about_more">Voir plus de détails</string>
+    <string name="about_more">Plus d’informations</string>
+    <string name="about_more_subtitle">Licence GPLv3, sources officielles et mentions légales</string>
     <string name="about_github">GitHub</string>
     <string name="map_standard_view">Carte standard</string>
     <string name="route_detour_over_limit_value">Au-delà du détour maximal (%1$d min · %2$s)</string>

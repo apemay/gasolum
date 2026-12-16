@@ -23,9 +23,7 @@ import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -39,13 +37,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
@@ -357,33 +353,16 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.about_created_by),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        Text(
-                            text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    OutlinedButton(
-                        onClick = { uriHandler.openUri(GITHUB_REPO_URL) },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_github),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(text = stringResource(R.string.about_github))
-                    }
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = stringResource(R.string.about_created_by),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 SupportLinkCard(
                     title = stringResource(R.string.support_kofi_title),
@@ -401,24 +380,28 @@ fun SettingsScreen(
                     onClick = { uriHandler.openUri(GITHUB_SPONSORS_URL) },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedButton(
+                SupportLinkCard(
+                    title = stringResource(R.string.support_source_title),
+                    subtitle = stringResource(R.string.support_source_subtitle),
+                    iconRes = R.drawable.ic_code,
+                    onClick = { uriHandler.openUri(GITHUB_REPO_URL) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                SupportLinkCard(
+                    title = stringResource(R.string.support_bug_title),
+                    subtitle = stringResource(R.string.support_bug_subtitle),
+                    iconRes = R.drawable.ic_bug,
                     onClick = { uriHandler.openUri(ISSUES_URL) },
                     modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_bug),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = stringResource(R.string.about_report_bug))
-                }
-                OutlinedButton(
+                )
+                SupportLinkCard(
+                    title = stringResource(R.string.about_more),
+                    subtitle = stringResource(R.string.about_more_subtitle),
+                    iconRes = R.drawable.ic_description,
+                    external = false,
                     onClick = onOpenAbout,
                     modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.about_more))
-                }
+                )
             }
         }
     }

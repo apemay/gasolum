@@ -315,9 +315,9 @@ Dopušteni su samo HTTPS URL-ovi.</string>
     <string name="support_github_title">GitHub Sponsors</string>
     <string name="support_github_subtitle">Sponzoriraj mjesečni ili jednokratni razvoj</string>
     <string name="support_source_title">Izvorni kod</string>
-    <string name="support_source_subtitle">Pregledaj kod otvorenog izvora na GitHubu</string>
+    <string name="support_source_subtitle">Pogledaj otvoreni repozitorij na GitHubu</string>
     <string name="support_bug_title">Prijavi grešku</string>
-    <string name="support_bug_subtitle">Pomozi poboljšati Gasolum prijavom grešaka</string>
+    <string name="support_bug_subtitle">Javi nam ako naiđeš na problem</string>
     <string name="onboarding_support_optional">Sve su funkcije besplatne. Doprinosi su potpuno dobrovoljni i pomažu održavanju projekta.</string>
     <string name="settings_mode_conditions">Uvjeti po načinu rada</string>
     <string name="settings_mode_conditions_summary">Radijus, stanje otvorenosti, favoriti i izračun obilaska.</string>
@@ -378,7 +378,8 @@ Dopušteni su samo HTTPS URL-ovi.</string>
     <string name="onboarding_processing_items">Obrada %1$d od %2$d postaja…</string>
     <string name="onboarding_processing_items_unknown">Obrada %1$d postaja…</string>
     <string name="about_created_by">Stvorio apemay</string>
-    <string name="about_more">Prikaži više pojedinosti</string>
+    <string name="about_more">Više informacija</string>
+    <string name="about_more_subtitle">Licenca GPLv3, službeni izvori i pravne obavijesti</string>
     <string name="about_github">GitHub</string>
     <string name="map_standard_view">Standardna karta</string>
     <string name="route_detour_over_limit_value">Izvan maksimalnog obilaska (%1$d min · %2$s)</string>

@@ -315,9 +315,9 @@ Only HTTPS URLs are allowed.</string>
     <string name="support_github_title">GitHub Sponsors</string>
     <string name="support_github_subtitle">Sponsor monthly or one-off development</string>
     <string name="support_source_title">Source code</string>
-    <string name="support_source_subtitle">Review the open-source code on GitHub</string>
+    <string name="support_source_subtitle">Browse the open-source repository on GitHub</string>
     <string name="support_bug_title">Report a bug</string>
-    <string name="support_bug_subtitle">Help improve Gasolum by reporting errors</string>
+    <string name="support_bug_subtitle">Let us know if you find any problem</string>
     <string name="onboarding_support_optional">All features are free. Contributions are completely voluntary and help maintain the project.</string>
     <string name="settings_mode_conditions">Conditions by mode</string>
     <string name="settings_mode_conditions_summary">Radius, open state, favourites and detour calculation.</string>
@@ -378,7 +378,8 @@ Only HTTPS URLs are allowed.</string>
     <string name="onboarding_processing_items">Processing %1$d of %2$d stations…</string>
     <string name="onboarding_processing_items_unknown">Processing %1$d stations…</string>
     <string name="about_created_by">Created by apemay</string>
-    <string name="about_more">See more details</string>
+    <string name="about_more">More information</string>
+    <string name="about_more_subtitle">GPLv3 licence, official sources and legal notices</string>
     <string name="about_github">GitHub</string>
     <string name="map_standard_view">Standard map</string>
     <string name="route_detour_over_limit_value">Beyond the maximum detour (%1$d min · %2$s)</string>

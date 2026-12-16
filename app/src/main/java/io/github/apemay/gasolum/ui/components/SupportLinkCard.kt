@@ -33,6 +33,7 @@ fun SupportLinkCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     featured: Boolean = false,
+    external: Boolean = true,
 ) {
     val container = if (featured) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
@@ -87,7 +88,9 @@ fun SupportLinkCard(
                 )
             }
             Icon(
-                painter = painterResource(R.drawable.ic_open_in_new),
+                painter = painterResource(
+                    if (external) R.drawable.ic_open_in_new else R.drawable.ic_chevron_right,
+                ),
                 contentDescription = null,
                 modifier = Modifier.size(18.dp).padding(start = 4.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,

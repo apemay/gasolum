@@ -315,9 +315,9 @@ Só são permitidos URLs https.</string>
     <string name="support_github_title">GitHub Sponsors</string>
     <string name="support_github_subtitle">Patrocina o desenvolvimento mensal ou pontual</string>
     <string name="support_source_title">Código-fonte</string>
-    <string name="support_source_subtitle">Consulta o código aberto no GitHub</string>
+    <string name="support_source_subtitle">Consulte o repositório de código aberto no GitHub</string>
     <string name="support_bug_title">Reportar um erro</string>
-    <string name="support_bug_subtitle">Ajuda a melhorar o Gasolum reportando erros</string>
+    <string name="support_bug_subtitle">Avise-nos se encontrar algum problema</string>
     <string name="onboarding_support_optional">Todas as funcionalidades são gratuitas. Os contributos são totalmente voluntários e ajudam a manter o projeto.</string>
     <string name="settings_mode_conditions">Condições por modo</string>
     <string name="settings_mode_conditions_summary">Raio, estado, favoritos e cálculo de desvios.</string>
@@ -378,7 +378,8 @@ Só são permitidos URLs https.</string>
     <string name="onboarding_processing_items">A processar %1$d de %2$d postos…</string>
     <string name="onboarding_processing_items_unknown">A processar %1$d postos…</string>
     <string name="about_created_by">Criado por apemay</string>
-    <string name="about_more">Ver mais dados</string>
+    <string name="about_more">Mais informações</string>
+    <string name="about_more_subtitle">Licença GPLv3, fontes oficiais e avisos legais</string>
     <string name="about_github">GitHub</string>
     <string name="map_standard_view">Mapa padrão</string>
     <string name="route_detour_over_limit_value">Acima do desvio máximo (%1$d min · %2$s)</string>
