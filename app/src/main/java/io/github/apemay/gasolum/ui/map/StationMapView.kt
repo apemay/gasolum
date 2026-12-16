@@ -209,6 +209,11 @@ fun StationMapView(
     LaunchedEffect(mapRef, center, initialCenter, initialZoom) {
         val map = mapRef ?: return@LaunchedEffect
         val centerChanged = center != lastCenter
+        if (centerChanged && center == null) {
+            // Removing the selected location must leave the camera where it is.
+            lastCenter = null
+            return@LaunchedEffect
+        }
         val target = if (centerChanged && center != null) center else initialCenter ?: center
         val zoom = if (centerChanged && center != null) {
             11.0

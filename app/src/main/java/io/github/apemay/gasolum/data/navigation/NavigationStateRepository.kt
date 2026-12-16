@@ -4,6 +4,7 @@ package io.github.apemay.gasolum.data.navigation
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -29,6 +30,7 @@ data class NavigationState(
     val destinationQuery: String = "",
     val destination: GeoPoint? = null,
     val lastMode: String = "NEARBY",
+    val homeAutoLocate: Boolean = true,
     val mapViews: Map<MapViewMode, MapViewport> = emptyMap(),
 )
 
@@ -54,6 +56,7 @@ class NavigationStateRepository(private val context: Context) {
             destinationQuery = preferences[DESTINATION_QUERY].orEmpty(),
             destination = point(preferences[DESTINATION_LAT], preferences[DESTINATION_LON]),
             lastMode = if (storedMode == "EXPLORE") "NEARBY" else storedMode,
+            homeAutoLocate = preferences[HOME_AUTO_LOCATE] ?: true,
             mapViews = mapOf(
                 MapViewMode.NEARBY to nearbyView,
                 MapViewMode.ROUTE to viewport(
@@ -68,6 +71,12 @@ class NavigationStateRepository(private val context: Context) {
             preferences[HOME_QUERY] = query
             preferences[HOME_LAT] = center?.latitude ?: NO_VALUE
             preferences[HOME_LON] = center?.longitude ?: NO_VALUE
+        }
+    }
+
+    suspend fun saveHomeAutoLocate(enabled: Boolean) {
+        context.navigationDataStore.edit { preferences ->
+            preferences[HOME_AUTO_LOCATE] = enabled
         }
     }
 
@@ -166,6 +175,7 @@ class NavigationStateRepository(private val context: Context) {
         val DESTINATION_LAT = doublePreferencesKey("destination_lat")
         val DESTINATION_LON = doublePreferencesKey("destination_lon")
         val LAST_MODE = stringPreferencesKey("last_mode")
+        val HOME_AUTO_LOCATE = booleanPreferencesKey("home_auto_locate")
         val EXPLORE_LAT = doublePreferencesKey("explore_lat")
         val EXPLORE_LON = doublePreferencesKey("explore_lon")
         val EXPLORE_ZOOM = floatPreferencesKey("explore_zoom")

@@ -120,7 +120,7 @@ class HomeViewModel(
                 }
                 loadList()
             }
-            if (saved.homeCenter == null && _state.value.hasLocationPermission) {
+            if (saved.homeCenter == null && saved.homeAutoLocate && _state.value.hasLocationPermission) {
                 resolveLocation()
             }
             _state
@@ -303,6 +303,7 @@ class HomeViewModel(
         searchJob?.cancel()
         if (query.isBlank()) {
             _state.update { it.copy(center = null) }
+            viewModelScope.launch { navigationState.saveHomeAutoLocate(false) }
             loadList()
             return
         }
@@ -330,6 +331,7 @@ class HomeViewModel(
         _state.update {
             it.copy(center = null, searchQuery = "", searchResults = emptyList(), placeSelected = false)
         }
+        viewModelScope.launch { navigationState.saveHomeAutoLocate(false) }
         loadList()
     }
 
