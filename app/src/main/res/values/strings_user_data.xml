@@ -83,4 +83,7 @@
     <string name="settings_price_ranking_all_summary">Use one colour scale for all selected countries. Off: each country uses its own scale.</string>
     <string name="vehicles_label">Vehicles</string>
     <string name="vehicles_manage">Manage</string>
+    <string name="osm_facilities_loading">Looking up OpenStreetMap facilities…</string>
+    <string name="osm_facilities_empty">OpenStreetMap has no facility data for this station.</string>
+    <string name="osm_facilities_error">Could not query OpenStreetMap facilities.</string>
 </resources>

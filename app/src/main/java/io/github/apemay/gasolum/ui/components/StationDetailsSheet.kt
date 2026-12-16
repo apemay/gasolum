@@ -394,14 +394,26 @@ fun StationDetailsSheet(
     }
 }
 
+private sealed interface OsmFacilitiesState {
+    data object Loading : OsmFacilitiesState
+    data class Loaded(val facilities: OsmStationFacilities) : OsmFacilitiesState
+    data object Failed : OsmFacilitiesState
+}
+
 @Composable
 private fun OsmFacilitiesSection(station: Station) {
     val repository: OsmFacilitiesRepository = remember { GlobalContext.get().get() }
-    val facilities by produceState<OsmStationFacilities?>(
-        initialValue = null,
+    val state by produceState<OsmFacilitiesState>(
+        initialValue = OsmFacilitiesState.Loading,
         station.id,
     ) {
-        value = runCatching { repository.facilitiesFor(station) }.getOrNull()
+        value = runCatching { repository.facilitiesFor(station) }.fold(
+            onSuccess = { result ->
+                if (result == null) OsmFacilitiesState.Failed
+                else OsmFacilitiesState.Loaded(result)
+            },
+            onFailure = { OsmFacilitiesState.Failed },
+        )
     }
     val toiletsLabel = stringResource(R.string.osm_facility_toilets)
     val shopLabel = stringResource(R.string.osm_facility_shop)
@@ -409,24 +421,51 @@ private fun OsmFacilitiesSection(station: Station) {
     val airLabel = stringResource(R.string.osm_facility_air)
     val waterLabel = stringResource(R.string.osm_facility_water)
     val motorhomeLabel = stringResource(R.string.osm_facility_motorhome)
-    val f = facilities ?: return
-    val labels = buildList {
-        if (f.toilets) add(toiletsLabel)
-        if (f.shop) add(shopLabel)
-        if (f.carWash) add(carWashLabel)
-        if (f.compressedAir) add(airLabel)
-        if (f.drinkingWater) add(waterLabel)
-        if (f.motorhome) add(motorhomeLabel)
-    }
-    if (labels.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            text = stringResource(R.string.osm_facilities_title),
-            style = MaterialTheme.typography.titleSmall,
-        )
-        labels.chunked(3).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                row.forEach { label -> OsmFacilityChip(label) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.osm_facilities_title),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            if (state == OsmFacilitiesState.Loading) {
+                Spacer(modifier = Modifier.width(6.dp))
+                CircularProgressIndicator(modifier = Modifier.size(12.dp), strokeWidth = 2.dp)
+            }
+        }
+        when (val current = state) {
+            OsmFacilitiesState.Loading -> Text(
+                text = stringResource(R.string.osm_facilities_loading),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OsmFacilitiesState.Failed -> Text(
+                text = stringResource(R.string.osm_facilities_error),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            is OsmFacilitiesState.Loaded -> {
+                val f = current.facilities
+                val labels = buildList {
+                    if (f.toilets) add(toiletsLabel)
+                    if (f.shop) add(shopLabel)
+                    if (f.carWash) add(carWashLabel)
+                    if (f.compressedAir) add(airLabel)
+                    if (f.drinkingWater) add(waterLabel)
+                    if (f.motorhome) add(motorhomeLabel)
+                }
+                if (labels.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.osm_facilities_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    labels.chunked(3).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            row.forEach { label -> OsmFacilityChip(label) }
+                        }
+                    }
+                }
             }
         }
         Text(

@@ -83,4 +83,7 @@
     <string name="settings_price_ranking_all_summary">Uporabi isto barvno lestvico za vse izbrane države. Izklopljeno: vsaka država uporablja svojo lestvico.</string>
     <string name="vehicles_label">Vozila</string>
     <string name="vehicles_manage">Upravljaj</string>
+    <string name="osm_facilities_loading">Iskanje objektov OpenStreetMap…</string>
+    <string name="osm_facilities_empty">OpenStreetMap nima podatkov o objektih za to postajo.</string>
+    <string name="osm_facilities_error">Objektov OpenStreetMap ni bilo mogoče poizvedeti.</string>
 </resources>

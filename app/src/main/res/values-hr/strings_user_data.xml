@@ -83,4 +83,7 @@
     <string name="settings_price_ranking_all_summary">Koristi istu ljestvicu boja za sve odabrane države. Isključeno: svaka država koristi svoju ljestvicu.</string>
     <string name="vehicles_label">Vozila</string>
     <string name="vehicles_manage">Upravljaj</string>
+    <string name="osm_facilities_loading">Traženje sadržaja OpenStreetMap…</string>
+    <string name="osm_facilities_empty">OpenStreetMap nema podataka o sadržajima za ovu postaju.</string>
+    <string name="osm_facilities_error">Nije moguće dohvatiti sadržaje OpenStreetMap.</string>
 </resources>

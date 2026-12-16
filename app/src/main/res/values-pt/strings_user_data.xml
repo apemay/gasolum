@@ -83,4 +83,7 @@
     <string name="settings_price_ranking_all_summary">Usa a mesma escala de cor para todos os países selecionados. Desativado: cada país usa a sua própria escala.</string>
     <string name="vehicles_label">Veículos</string>
     <string name="vehicles_manage">Gerir</string>
+    <string name="osm_facilities_loading">A procurar instalações no OpenStreetMap…</string>
+    <string name="osm_facilities_empty">O OpenStreetMap não tem dados de instalações para esta estação.</string>
+    <string name="osm_facilities_error">Não foi possível consultar as instalações do OpenStreetMap.</string>
 </resources>

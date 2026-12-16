@@ -41,7 +41,7 @@ class OsmFacilitiesRepository(
     private val mutex = Mutex()
 
     suspend fun facilitiesFor(station: Station): OsmStationFacilities? {
-        val key = stationKey(station)
+        val key = cacheKey(station)
         val now = System.currentTimeMillis()
         val cached = dao.get(key)
         if (cached != null && now - cached.fetchedAt < TTL_MS) return cached.toDomain()
@@ -178,8 +178,8 @@ class OsmFacilitiesRepository(
         }
     }
 
-    private fun stationKey(station: Station): String =
-        "${station.id.country.isoCode}:${station.id.sourceId}"
+    private fun cacheKey(station: Station): String =
+        "$CACHE_KEY_VERSION:${station.id.country.isoCode}:${station.id.sourceId}"
 
     private fun Map<String, String>.isYes(key: String): Boolean =
         this[key]?.lowercase() in setOf("yes", "true", "1", "designated")
@@ -221,8 +221,10 @@ class OsmFacilitiesRepository(
     private companion object {
         val OVERPASS_URLS = listOf(
             "https://overpass-api.de/api/interpreter",
-            "https://overpass.osm.ch/api/interpreter",
+            "https://overpass.atownsend.org.uk/api/interpreter",
+            "https://overpass.maprva.org/api/interpreter",
         )
+        const val CACHE_KEY_VERSION = "v2"
         const val USER_AGENT = "Gasolum/0.2 (+https://github.com/apemay/gasolum)"
         const val MAX_RADIUS_METRES = 50
         const val REQUEST_TIMEOUT_MS = 10_000L

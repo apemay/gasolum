@@ -83,4 +83,7 @@
     <string name="settings_price_ranking_all_summary">Utilise la même échelle de couleur pour tous les pays sélectionnés. Désactivé : chaque pays utilise sa propre échelle.</string>
     <string name="vehicles_label">Véhicules</string>
     <string name="vehicles_manage">Gérer</string>
+    <string name="osm_facilities_loading">Recherche des équipements OpenStreetMap…</string>
+    <string name="osm_facilities_empty">OpenStreetMap n’a pas de données d’équipements pour cette station.</string>
+    <string name="osm_facilities_error">Impossible d’interroger les équipements OpenStreetMap.</string>
 </resources>
