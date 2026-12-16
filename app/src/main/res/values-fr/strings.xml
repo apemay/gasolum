@@ -209,8 +209,6 @@ Seules les URL https sont autorisées.</string>
     <string name="mode_title_nearby">Mode : Localisation</string>
     <string name="mode_title_route">Mode : Itinéraire</string>
     <string name="map_attribution">© OpenStreetMap · OpenMapTiles</string>
-    <string name="mode_explore">Explorer</string>
-    <string name="mode_title_explore">Mode : Explorer</string>
     <string name="map_satellite">Vue satellite</string>
     <string name="map_attribution_satellite">© Esri · OpenStreetMap</string>
     <string name="route_pick_on_map">Choisir sur la carte</string>
@@ -323,14 +321,12 @@ Seules les URL https sont autorisées.</string>
     <string name="settings_mode_conditions_summary">Rayon, état, favoris et calcul des détours.</string>
     <string name="mode_conditions_hint">Ce sont les mêmes options que le bouton de filtres de chaque mode.</string>
     <string name="mode_conditions_common">Filtres communs</string>
-    <string name="mode_conditions_common_hint">Ils s’appliquent à Explorer, Position et Itinéraire.</string>
+    <string name="mode_conditions_common_hint">Ils s’appliquent à Position et Itinéraire.</string>
     <string name="mode_conditions_favorites">Favoris uniquement</string>
     <string name="mode_conditions_favorites_summary">Affiche uniquement vos stations favorites.</string>
     <string name="mode_conditions_favorites_empty">Ajoutez une station aux favoris pour activer.</string>
-    <string name="mode_conditions_explore">Explorer</string>
-    <string name="mode_conditions_explore_hint">Affiche toutes les stations des pays sélectionnés, regroupées sur la carte.</string>
     <string name="mode_conditions_nearby">Position</string>
-    <string name="mode_conditions_nearby_hint">Rayon autour de votre position ou du point choisi.</string>
+    <string name="mode_conditions_nearby_hint">Rayon autour de votre position ou du point choisi. Sans lieu sélectionné, seules les stations visibles sur la carte sont listées.</string>
     <string name="mode_conditions_route">Itinéraire</string>
     <string name="route_detour_uncalculated">Non calculé</string>
     <string name="route_detour_calculating">Calcul du détour…</string>

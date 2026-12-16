@@ -209,8 +209,6 @@ Só são permitidos URLs https.</string>
     <string name="mode_title_nearby">Modo: Localização</string>
     <string name="mode_title_route">Modo: Rota</string>
     <string name="map_attribution">© OpenStreetMap · OpenMapTiles</string>
-    <string name="mode_explore">Explorar</string>
-    <string name="mode_title_explore">Modo: Explorar</string>
     <string name="map_satellite">Vista satélite</string>
     <string name="map_attribution_satellite">© Esri · OpenStreetMap</string>
     <string name="route_pick_on_map">Escolher no mapa</string>
@@ -323,14 +321,12 @@ Só são permitidos URLs https.</string>
     <string name="settings_mode_conditions_summary">Raio, estado, favoritos e cálculo de desvios.</string>
     <string name="mode_conditions_hint">São as mesmas opções do botão de filtros de cada modo.</string>
     <string name="mode_conditions_common">Filtros comuns</string>
-    <string name="mode_conditions_common_hint">Aplicam-se a Explorar, Localização e Rota.</string>
+    <string name="mode_conditions_common_hint">Aplicam-se a Localização e Rota.</string>
     <string name="mode_conditions_favorites">Apenas favoritos</string>
     <string name="mode_conditions_favorites_summary">Mostra apenas os postos favoritos.</string>
     <string name="mode_conditions_favorites_empty">Adicione um posto aos favoritos para ativar.</string>
-    <string name="mode_conditions_explore">Explorar</string>
-    <string name="mode_conditions_explore_hint">Mostra todos os postos dos países selecionados, agrupados no mapa.</string>
     <string name="mode_conditions_nearby">Localização</string>
-    <string name="mode_conditions_nearby_hint">Raio à volta da sua posição ou do ponto escolhido.</string>
+    <string name="mode_conditions_nearby_hint">Raio à volta da tua posição ou do ponto escolhido. Sem uma localização selecionada, são listados apenas os postos visíveis no mapa.</string>
     <string name="mode_conditions_route">Rota</string>
     <string name="route_detour_uncalculated">Sem calcular</string>
     <string name="route_detour_calculating">A calcular o desvio…</string>

@@ -209,8 +209,6 @@ Solo se permiten URLs https.</string>
     <string name="mode_title_nearby">Modo: Ubicación</string>
     <string name="mode_title_route">Modo: Ruta</string>
     <string name="map_attribution">© OpenStreetMap · OpenMapTiles</string>
-    <string name="mode_explore">Explorar</string>
-    <string name="mode_title_explore">Modo: Explorar</string>
     <string name="map_satellite">Vista satélite</string>
     <string name="map_attribution_satellite">© Esri · OpenStreetMap</string>
     <string name="route_pick_on_map">Elegir en el mapa</string>
@@ -323,14 +321,12 @@ Solo se permiten URLs https.</string>
     <string name="settings_mode_conditions_summary">Radio, estado, favoritos y cálculo de desvíos.</string>
     <string name="mode_conditions_hint">Son las mismas opciones que las del botón de filtros de cada modo.</string>
     <string name="mode_conditions_common">Filtros comunes</string>
-    <string name="mode_conditions_common_hint">Se aplican a Explorar, Ubicación y Ruta.</string>
+    <string name="mode_conditions_common_hint">Se aplican a Ubicación y Ruta.</string>
     <string name="mode_conditions_favorites">Solo favoritos</string>
     <string name="mode_conditions_favorites_summary">Muestra únicamente tus estaciones favoritas.</string>
     <string name="mode_conditions_favorites_empty">Añade alguna estación a favoritos para activarlo.</string>
-    <string name="mode_conditions_explore">Explorar</string>
-    <string name="mode_conditions_explore_hint">Muestra todas las estaciones de los países seleccionados, agrupadas en el mapa.</string>
     <string name="mode_conditions_nearby">Ubicación</string>
-    <string name="mode_conditions_nearby_hint">Radio alrededor de tu ubicación o del punto elegido.</string>
+    <string name="mode_conditions_nearby_hint">Radio alrededor de tu ubicación o del punto elegido. Sin una ubicación seleccionada, solo se listan las estaciones visibles en el mapa.</string>
     <string name="mode_conditions_route">Ruta</string>
     <string name="route_detour_uncalculated">Sin calcular</string>
     <string name="route_detour_calculating">Calculando desvío…</string>

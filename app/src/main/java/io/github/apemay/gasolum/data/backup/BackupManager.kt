@@ -120,7 +120,6 @@ class BackupManager(
                         origin = nav.origin?.toBackupPoint(),
                         destinationQuery = nav.destinationQuery,
                         destination = nav.destination?.toBackupPoint(),
-                        exploreView = nav.mapViews[MapViewMode.EXPLORE]?.toBackupView(),
                         nearbyView = nav.mapViews[MapViewMode.NEARBY]?.toBackupView(),
                         routeView = nav.mapViews[MapViewMode.ROUTE]?.toBackupView(),
                     ),
@@ -185,11 +184,17 @@ class BackupManager(
                     destinationQuery = nav.destinationQuery,
                     destination = nav.destination?.toGeoPoint(),
                 )
-                nav.lastMode?.let { navigation.saveLastMode(it) }
+                val lastMode = nav.lastMode?.let { if (it == "EXPLORE") "NEARBY" else it }
+                lastMode?.let { navigation.saveLastMode(it) }
+                val legacyExplore = nav.exploreView
+                val nearby = if (nav.lastMode == "EXPLORE" && legacyExplore != null) {
+                    legacyExplore
+                } else {
+                    nav.nearbyView ?: legacyExplore
+                }
                 navigation.saveMapViews(
                     buildMap {
-                        nav.exploreView?.let { put(MapViewMode.EXPLORE, it.toViewport()) }
-                        nav.nearbyView?.let { put(MapViewMode.NEARBY, it.toViewport()) }
+                        nearby?.let { put(MapViewMode.NEARBY, it.toViewport()) }
                         nav.routeView?.let { put(MapViewMode.ROUTE, it.toViewport()) }
                     },
                 )

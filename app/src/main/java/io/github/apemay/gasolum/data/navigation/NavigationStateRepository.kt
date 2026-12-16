@@ -19,7 +19,7 @@ data class MapViewport(
     val zoom: Double? = null,
 )
 
-enum class MapViewMode { EXPLORE, NEARBY, ROUTE }
+enum class MapViewMode { NEARBY, ROUTE }
 
 data class NavigationState(
     val homeQuery: String = "",
@@ -37,6 +37,15 @@ class NavigationStateRepository(private val context: Context) {
 
     suspend fun load(): NavigationState {
         val preferences = context.navigationDataStore.data.first()
+        val storedMode = preferences[LAST_MODE] ?: "NEARBY"
+        val legacyExploreView = viewport(
+            preferences[EXPLORE_LAT], preferences[EXPLORE_LON], preferences[EXPLORE_ZOOM],
+        )
+        val nearbyView = if (storedMode == "EXPLORE" && legacyExploreView.center != null) {
+            legacyExploreView
+        } else {
+            viewport(preferences[NEARBY_LAT], preferences[NEARBY_LON], preferences[NEARBY_ZOOM])
+        }
         return NavigationState(
             homeQuery = preferences[HOME_QUERY].orEmpty(),
             homeCenter = point(preferences[HOME_LAT], preferences[HOME_LON]),
@@ -44,14 +53,9 @@ class NavigationStateRepository(private val context: Context) {
             origin = point(preferences[ORIGIN_LAT], preferences[ORIGIN_LON]),
             destinationQuery = preferences[DESTINATION_QUERY].orEmpty(),
             destination = point(preferences[DESTINATION_LAT], preferences[DESTINATION_LON]),
-            lastMode = preferences[LAST_MODE] ?: "NEARBY",
+            lastMode = if (storedMode == "EXPLORE") "NEARBY" else storedMode,
             mapViews = mapOf(
-                MapViewMode.EXPLORE to viewport(
-                    preferences[EXPLORE_LAT], preferences[EXPLORE_LON], preferences[EXPLORE_ZOOM],
-                ),
-                MapViewMode.NEARBY to viewport(
-                    preferences[NEARBY_LAT], preferences[NEARBY_LON], preferences[NEARBY_ZOOM],
-                ),
+                MapViewMode.NEARBY to nearbyView,
                 MapViewMode.ROUTE to viewport(
                     preferences[ROUTE_LAT], preferences[ROUTE_LON], preferences[ROUTE_ZOOM],
                 ),
@@ -93,11 +97,6 @@ class NavigationStateRepository(private val context: Context) {
         val key = runCatching { MapViewMode.valueOf(mode) }.getOrDefault(MapViewMode.NEARBY)
         context.navigationDataStore.edit { preferences ->
             when (key) {
-                MapViewMode.EXPLORE -> {
-                    preferences.remove(EXPLORE_LAT)
-                    preferences.remove(EXPLORE_LON)
-                    preferences.remove(EXPLORE_ZOOM)
-                }
                 MapViewMode.NEARBY -> {
                     preferences.remove(NEARBY_LAT)
                     preferences.remove(NEARBY_LON)
@@ -116,11 +115,6 @@ class NavigationStateRepository(private val context: Context) {
         context.navigationDataStore.edit { preferences ->
             val key = runCatching { MapViewMode.valueOf(mode) }.getOrDefault(MapViewMode.NEARBY)
             when (key) {
-                MapViewMode.EXPLORE -> {
-                    preferences[EXPLORE_LAT] = center.latitude
-                    preferences[EXPLORE_LON] = center.longitude
-                    preferences[EXPLORE_ZOOM] = zoom.toFloat()
-                }
                 MapViewMode.NEARBY -> {
                     preferences[NEARBY_LAT] = center.latitude
                     preferences[NEARBY_LON] = center.longitude
@@ -137,13 +131,6 @@ class NavigationStateRepository(private val context: Context) {
 
     suspend fun saveMapViews(views: Map<MapViewMode, MapViewport>) {
         context.navigationDataStore.edit { preferences ->
-            views[MapViewMode.EXPLORE]?.let { view ->
-                view.center?.let {
-                    preferences[EXPLORE_LAT] = it.latitude
-                    preferences[EXPLORE_LON] = it.longitude
-                }
-                view.zoom?.let { preferences[EXPLORE_ZOOM] = it.toFloat() }
-            }
             views[MapViewMode.NEARBY]?.let { view ->
                 view.center?.let {
                     preferences[NEARBY_LAT] = it.latitude

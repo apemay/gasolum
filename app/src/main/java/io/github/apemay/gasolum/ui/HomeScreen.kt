@@ -158,7 +158,7 @@ fun HomeScreen(
             .mapValues { it.value!! }
         initialZooms = saved.mapViews.mapValues { it.value.zoom }.filterValues { it != null }
             .mapValues { it.value!! }
-        if (savedMode == HomeMode.EXPLORE) viewModel.clearPlace() else viewModel.reloadNavigation()
+        viewModel.reloadNavigation()
     }
     var selected by remember { mutableStateOf<Station?>(null) }
     var showLocationDialog by remember { mutableStateOf(false) }
@@ -168,7 +168,7 @@ fun HomeScreen(
     var mapBounds by remember { mutableStateOf<LatLngBounds?>(null) }
     var searchFocused by remember { mutableStateOf(false) }
     var searchBounds by remember { mutableStateOf<Rect?>(null) }
-    val listedStations = displayedStations(mode, state.stations, mapBounds)
+    val listedStations = displayedStations(state.stations, mapBounds, state.center)
     val density = LocalDensity.current
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -234,7 +234,6 @@ fun HomeScreen(
                         val newModeView = MapViewMode.valueOf(newMode.name)
                         mapCenter = mapViews[newModeView]
                         mapZoom = initialZooms[newModeView]
-                        if (newMode == HomeMode.EXPLORE) viewModel.clearPlace()
                         mode = newMode
                         scope.launch { navigationState.saveLastMode(newMode.name) }
                     },
@@ -464,7 +463,6 @@ fun HomeScreen(
             SearchConditionsPanel(
                 state = state,
                 route = mode == HomeMode.ROUTE,
-                explore = mode == HomeMode.EXPLORE,
                 onClose = { filtersOpen = false },
                 onRadius = viewModel::setRadius,
                 onOpenFilter = viewModel::setOpenFilter,
@@ -531,7 +529,6 @@ fun HomeScreen(
 private fun SearchConditionsPanel(
     state: HomeUiState,
     route: Boolean,
-    explore: Boolean,
     onClose: () -> Unit,
     onRadius: (Int) -> Unit,
     onOpenFilter: (OpenFilter) -> Unit,
@@ -617,7 +614,7 @@ private fun SearchConditionsPanel(
                         selected = state.routeMaxDetourMinutes.toString(),
                         onSelect = { onRouteDetour(it.toInt()) },
                     )
-                } else if (!explore) {
+                } else {
                     Text(
                         text = stringResource(R.string.settings_radius_km),
                         fontSize = 13.sp,
@@ -852,11 +849,11 @@ private fun CommonBar(
 }
 
 private fun displayedStations(
-    mode: HomeMode,
     stations: List<Station>,
     bounds: LatLngBounds?,
+    center: GeoPoint?,
 ): List<Station> {
-    if (mode != HomeMode.EXPLORE || bounds == null) return stations
+    if (center != null || bounds == null) return stations
     return stations.filter { station ->
         bounds.contains(LatLng(station.location.latitude, station.location.longitude))
     }
@@ -1124,7 +1121,7 @@ private fun homeViewModelFactory(): ViewModelProvider.Factory = object : ViewMod
     }
 }
 
-private enum class HomeMode { EXPLORE, NEARBY, ROUTE }
+private enum class HomeMode { NEARBY, ROUTE }
 
 @Composable
 private fun ModeBar(mode: HomeMode, onOpenUser: () -> Unit, onModeChange: (HomeMode) -> Unit, onOpenSettings: () -> Unit) {
@@ -1140,19 +1137,6 @@ private fun ModeBar(mode: HomeMode, onOpenUser: () -> Unit, onModeChange: (HomeM
                 .padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            ModeTab(
-                icon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_map),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                },
-                label = stringResource(R.string.mode_explore),
-                active = mode == HomeMode.EXPLORE,
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                onClick = { onModeChange(HomeMode.EXPLORE) },
-            )
             ModeTab(
                 icon = {
                     Icon(
