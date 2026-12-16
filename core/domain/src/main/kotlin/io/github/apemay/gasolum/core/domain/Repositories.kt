@@ -50,6 +50,12 @@ interface PriceSource {
 interface StationRepository {
     suspend fun upsertAll(stations: List<Station>)
 
+    /** Replaces one country atomically; used for a full-country refresh. */
+    suspend fun replaceCountry(country: Country, stations: List<Station>) {
+        deleteByCountry(country)
+        upsertAll(stations)
+    }
+
     suspend fun nearby(center: GeoPoint, radiusMetres: Int, fuel: FuelType? = null): List<Station>
 
     suspend fun byIds(ids: List<StationId>): List<Station>

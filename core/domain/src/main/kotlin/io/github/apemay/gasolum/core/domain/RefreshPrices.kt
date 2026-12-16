@@ -7,7 +7,13 @@
 package io.github.apemay.gasolum.core.domain
 
 import kotlin.time.Instant
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
 /** Stored state of a source's last download. */
@@ -53,6 +59,35 @@ class RefreshPricesUseCase(
     private val stations: StationRepository,
     private val snapshots: SnapshotStore,
 ) {
+    /**
+     * Refreshes several countries with bounded parallelism. Each country still
+     * downloads, parses and stores independently, so a slow source does not
+     * block the others.
+     */
+    suspend fun refreshAll(
+        countries: Collection<Country>,
+        regions: suspend (Country) -> List<String> = { emptyList() },
+        concurrency: Int = 2,
+        onProgress: (Country, PriceProgress) -> Unit = { _, _ -> },
+    ): Map<Country, RefreshReport> = coroutineScope {
+        val limit = Semaphore(concurrency.coerceAtLeast(1))
+        val reports = countries.map { country ->
+            async(Dispatchers.Default) {
+                limit.withPermit {
+                    runCatching {
+                        refresh(country, regions(country)) { progress ->
+                            onProgress(country, progress)
+                        }
+                    }.getOrElse { error ->
+                        if (error is CancellationException) throw error
+                        RefreshReport.Failed(error.message ?: "Refresh error")
+                    }
+                }
+            }
+        }.awaitAll()
+        countries.zip(reports).toMap()
+    }
+
     suspend fun refresh(
         country: Country,
         regions: List<String> = emptyList(),
@@ -73,9 +108,10 @@ class RefreshPricesUseCase(
             is FetchOutcome.Failed -> RefreshReport.Failed(outcome.reason)
             is FetchOutcome.Fetched -> {
                 if (regions.isEmpty()) {
-                    stations.deleteByCountry(country)
+                    stations.replaceCountry(country, outcome.stations)
+                } else {
+                    stations.upsertAll(outcome.stations)
                 }
-                stations.upsertAll(outcome.stations)
                 snapshots.save(
                     SourceSnapshot(
                         country = country,

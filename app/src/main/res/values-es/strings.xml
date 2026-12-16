@@ -330,7 +330,7 @@ Solo se permiten URLs https.</string>
     <string name="mode_conditions_nearby">Ubicación</string>
     <string name="mode_conditions_nearby_hint">Radio alrededor de tu ubicación o del punto elegido. Sin una ubicación seleccionada, solo se listan las estaciones visibles en el mapa.</string>
     <string name="mode_conditions_route">Ruta</string>
-    <string name="route_detour_uncalculated">Sin calcular</string>
+    <string name="route_detour_uncalculated">Toca para calcular</string>
     <string name="route_detour_calculating">Calculando desvío…</string>
     <string name="route_detour_failed">Desvío no disponible</string>
     <string name="settings_hide_unreachable">Ocultar gasolineras sin acceso</string>
@@ -403,4 +403,5 @@ Solo se permiten URLs https.</string>
     <string name="country_slovenia">Eslovenia</string>
     <string name="country_croatia">Croacia</string>
     <string name="settings_url_italy_stations">URL de estaciones de Italia</string>
+    <string name="onboarding_download_countries">Preparando datos de %1$d países…</string>
 </resources>

@@ -383,13 +383,19 @@ class HomeViewModel(
             var updatedPrices = 0
             var anyUpdated = false
             var anyFailed = false
-            for (country in current.countries) {
-                val regions = if (country == Country.ES) regionsToRefresh(current) else emptyList()
-                val report = runCatching { refreshPrices.refresh(country, regions) }
-                    .getOrElse { RefreshReport.Failed(it.message.orEmpty()) }
+            val countries = current.countries.toList()
+            val regionsByCountry = countries.associateWith { country ->
+                if (country == Country.ES) regionsToRefresh(current) else emptyList()
+            }
+            val reports = refreshPrices.refreshAll(
+                countries = countries,
+                regions = { country -> regionsByCountry[country].orEmpty() },
+                concurrency = REFRESH_PARALLELISM,
+            )
+            for ((country, report) in reports) {
                 Log.d(
                     "HomeViewModel",
-                    "refresh $country regions=$regions took " +
+                    "refresh $country regions=${regionsByCountry[country]} took " +
                         "${(System.nanoTime() - startedAt) / 1_000_000} ms -> $report",
                 )
                 when (report) {
@@ -576,5 +582,6 @@ class HomeViewModel(
     private companion object {
         const val REGION_RADIUS_METRES = 80_000
         const val MAX_REGIONS = 4
+        const val REFRESH_PARALLELISM = 2
     }
 }

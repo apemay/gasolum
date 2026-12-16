@@ -452,7 +452,8 @@ private fun DownloadStep(state: OnboardingUiState) {
         if (state.downloading) {
             androidx.compose.material3.CircularProgressIndicator()
             Spacer(modifier = Modifier.height(16.dp))
-            state.downloadingCountry?.let { country ->
+            if (state.downloadingCountry != null) {
+                val country = state.downloadingCountry
                 Text(
                     text = if (state.downloadCountryCount > 1) {
                         stringResource(
@@ -464,6 +465,15 @@ private fun DownloadStep(state: OnboardingUiState) {
                     } else {
                         stringResource(R.string.onboarding_download_country, countryName(country))
                     },
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                )
+            } else if (state.downloadCountryCount > 1) {
+                Text(
+                    text = stringResource(
+                        R.string.onboarding_download_countries,
+                        state.downloadCountryCount,
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                 )

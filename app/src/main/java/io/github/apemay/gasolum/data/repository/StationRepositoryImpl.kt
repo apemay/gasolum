@@ -24,8 +24,18 @@ class StationRepositoryImpl(
 
     override suspend fun upsertAll(stations: List<Station>) {
         if (stations.isEmpty()) return
-        dao.insertStations(stations.map { it.toEntity() })
-        dao.insertPrices(stations.flatMap { it.toPriceEntities() })
+        dao.upsertAll(
+            stations = stations.map { it.toEntity() },
+            prices = stations.flatMap { it.toPriceEntities() },
+        )
+    }
+
+    override suspend fun replaceCountry(country: Country, stations: List<Station>) {
+        dao.replaceCountry(
+            country = country.isoCode,
+            stations = stations.map { it.toEntity() },
+            prices = stations.flatMap { it.toPriceEntities() },
+        )
     }
 
     override suspend fun nearby(center: GeoPoint, radiusMetres: Int, fuel: FuelType?): List<Station> {
@@ -78,7 +88,7 @@ class StationRepositoryImpl(
         if (countries.isEmpty()) return emptyList()
         val entities = dao.forCountries(countries.map { it.isoCode })
         if (entities.isEmpty()) return emptyList()
-        val prices = dao.pricesFor(entities.map { it.stationKey }).groupBy { it.stationKey }
+        val prices = dao.pricesForCountries(countries.map { it.isoCode }).groupBy { it.stationKey }
         return entities.map { it.toDomain(prices[it.stationKey].orEmpty()) }
     }
 

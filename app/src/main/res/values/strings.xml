@@ -330,7 +330,7 @@ Only HTTPS URLs are allowed.</string>
     <string name="mode_conditions_nearby">Location</string>
     <string name="mode_conditions_nearby_hint">Radius around your position or the selected point. Without a selected location, only stations visible on the map are listed.</string>
     <string name="mode_conditions_route">Route</string>
-    <string name="route_detour_uncalculated">Not calculated</string>
+    <string name="route_detour_uncalculated">Tap to calculate</string>
     <string name="route_detour_calculating">Calculating detour…</string>
     <string name="route_detour_failed">No detour available</string>
     <string name="settings_hide_unreachable">Hide unreachable stations</string>
@@ -403,4 +403,5 @@ Only HTTPS URLs are allowed.</string>
     <string name="country_slovenia">Slovenia</string>
     <string name="country_croatia">Croatia</string>
     <string name="settings_url_italy_stations">Italy stations URL</string>
+    <string name="onboarding_download_countries">Preparing data for %1$d countries…</string>
 </resources>

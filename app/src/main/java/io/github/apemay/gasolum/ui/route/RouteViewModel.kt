@@ -48,6 +48,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -556,7 +559,9 @@ class RouteViewModel(
     /** Called when the results list is opened. */
     fun startListDetours() {
         val plan = prepared ?: return
-        startDetourQueue(plan, _state.value.rows, targetReady = null)
+        // The list is long and only its cheapest rows are visible; calculate a
+        // small batch immediately and the rest on demand when a row is opened.
+        startDetourQueue(plan, _state.value.rows, targetReady = LIST_DETOURS_READY)
     }
 
     /** Called when the results list is closed. */
@@ -622,22 +627,41 @@ class RouteViewModel(
             )
         }
         detourJob = viewModelScope.launch {
-            for (item in stationsToCompute) {
+            var index = 0
+            while (index < stationsToCompute.size) {
                 if (generation != detourGeneration) return@launch
-                if (targetReady != null && visibleReadyCount() >= targetReady) return@launch
-                val current = _state.value.rows.firstOrNull { it.station.id == item.station.id } ?: continue
-                if (current.hidden || current.state == DetourLoadState.READY ||
-                    current.state == DetourLoadState.FAILED ||
-                    (_state.value.favoritesOnly &&
-                        "${current.station.id.country.isoCode}:${current.station.id.sourceId}" !in
-                        _state.value.favoriteStations)
-                ) {
-                    continue
+                val ready = visibleReadyCount()
+                if (targetReady != null && ready >= targetReady) return@launch
+                val batchLimit = if (targetReady == null) {
+                    DETOUR_PARALLELISM
+                } else {
+                    minOf(DETOUR_PARALLELISM, targetReady - ready)
                 }
-                markCalculating(item.station)
-                val computation = detours.detourFor(plan, item.station)
+                val batch = mutableListOf<RouteStation>()
+                while (index < stationsToCompute.size && batch.size < batchLimit) {
+                    val item = stationsToCompute[index++]
+                    val current = _state.value.rows.firstOrNull { it.station.id == item.station.id } ?: continue
+                    if (current.hidden || current.state == DetourLoadState.READY ||
+                        current.state == DetourLoadState.FAILED ||
+                        (_state.value.favoritesOnly &&
+                            "${current.station.id.country.isoCode}:${current.station.id.sourceId}" !in
+                            _state.value.favoriteStations)
+                    ) {
+                        continue
+                    }
+                    batch += item
+                }
+                if (batch.isEmpty()) continue
+                batch.forEach { markCalculating(it.station) }
+                val computations = coroutineScope {
+                    batch.map { item ->
+                        async { detours.detourFor(plan, item.station) }
+                    }.awaitAll()
+                }
                 if (generation != detourGeneration) return@launch
-                applyComputation(item.station, computation)
+                batch.zip(computations).forEach { (item, computation) ->
+                    applyComputation(item.station, computation)
+                }
             }
         }
     }
@@ -696,6 +720,9 @@ class RouteViewModel(
     }
 
     private companion object {
+        const val DETOUR_PARALLELISM = 2
+        const val LIST_DETOURS_READY = 10
+
         val routeRowOrder = compareBy<RouteStation>(
             { it.priceMillesimal ?: Int.MAX_VALUE },
             { it.station.brand.ifBlank { it.station.city } },

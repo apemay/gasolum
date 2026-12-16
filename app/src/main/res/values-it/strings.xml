@@ -330,7 +330,7 @@ Sono consentiti solo URL https.</string>
     <string name="mode_conditions_nearby">Posizione</string>
     <string name="mode_conditions_nearby_hint">Raggio attorno alla tua posizione o al punto selezionato. Senza una posizione selezionata vengono elencati solo i distributori visibili sulla mappa.</string>
     <string name="mode_conditions_route">Percorso</string>
-    <string name="route_detour_uncalculated">Non calcolata</string>
+    <string name="route_detour_uncalculated">Tocca per calcolare</string>
     <string name="route_detour_calculating">Calcolo deviazione…</string>
     <string name="route_detour_failed">Deviazione non disponibile</string>
     <string name="settings_hide_unreachable">Nascondi distributori irraggiungibili</string>
@@ -403,4 +403,5 @@ Sono consentiti solo URL https.</string>
     <string name="country_slovenia">Slovenia</string>
     <string name="country_croatia">Croazia</string>
     <string name="settings_url_italy_stations">URL dei distributori in Italia</string>
+    <string name="onboarding_download_countries">Preparazione dei dati di %1$d paesi…</string>
 </resources>

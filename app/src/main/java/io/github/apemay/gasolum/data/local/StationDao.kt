@@ -83,6 +83,18 @@ interface StationDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPrices(prices: List<PriceEntity>)
 
+    @Transaction
+    suspend fun upsertAll(stations: List<StationEntity>, prices: List<PriceEntity>) {
+        insertStations(stations)
+        insertPrices(prices)
+    }
+
+    @Query(
+        "SELECT p.* FROM prices p JOIN stations s ON s.station_key = p.station_key " +
+            "WHERE s.country IN (:countries)",
+    )
+    suspend fun pricesForCountries(countries: List<String>): List<PriceEntity>
+
     @Query("DELETE FROM prices WHERE station_key IN (SELECT station_key FROM stations WHERE country = :country)")
     suspend fun deletePricesFor(country: String)
 

@@ -353,13 +353,17 @@ class SettingsViewModel(
             var total = 0
             var updated = false
             var failed = false
-            for (country in settings.countries) {
-                val regions = if (country == Country.ES) {
-                    stations.regionsFor(country).take(4)
-                } else {
-                    emptyList()
-                }
-                when (val result = refreshPrices.refresh(country, regions)) {
+            val countries = settings.countries.toList()
+            val regionsByCountry = countries.associateWith { country ->
+                if (country == Country.ES) stations.regionsFor(country).take(4) else emptyList()
+            }
+            val reports = refreshPrices.refreshAll(
+                countries = countries,
+                regions = { country -> regionsByCountry[country].orEmpty() },
+                concurrency = 2,
+            )
+            for (result in reports.values) {
+                when (result) {
                     is RefreshReport.Updated -> {
                         updated = true
                         total += result.stations

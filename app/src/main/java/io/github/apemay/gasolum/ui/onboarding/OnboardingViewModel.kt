@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.apemay.gasolum.core.domain.AppSettings
 import io.github.apemay.gasolum.core.domain.Country
 import io.github.apemay.gasolum.core.domain.FuelType
+import io.github.apemay.gasolum.core.domain.PriceProgress
 import io.github.apemay.gasolum.core.domain.RefreshPricesUseCase
 import io.github.apemay.gasolum.core.domain.RefreshReport
 import io.github.apemay.gasolum.core.domain.SettingsRepository
@@ -116,33 +117,42 @@ class OnboardingViewModel(
                 it.copy(downloading = true, downloadError = false, downloaded = false)
             }
             val countryList = _state.value.countries.toList()
-            for ((index, country) in countryList.withIndex()) {
+            if (countryList.size > 1) {
                 _state.update {
                     it.copy(
-                        downloadingCountry = country,
+                        downloadingCountry = null,
                         downloadBytes = null,
                         downloadTotal = null,
                         downloadProcessing = false,
-                        downloadCountryIndex = index + 1,
+                        downloadCountryIndex = 0,
                         downloadCountryCount = countryList.size,
                         downloadProcessedItems = null,
                         downloadProcessedTotal = null,
                     )
                 }
-                val report = runCatching {
-                    refreshPrices.refresh(country) { progress ->
+                val progressByCountry = mutableMapOf<Country, PriceProgress>()
+                val reports = refreshPrices.refreshAll(
+                    countries = countryList,
+                    concurrency = 2,
+                    onProgress = { country, progress ->
+                        val snapshot = synchronized(progressByCountry) {
+                            progressByCountry[country] = progress
+                            progressByCountry.values.toList()
+                        }
+                        val bytes = snapshot.sumOf { it.bytesRead }
+                        val total = snapshot
+                            .takeIf { list -> list.isNotEmpty() && list.all { it.totalBytes != null } }
+                            ?.sumOf { it.totalBytes ?: 0L }
                         _state.update {
                             it.copy(
-                                downloadBytes = progress.bytesRead,
-                                downloadTotal = progress.totalBytes,
-                                downloadProcessing = progress.processing,
-                                downloadProcessedItems = progress.processedItems,
-                                downloadProcessedTotal = progress.totalItems,
+                                downloadBytes = bytes,
+                                downloadTotal = total,
+                                downloadProcessing = snapshot.any { it.processing },
                             )
                         }
-                    }
-                }.getOrElse { RefreshReport.Failed(it.message.orEmpty()) }
-                if (report is RefreshReport.Failed) {
+                    },
+                )
+                if (reports.values.any { it is RefreshReport.Failed }) {
                     _state.update {
                         it.copy(
                             downloading = false,
@@ -151,6 +161,45 @@ class OnboardingViewModel(
                         )
                     }
                     return@launch
+                }
+            } else {
+                val country = countryList.firstOrNull()
+                if (country != null) {
+                    _state.update {
+                        it.copy(
+                            downloadingCountry = country,
+                            downloadBytes = null,
+                            downloadTotal = null,
+                            downloadProcessing = false,
+                            downloadCountryIndex = 1,
+                            downloadCountryCount = 1,
+                            downloadProcessedItems = null,
+                            downloadProcessedTotal = null,
+                        )
+                    }
+                    val report = runCatching {
+                        refreshPrices.refresh(country) { progress ->
+                            _state.update {
+                                it.copy(
+                                    downloadBytes = progress.bytesRead,
+                                    downloadTotal = progress.totalBytes,
+                                    downloadProcessing = progress.processing,
+                                    downloadProcessedItems = progress.processedItems,
+                                    downloadProcessedTotal = progress.totalItems,
+                                )
+                            }
+                        }
+                    }.getOrElse { RefreshReport.Failed(it.message.orEmpty()) }
+                    if (report is RefreshReport.Failed) {
+                        _state.update {
+                            it.copy(
+                                downloading = false,
+                                downloadingCountry = null,
+                                downloadError = true,
+                            )
+                        }
+                        return@launch
+                    }
                 }
             }
             _state.update {
