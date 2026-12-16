@@ -354,7 +354,7 @@ fun SettingsScreen(
         Section(stringResource(R.string.settings_section_about)) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -384,7 +384,6 @@ fun SettingsScreen(
                         Text(text = stringResource(R.string.about_github))
                     }
                 }
-                Spacer(modifier = Modifier.height(4.dp))
                 SupportLinkCard(
                     title = stringResource(R.string.support_kofi_title),
                     subtitle = stringResource(R.string.support_kofi_subtitle),
@@ -401,6 +400,18 @@ fun SettingsScreen(
                     onClick = { uriHandler.openUri(GITHUB_SPONSORS_URL) },
                     modifier = Modifier.fillMaxWidth(),
                 )
+                OutlinedButton(
+                    onClick = { uriHandler.openUri(ISSUES_URL) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_bug),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = stringResource(R.string.about_report_bug))
+                }
                 OutlinedButton(
                     onClick = onOpenAbout,
                     modifier = Modifier.fillMaxWidth(),
@@ -813,3 +824,4 @@ private fun defaultUrl(country: Country): String = when (country) {
 private const val KOFI_URL = "https://ko-fi.com/apemay"
 private const val GITHUB_REPO_URL = "https://github.com/apemay/gasolum"
 private const val GITHUB_SPONSORS_URL = "https://github.com/sponsors/apemay"
+private const val ISSUES_URL = "https://github.com/apemay/gasolum/issues"

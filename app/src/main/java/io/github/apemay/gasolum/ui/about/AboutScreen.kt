@@ -106,19 +106,6 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             )
         }
 
-        OutlinedButton(
-            onClick = { uriHandler.openUri(ISSUES_URL) },
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_bug),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(text = stringResource(R.string.about_report_bug))
-        }
     }
 }
 
@@ -219,6 +206,3 @@ private fun LicenceLine(text: String) {
 
 private const val SOURCE_URL = "https://github.com/apemay/gasolum"
 private const val GPL_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
-private const val ISSUES_URL = "https://github.com/apemay/gasolum/issues"
-private const val KOFI_URL = "https://ko-fi.com/apemay"
-private const val GITHUB_SPONSORS_URL = "https://github.com/sponsors/apemay"
