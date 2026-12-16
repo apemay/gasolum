@@ -185,14 +185,14 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="wifi_warning_confirm">Vseeno posodobi</string>
     <string name="wifi_warning_cancel">Ne zdaj</string>
     <string name="onboarding_welcome_title">Dobrodošli v Gasolum</string>
-    <string name="onboarding_welcome_body">Uradne cene goriv za Španijo, Francijo in Portugalsko, z dejanskimi obvozi, izračunanimi na tvojem telefonu.</string>
+    <string name="onboarding_welcome_body">Uradne cene goriv z dejanskimi obvozi, izračunanimi na tvojem telefonu.</string>
     <string name="onboarding_country_title">Katere države želiš uporabljati?</string>
     <string name="onboarding_country_hint">Izberi eno ali več. Pozneje jih lahko spremeniš v Nastavitvah. Iščejo in prikazujejo se samo izbrane države na zemljevidu.</string>
     <string name="onboarding_permissions_title">Lokacija</string>
     <string name="onboarding_permissions_body">Tvoja približna lokacija se uporablja samo za prikaz postaj v tvoji bližini in za središčenje zemljevida. Nikoli se ne pošlje na strežnik.</string>
     <string name="onboarding_permissions_note">Lahko jo preskočiš: aplikacija deluje tudi brez lokacije.</string>
     <string name="onboarding_support_title">Prosto programje</string>
-    <string name="onboarding_support_body">Gasolum je prosto programje brez oglasov in sledilnikov. Razvija se v javnosti in je odvisno od skupnosti.</string>
+    <string name="onboarding_support_body">Gasolum je brezplačna aplikacija z odprto kodo, brez oglasov in sledilnikov. Če ti pomaga prihraniti pri točenju goriva, lahko podpreš njen razvoj:</string>
     <string name="onboarding_support_donate">Izberi, kako želiš podpreti projekt:</string>
     <string name="onboarding_support_issues">Prijavi napako</string>
     <string name="onboarding_ready_title">Vse je pripravljeno</string>
@@ -238,9 +238,9 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="search_view">Pogled</string>
     <string name="use_current_location">Uporabi mojo trenutno lokacijo</string>
     <string name="search_this_area">Išči na tem območju</string>
-    <string name="onboarding_download_title">Prenašanje cen</string>
-    <string name="onboarding_download_body">To se zgodi samo prvič. Lahko traja nekaj sekund, odvisno od izbranih držav.</string>
-    <string name="onboarding_download_country">Prenašanje %1$s…</string>
+    <string name="onboarding_download_title">Prenašanje uradnih cen</string>
+    <string name="onboarding_download_body">Pripravljamo začetne podatke. Trajalo bo le nekaj sekund, odvisno od izbranih držav.</string>
+    <string name="onboarding_download_country">Prenašanje podatkov za %1$s…</string>
     <string name="onboarding_download_retry">Poskusi znova</string>
     <string name="onboarding_download_skip">Nadaljuj brez podatkov</string>
     <string name="onboarding_download_error">Cen ni bilo mogoče prenesti. Preveri povezavo.</string>
@@ -318,7 +318,7 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="support_source_subtitle">Preveri odprtokodno kodo na GitHubu</string>
     <string name="support_bug_title">Prijavi napako</string>
     <string name="support_bug_subtitle">Pomagaj izboljšati Gasolum s prijavo napak</string>
-    <string name="onboarding_support_optional">Donacije so neobvezne. Gasolum bo ostal prost, brez oglasov in sledilnikov.</string>
+    <string name="onboarding_support_optional">Vse funkcije so brezplačne. Prispevki so popolnoma prostovoljni in pomagajo vzdrževati projekt.</string>
     <string name="settings_mode_conditions">Pogoji po načinu</string>
     <string name="settings_mode_conditions_summary">Polmer, stanje odprtosti, priljubljene in izračun obvoza.</string>
     <string name="mode_conditions_hint">To so iste možnosti kot v gumbu za filtre v posameznem načinu.</string>
@@ -339,7 +339,7 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="route_detour_over_limit">Izven največjega obvoza</string>
     <string name="route_no_accessible">Ni dosegljivih postaj</string>
     <string name="onboarding_fuel_title">Katero gorivo uporabljaš?</string>
-    <string name="onboarding_fuel_hint">Izberi do %1$d goriv. Prvo postane glavno gorivo za razvrščanje postaj in prikaz cen.</string>
+    <string name="onboarding_fuel_hint">Izberi do %1$d goriv. Prvo je glavno gorivo za izračun poti in razvrščanje rezultatov. Ostala so prikazana v podatkih vsake črpalke.</string>
     <string name="onboarding_fuel_required">Za nadaljevanje izberi vsaj eno gorivo.</string>
     <string name="fuel_primary">Glavno gorivo</string>
     <string name="settings_section_permissions">Dovoljenja</string>
@@ -372,7 +372,7 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="onboarding_download_processing">Obdelava prenesenih podatkov…</string>
     <string name="onboarding_download_progress">Prenašanje… %1$s od %2$s MB</string>
     <string name="onboarding_download_progress_unknown">Prenašanje… %1$s MB</string>
-    <string name="onboarding_download_country_progress">Prenašanje %1$s (%2$d od %3$d)…</string>
+    <string name="onboarding_download_country_progress">Prenašanje podatkov za %1$s (%2$d od %3$d)…</string>
     <string name="onboarding_download_downloaded">Preneseno %1$s od %2$s MB</string>
     <string name="onboarding_download_downloaded_unknown">Preneseno %1$s MB</string>
     <string name="onboarding_processing_items">Obdelava %1$d od %2$d postaj…</string>

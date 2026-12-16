@@ -185,14 +185,14 @@ Dopušteni su samo HTTPS URL-ovi.</string>
     <string name="wifi_warning_confirm">Ipak ažuriraj</string>
     <string name="wifi_warning_cancel">Ne sada</string>
     <string name="onboarding_welcome_title">Dobro došli u Gasolum</string>
-    <string name="onboarding_welcome_body">Službene cijene goriva za Španjolsku, Francusku i Portugal, sa stvarnim obilascima izračunatima na tvom telefonu.</string>
+    <string name="onboarding_welcome_body">Službene cijene goriva sa stvarnim obilascima izračunatima na tvom telefonu.</string>
     <string name="onboarding_country_title">Koje zemlje želiš koristiti?</string>
     <string name="onboarding_country_hint">Odaberi jednu ili više. Kasnije to možeš promijeniti u Postavkama. Pretražuju se i na karti prikazuju samo odabrane zemlje.</string>
     <string name="onboarding_permissions_title">Lokacija</string>
     <string name="onboarding_permissions_body">Tvoja se približna lokacija koristi samo za prikaz postaja u blizini i centriranje karte. Nikada se ne šalje na poslužitelj.</string>
     <string name="onboarding_permissions_note">Možeš preskočiti: aplikacija radi i bez lokacije.</string>
     <string name="onboarding_support_title">Slobodan softver</string>
-    <string name="onboarding_support_body">Gasolum je slobodan softver, bez oglasa i praćenja. Razvija se otvoreno i ovisi o zajednici.</string>
+    <string name="onboarding_support_body">Gasolum je besplatna aplikacija otvorenog koda, bez oglasa i praćenja. Ako ti pomaže uštedjeti na crpki, možeš podržati njezin razvoj:</string>
     <string name="onboarding_support_donate">Odaberi kako želiš podržati projekt:</string>
     <string name="onboarding_support_issues">Prijavi grešku</string>
     <string name="onboarding_ready_title">Sve je spremno</string>
@@ -238,9 +238,9 @@ Dopušteni su samo HTTPS URL-ovi.</string>
     <string name="search_view">Prikaz</string>
     <string name="use_current_location">Koristi moju trenutačnu lokaciju</string>
     <string name="search_this_area">Pretraži ovo područje</string>
-    <string name="onboarding_download_title">Preuzimanje cijena</string>
-    <string name="onboarding_download_body">To se događa samo prvi put. Može potrajati nekoliko sekundi, ovisno o odabranim zemljama.</string>
-    <string name="onboarding_download_country">Preuzimanje %1$s…</string>
+    <string name="onboarding_download_title">Preuzimanje službenih cijena</string>
+    <string name="onboarding_download_body">Pripremamo početne podatke. Trajat će samo nekoliko sekundi, ovisno o odabranim zemljama.</string>
+    <string name="onboarding_download_country">Preuzimanje podataka za %1$s…</string>
     <string name="onboarding_download_retry">Pokušaj ponovno</string>
     <string name="onboarding_download_skip">Nastavi bez podataka</string>
     <string name="onboarding_download_error">Nije moguće preuzeti cijene. Provjeri vezu.</string>
@@ -318,7 +318,7 @@ Dopušteni su samo HTTPS URL-ovi.</string>
     <string name="support_source_subtitle">Pregledaj kod otvorenog izvora na GitHubu</string>
     <string name="support_bug_title">Prijavi grešku</string>
     <string name="support_bug_subtitle">Pomozi poboljšati Gasolum prijavom grešaka</string>
-    <string name="onboarding_support_optional">Donacije su neobavezne. Gasolum će ostati besplatan, bez oglasa i praćenja.</string>
+    <string name="onboarding_support_optional">Sve su funkcije besplatne. Doprinosi su potpuno dobrovoljni i pomažu održavanju projekta.</string>
     <string name="settings_mode_conditions">Uvjeti po načinu rada</string>
     <string name="settings_mode_conditions_summary">Radijus, stanje otvorenosti, favoriti i izračun obilaska.</string>
     <string name="mode_conditions_hint">To su iste opcije kao kod gumba za filtre u svakom načinu rada.</string>
@@ -339,7 +339,7 @@ Dopušteni su samo HTTPS URL-ovi.</string>
     <string name="route_detour_over_limit">Izvan maksimalnog obilaska</string>
     <string name="route_no_accessible">Nema dostupnih postaja</string>
     <string name="onboarding_fuel_title">Koje gorivo koristiš?</string>
-    <string name="onboarding_fuel_hint">Odaberi do %1$d goriva. Prvo postaje glavno gorivo za sortiranje postaja i prikaz cijena.</string>
+    <string name="onboarding_fuel_hint">Odaberi do %1$d goriva. Prvo je glavno gorivo za izračun ruta i sortiranje rezultata. Ostala se prikazuju na kartici svake benzinske postaje.</string>
     <string name="onboarding_fuel_required">Odaberi barem jedno gorivo za nastavak.</string>
     <string name="fuel_primary">Glavno gorivo</string>
     <string name="settings_section_permissions">Dopuštenja</string>
@@ -372,7 +372,7 @@ Dopušteni su samo HTTPS URL-ovi.</string>
     <string name="onboarding_download_processing">Obrada preuzetih podataka…</string>
     <string name="onboarding_download_progress">Preuzimanje… %1$s od %2$s MB</string>
     <string name="onboarding_download_progress_unknown">Preuzimanje… %1$s MB</string>
-    <string name="onboarding_download_country_progress">Preuzimanje %1$s (%2$d od %3$d)…</string>
+    <string name="onboarding_download_country_progress">Preuzimanje podataka za %1$s (%2$d od %3$d)…</string>
     <string name="onboarding_download_downloaded">Preuzeto %1$s od %2$s MB</string>
     <string name="onboarding_download_downloaded_unknown">Preuzeto %1$s MB</string>
     <string name="onboarding_processing_items">Obrada %1$d od %2$d postaja…</string>

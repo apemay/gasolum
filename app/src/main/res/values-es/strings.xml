@@ -185,14 +185,14 @@ Solo se permiten URLs https.</string>
     <string name="wifi_warning_confirm">Actualizar igualmente</string>
     <string name="wifi_warning_cancel">Ahora no</string>
     <string name="onboarding_welcome_title">Bienvenido a Gasolum</string>
-    <string name="onboarding_welcome_body">Precios oficiales de carburante de España, Francia y Portugal, con desvíos reales calculados en tu teléfono.</string>
+    <string name="onboarding_welcome_body">Precios oficiales de carburante, con desvíos reales calculados en tu teléfono.</string>
     <string name="onboarding_country_title">¿Qué países quieres usar?</string>
     <string name="onboarding_country_hint">Elige uno o varios. Podrás cambiarlo en Ajustes. Solo se buscan y muestran los países seleccionados en el mapa.</string>
     <string name="onboarding_permissions_title">Ubicación</string>
     <string name="onboarding_permissions_body">Tu ubicación aproximada se usa solo para mostrar gasolineras cercanas y centrar el mapa. Nunca se envía a un servidor.</string>
     <string name="onboarding_permissions_note">Puedes omitirlo: la app también funciona sin ubicación.</string>
     <string name="onboarding_support_title">Software libre</string>
-    <string name="onboarding_support_body">Gasolum es software libre, sin anuncios ni rastreadores. Se desarrolla en abierto y depende de la comunidad.</string>
+    <string name="onboarding_support_body">Gasolum es una app gratuita y de código abierto, sin anuncios ni rastreadores. Si te ayuda a ahorrar al repostar, puedes apoyar su desarrollo:</string>
     <string name="onboarding_support_donate">Elige cómo quieres apoyar el proyecto:</string>
     <string name="onboarding_support_issues">Informar de un fallo</string>
     <string name="onboarding_ready_title">Todo listo</string>
@@ -238,9 +238,9 @@ Solo se permiten URLs https.</string>
     <string name="search_view">Vista</string>
     <string name="use_current_location">Usar mi ubicación actual</string>
     <string name="search_this_area">Buscar en esta zona</string>
-    <string name="onboarding_download_title">Descargando precios</string>
-    <string name="onboarding_download_body">Solo ocurre la primera vez. Puede tardar unos segundos según los países seleccionados.</string>
-    <string name="onboarding_download_country">Descargando %1$s…</string>
+    <string name="onboarding_download_title">Descargando precios oficiales</string>
+    <string name="onboarding_download_body">Estamos preparando los datos iniciales. Tardará solo unos segundos según los países que hayas elegido.</string>
+    <string name="onboarding_download_country">Descargando datos de %1$s…</string>
     <string name="onboarding_download_retry">Reintentar</string>
     <string name="onboarding_download_skip">Continuar sin datos</string>
     <string name="onboarding_download_error">No se pudieron descargar los precios. Comprueba tu conexión.</string>
@@ -318,7 +318,7 @@ Solo se permiten URLs https.</string>
     <string name="support_source_subtitle">Revisa el código abierto en GitHub</string>
     <string name="support_bug_title">Informar de un fallo</string>
     <string name="support_bug_subtitle">Ayuda a mejorar Gasolum reportando errores</string>
-    <string name="onboarding_support_optional">Las donaciones son opcionales. Gasolum seguirá siendo libre, sin anuncios ni rastreadores.</string>
+    <string name="onboarding_support_optional">Todas las funciones son gratuitas. Las aportaciones son totalmente voluntarias y ayudan a mantener el proyecto.</string>
     <string name="settings_mode_conditions">Condiciones por modo</string>
     <string name="settings_mode_conditions_summary">Radio, estado, favoritos y cálculo de desvíos.</string>
     <string name="mode_conditions_hint">Son las mismas opciones que las del botón de filtros de cada modo.</string>
@@ -339,7 +339,7 @@ Solo se permiten URLs https.</string>
     <string name="route_detour_over_limit">Fuera del desvío máximo</string>
     <string name="route_no_accessible">No hay gasolineras accesibles</string>
     <string name="onboarding_fuel_title">¿Qué combustible usas?</string>
-    <string name="onboarding_fuel_hint">Elige hasta %1$d combustibles. El primero será el principal y se usará para ordenar las gasolineras y mostrar los precios.</string>
+    <string name="onboarding_fuel_hint">Elige hasta %1$d carburantes. El primero será el principal y se usará para calcular rutas y ordenar resultados. Los demás se mostrarán en la ficha de cada gasolinera.</string>
     <string name="onboarding_fuel_required">Elige al menos un combustible para continuar.</string>
     <string name="fuel_primary">Principal</string>
     <string name="settings_section_permissions">Permisos</string>
@@ -372,7 +372,7 @@ Solo se permiten URLs https.</string>
     <string name="onboarding_download_processing">Procesando los datos descargados…</string>
     <string name="onboarding_download_progress">Descargando… %1$s de %2$s MB</string>
     <string name="onboarding_download_progress_unknown">Descargando… %1$s MB</string>
-    <string name="onboarding_download_country_progress">Descargando %1$s (%2$d de %3$d)…</string>
+    <string name="onboarding_download_country_progress">Descargando datos de %1$s (%2$d de %3$d)…</string>
     <string name="onboarding_download_downloaded">Descargados %1$s de %2$s MB</string>
     <string name="onboarding_download_downloaded_unknown">Descargados %1$s MB</string>
     <string name="onboarding_processing_items">Procesando %1$d de %2$d gasolineras…</string>

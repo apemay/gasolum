@@ -185,14 +185,14 @@ Only HTTPS URLs are allowed.</string>
     <string name="wifi_warning_confirm">Update anyway</string>
     <string name="wifi_warning_cancel">Not now</string>
     <string name="onboarding_welcome_title">Welcome to Gasolum</string>
-    <string name="onboarding_welcome_body">Official fuel prices for Spain, France and Portugal, with real detours computed on your phone.</string>
+    <string name="onboarding_welcome_body">Official fuel prices, with real detours calculated on your phone.</string>
     <string name="onboarding_country_title">Which countries do you want to use?</string>
     <string name="onboarding_country_hint">Choose one or more. You can change it later in Settings. Only selected countries are searched and shown on the map.</string>
     <string name="onboarding_permissions_title">Location</string>
     <string name="onboarding_permissions_body">Your approximate location is used only to show stations near you and to centre the map. It is never sent to a server.</string>
     <string name="onboarding_permissions_note">You can skip it: the app also works without location.</string>
     <string name="onboarding_support_title">Free software</string>
-    <string name="onboarding_support_body">Gasolum is libre software, with no ads and no trackers. It is built in the open and depends on the community.</string>
+    <string name="onboarding_support_body">Gasolum is a free and open-source app with no ads or trackers. If it helps you save at the pump, you can support its development:</string>
     <string name="onboarding_support_donate">Choose how you want to support the project:</string>
     <string name="onboarding_support_issues">Report a bug</string>
     <string name="onboarding_ready_title">All set</string>
@@ -238,9 +238,9 @@ Only HTTPS URLs are allowed.</string>
     <string name="search_view">View</string>
     <string name="use_current_location">Use my current location</string>
     <string name="search_this_area">Search this area</string>
-    <string name="onboarding_download_title">Downloading prices</string>
-    <string name="onboarding_download_body">This only happens the first time. It may take a few seconds depending on the selected countries.</string>
-    <string name="onboarding_download_country">Downloading %1$s…</string>
+    <string name="onboarding_download_title">Downloading official prices</string>
+    <string name="onboarding_download_body">We are preparing the initial data. It will take just a few seconds depending on the countries you selected.</string>
+    <string name="onboarding_download_country">Downloading data for %1$s…</string>
     <string name="onboarding_download_retry">Retry</string>
     <string name="onboarding_download_skip">Continue without data</string>
     <string name="onboarding_download_error">Could not download the prices. Check your connection.</string>
@@ -318,7 +318,7 @@ Only HTTPS URLs are allowed.</string>
     <string name="support_source_subtitle">Review the open-source code on GitHub</string>
     <string name="support_bug_title">Report a bug</string>
     <string name="support_bug_subtitle">Help improve Gasolum by reporting errors</string>
-    <string name="onboarding_support_optional">Donations are optional. Gasolum will remain free, with no ads or trackers.</string>
+    <string name="onboarding_support_optional">All features are free. Contributions are completely voluntary and help maintain the project.</string>
     <string name="settings_mode_conditions">Conditions by mode</string>
     <string name="settings_mode_conditions_summary">Radius, open state, favourites and detour calculation.</string>
     <string name="mode_conditions_hint">These are the same options as the filter button in each mode.</string>
@@ -339,7 +339,7 @@ Only HTTPS URLs are allowed.</string>
     <string name="route_detour_over_limit">Beyond the maximum detour</string>
     <string name="route_no_accessible">No reachable stations</string>
     <string name="onboarding_fuel_title">Which fuel do you use?</string>
-    <string name="onboarding_fuel_hint">Choose up to %1$d fuels. The first one becomes the main fuel used to sort stations and show prices.</string>
+    <string name="onboarding_fuel_hint">Choose up to %1$d fuels. The first one is the main fuel, used to calculate routes and sort results. The others are shown in each station’s details.</string>
     <string name="onboarding_fuel_required">Choose at least one fuel to continue.</string>
     <string name="fuel_primary">Main fuel</string>
     <string name="settings_section_permissions">Permissions</string>
@@ -372,7 +372,7 @@ Only HTTPS URLs are allowed.</string>
     <string name="onboarding_download_processing">Processing downloaded data…</string>
     <string name="onboarding_download_progress">Downloading… %1$s of %2$s MB</string>
     <string name="onboarding_download_progress_unknown">Downloading… %1$s MB</string>
-    <string name="onboarding_download_country_progress">Downloading %1$s (%2$d of %3$d)…</string>
+    <string name="onboarding_download_country_progress">Downloading data for %1$s (%2$d of %3$d)…</string>
     <string name="onboarding_download_downloaded">Downloaded %1$s of %2$s MB</string>
     <string name="onboarding_download_downloaded_unknown">Downloaded %1$s MB</string>
     <string name="onboarding_processing_items">Processing %1$d of %2$d stations…</string>
