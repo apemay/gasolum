@@ -35,7 +35,7 @@ import kotlinx.serialization.json.Json
 @Serializable
 data class SettingsBackup(
     val app: String = "gasolum",
-    val version: Int = 3,
+    val version: Int = 4,
     val createdAt: String,
     val settings: SettingsBackupData,
     val navigation: NavigationBackupData? = null,
@@ -132,6 +132,8 @@ data class SettingsBackupData(
     val hideUnreachableStations: Boolean = true,
     val autoBackupEnabled: Boolean = false,
     val autoBackupIntervalDays: Int = 7,
+    val autoBackupFolderUri: String? = null,
+    val lastAutoBackupAt: Long? = null,
     val vehicles: List<BackupVehicle>? = null,
     val activeVehicleId: String? = null,
     val onboardingDone: Boolean? = null,
@@ -230,6 +232,24 @@ class BackupManager(
                     autoBackupIntervalDays = data.autoBackupIntervalDays
                         .takeIf { it in AppSettings.BACKUP_INTERVAL_OPTIONS }
                         ?: current.autoBackupIntervalDays,
+                    autoBackupFolderUri = if (backup.version >= 4) {
+                        val saved = data.autoBackupFolderUri
+                        if (saved == null) {
+                            null
+                        } else {
+                            val permitted = context.contentResolver.persistedUriPermissions.any { permission ->
+                                permission.uri.toString() == saved && permission.isWritePermission
+                            }
+                            if (permitted) saved else current.autoBackupFolderUri
+                        }
+                    } else {
+                        current.autoBackupFolderUri
+                    },
+                    lastAutoBackupAt = if (backup.version >= 4) {
+                        data.lastAutoBackupAt
+                    } else {
+                        current.lastAutoBackupAt
+                    },
                     vehicles = data.vehicles?.let { vehicles ->
                         vehicles.mapNotNull { it.toDomainOrNull() }
                     } ?: current.vehicles,
@@ -341,6 +361,8 @@ class BackupManager(
         hideUnreachableStations = hideUnreachableStations,
         autoBackupEnabled = autoBackupEnabled,
         autoBackupIntervalDays = autoBackupIntervalDays,
+        autoBackupFolderUri = autoBackupFolderUri,
+        lastAutoBackupAt = lastAutoBackupAt,
         vehicles = vehicles.map { it.toBackupVehicle() },
         activeVehicleId = activeVehicleId,
         onboardingDone = onboardingDone,

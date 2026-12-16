@@ -58,7 +58,6 @@
     <string name="refuel_delete">Supprimer</string>
     <string name="refuel_delete_title">Supprimer le ravitaillement</string>
     <string name="refuel_delete_body">Supprimer ce ravitaillement ?</string>
-    <string name="refuel_backup_hint">Les ravitaillements et toutes les autres données utilisateur sont inclus dans la sauvegarde JSON.</string>
     <string name="savings_title">Économie estimée</string>
     <string name="savings_reference_custom">Par rapport à votre prix de référence : %1$s</string>
     <string name="savings_reference_median">Par rapport à la médiane locale : %1$s</string>

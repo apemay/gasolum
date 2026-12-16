@@ -58,7 +58,6 @@
     <string name="refuel_delete">Eliminar</string>
     <string name="refuel_delete_title">Eliminar repostaje</string>
     <string name="refuel_delete_body">¿Seguro que quieres eliminar este repostaje?</string>
-    <string name="refuel_backup_hint">Los repostajes y el resto de datos de usuario se incluyen en la copia de seguridad JSON.</string>
     <string name="savings_title">Ahorro estimado</string>
     <string name="savings_reference_custom">Frente a tu precio de referencia: %1$s</string>
     <string name="savings_reference_median">Frente a la mediana local: %1$s</string>

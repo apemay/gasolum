@@ -58,7 +58,6 @@
     <string name="refuel_delete">Elimina</string>
     <string name="refuel_delete_title">Elimina rifornimento</string>
     <string name="refuel_delete_body">Eliminare questo rifornimento?</string>
-    <string name="refuel_backup_hint">I rifornimenti e tutti gli altri dati utente sono inclusi nel backup JSON.</string>
     <string name="savings_title">Risparmio stimato</string>
     <string name="savings_reference_custom">Rispetto al tuo prezzo di riferimento: %1$s</string>
     <string name="savings_reference_median">Rispetto alla mediana locale: %1$s</string>

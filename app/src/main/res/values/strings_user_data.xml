@@ -58,7 +58,6 @@
     <string name="refuel_delete">Delete</string>
     <string name="refuel_delete_title">Delete refuelling</string>
     <string name="refuel_delete_body">Delete this refuelling?</string>
-    <string name="refuel_backup_hint">Refuellings and all other user data are included in the JSON backup.</string>
     <string name="savings_title">Estimated saving</string>
     <string name="savings_reference_custom">Against your reference price: %1$s</string>
     <string name="savings_reference_median">Against the local median: %1$s</string>

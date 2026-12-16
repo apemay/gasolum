@@ -58,7 +58,6 @@
     <string name="refuel_delete">Eliminar</string>
     <string name="refuel_delete_title">Eliminar abastecimento</string>
     <string name="refuel_delete_body">Eliminar este abastecimento?</string>
-    <string name="refuel_backup_hint">Os abastecimentos e todos os outros dados do utilizador estão incluídos na cópia de segurança JSON.</string>
     <string name="savings_title">Poupança estimada</string>
     <string name="savings_reference_custom">Face ao seu preço de referência: %1$s</string>
     <string name="savings_reference_median">Face à mediana local: %1$s</string>

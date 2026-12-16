@@ -238,12 +238,6 @@ fun RefuelHistoryTab(
                 }
                 if (index < filtered.lastIndex) HorizontalDivider()
             }
-            Text(
-                text = stringResource(R.string.refuel_backup_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp),
-            )
         }
     }
 }
