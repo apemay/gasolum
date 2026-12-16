@@ -17,6 +17,8 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -94,6 +96,10 @@ fun RefuelDialog(
     var quantityText by remember(initial?.id) {
         mutableStateOf(initial?.quantityMilli?.let(::formatQuantity).orEmpty())
     }
+    var totalText by remember(initial?.id) {
+        mutableStateOf(initial?.totalCents?.takeIf { it > 0 }?.let(::formatCents).orEmpty())
+    }
+    var amountMode by remember(initial?.id) { mutableStateOf(RefuelAmountMode.QUANTITY) }
     var notes by remember(initial?.id) { mutableStateOf(initial?.notes.orEmpty()) }
     var filledAt by remember(initial?.id) { mutableStateOf(initial?.filledAt ?: System.currentTimeMillis()) }
     var showDate by remember { mutableStateOf(false) }
@@ -101,17 +107,37 @@ fun RefuelDialog(
     var showVehicleMenu by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val unit = fuel.defaultPriceUnit
-    val price = parseOptionalPrice(priceText)
-    val quantity = parseOptionalNumber(quantityText)?.let { (it * 1000).roundToLong() }
-    val totalCents = if (price != null && quantity != null) FuelMoney.totalCents(price, quantity) else null
     val quantityError = stringResource(R.string.refuel_quantity_invalid)
     val priceError = stringResource(R.string.refuel_price_invalid)
+    val totalError = stringResource(R.string.refuel_total_invalid)
+
+    fun recalculatedTotal(quantityRaw: String, priceRaw: String): String {
+        val parsedPrice = parseOptionalPrice(priceRaw) ?: return ""
+        val parsedQuantity = parseOptionalNumber(quantityRaw)?.takeIf { it > 0 } ?: return ""
+        val quantityMilli = (parsedQuantity * 1000).roundToLong()
+        return formatCents(FuelMoney.totalCents(parsedPrice, quantityMilli))
+    }
+
+    fun recalculatedQuantity(totalRaw: String, priceRaw: String): String {
+        val parsedPrice = parseOptionalPrice(priceRaw) ?: return ""
+        val parsedTotal = parseOptionalCents(totalRaw) ?: return ""
+        val quantityMilli = (parsedTotal * 10_000.0 / parsedPrice).roundToLong()
+        return quantityMilli.takeIf { it > 0 }?.let(::formatQuantity).orEmpty()
+    }
 
     fun chooseFuel(other: FuelType) {
         fuel = other
         showFuelMenu = false
         if (station != null) {
-            station.priceOf(other)?.price?.value?.let { priceText = formatPrice(it) }
+            station.priceOf(other)?.price?.value?.let { newPrice ->
+                val formatted = formatPrice(newPrice)
+                priceText = formatted
+                if (amountMode == RefuelAmountMode.QUANTITY) {
+                    totalText = recalculatedTotal(quantityText, formatted)
+                } else {
+                    quantityText = recalculatedQuantity(totalText, formatted)
+                }
+            }
         }
     }
 
@@ -207,28 +233,72 @@ fun RefuelDialog(
                         ),
                     )
                 }
-                OutlinedTextField(
-                    value = quantityText,
-                    onValueChange = { quantityText = it; error = null },
-                    label = { Text(stringResource(R.string.refuel_quantity, quantityUnit(unit))) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
+                RefuelNumberStepperField(
                     value = priceText,
-                    onValueChange = { priceText = it; error = null },
-                    label = { Text(stringResource(R.string.refuel_price, quantityUnit(unit))) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    onValueChange = { newPrice ->
+                        priceText = newPrice
+                        error = null
+                        if (amountMode == RefuelAmountMode.QUANTITY) {
+                            totalText = recalculatedTotal(quantityText, newPrice)
+                        } else {
+                            quantityText = recalculatedQuantity(totalText, newPrice)
+                        }
+                    },
+                    label = stringResource(R.string.refuel_price, quantityUnit(unit)),
+                    step = 0.001,
+                    decimals = 3,
                 )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilterChip(
+                        selected = amountMode == RefuelAmountMode.QUANTITY,
+                        onClick = {
+                            amountMode = RefuelAmountMode.QUANTITY
+                            error = null
+                            totalText = recalculatedTotal(quantityText, priceText)
+                        },
+                        label = { Text(stringResource(R.string.refuel_mode_quantity)) },
+                    )
+                    FilterChip(
+                        selected = amountMode == RefuelAmountMode.TOTAL,
+                        onClick = {
+                            amountMode = RefuelAmountMode.TOTAL
+                            error = null
+                            quantityText = recalculatedQuantity(totalText, priceText)
+                        },
+                        label = { Text(stringResource(R.string.refuel_mode_total)) },
+                    )
+                }
                 Text(
-                    text = stringResource(
-                        R.string.refuel_total_value,
-                        totalCents?.let { formatCents(it) } ?: "—",
-                    ),
-                    style = MaterialTheme.typography.titleSmall,
+                    text = stringResource(R.string.refuel_amount_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                RefuelNumberStepperField(
+                    value = quantityText,
+                    onValueChange = { newQuantity ->
+                        quantityText = newQuantity
+                        error = null
+                        totalText = recalculatedTotal(newQuantity, priceText)
+                    },
+                    label = stringResource(R.string.refuel_quantity, quantityUnit(unit)),
+                    step = 1.0,
+                    decimals = 3,
+                    enabled = amountMode == RefuelAmountMode.QUANTITY,
+                )
+                RefuelNumberStepperField(
+                    value = totalText,
+                    onValueChange = { newTotal ->
+                        totalText = newTotal
+                        error = null
+                        quantityText = recalculatedQuantity(newTotal, priceText)
+                    },
+                    label = stringResource(R.string.refuel_total),
+                    step = 1.0,
+                    decimals = 2,
+                    enabled = amountMode == RefuelAmountMode.TOTAL,
                 )
                 OutlinedTextField(
                     value = notes,
@@ -253,16 +323,36 @@ fun RefuelDialog(
                     Button(
                         onClick = {
                             val parsedPrice = parseOptionalPrice(priceText)
-                            val parsedQuantity = parseOptionalNumber(quantityText)
-                            if (parsedQuantity == null || parsedQuantity <= 0) {
-                                error = quantityError
-                                return@Button
-                            }
                             if (parsedPrice == null || parsedPrice <= 0) {
                                 error = priceError
                                 return@Button
                             }
-                            val quantityMilli = (parsedQuantity * 1000).roundToLong()
+                            val enteredQuantity = parseOptionalNumber(quantityText)
+                            val enteredTotal = parseOptionalCents(totalText)
+                            val quantityMilli: Long
+                            val totalCents: Long
+                            when (amountMode) {
+                                RefuelAmountMode.QUANTITY -> {
+                                    if (enteredQuantity == null || enteredQuantity <= 0) {
+                                        error = quantityError
+                                        return@Button
+                                    }
+                                    quantityMilli = (enteredQuantity * 1000).roundToLong()
+                                    totalCents = FuelMoney.totalCents(parsedPrice, quantityMilli)
+                                }
+                                RefuelAmountMode.TOTAL -> {
+                                    if (enteredTotal == null) {
+                                        error = totalError
+                                        return@Button
+                                    }
+                                    quantityMilli = (enteredTotal * 10_000.0 / parsedPrice).roundToLong()
+                                    if (quantityMilli <= 0) {
+                                        error = totalError
+                                        return@Button
+                                    }
+                                    totalCents = enteredTotal
+                                }
+                            }
                             val source = station
                             val entry = RefuelEntry(
                                 id = initial?.id ?: 0,
@@ -280,7 +370,7 @@ fun RefuelDialog(
                                 priceMillesimal = parsedPrice,
                                 quantityMilli = quantityMilli,
                                 unit = unit,
-                                totalCents = FuelMoney.totalCents(parsedPrice, quantityMilli),
+                                totalCents = totalCents,
                                 referencePriceMillesimal = initial?.referencePriceMillesimal,
                                 notes = notes.trim().takeIf { it.isNotEmpty() },
                             )
@@ -323,6 +413,55 @@ fun RefuelDialog(
     }
 }
 
+private enum class RefuelAmountMode { QUANTITY, TOTAL }
+
+@Composable
+private fun RefuelNumberStepperField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    step: Double,
+    decimals: Int,
+    enabled: Boolean = true,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            label = { Text(label) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            enabled = enabled,
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(
+            onClick = { onValueChange(adjustStepperNumber(value, -step, decimals)) },
+            enabled = enabled,
+        ) {
+            Text("−", style = MaterialTheme.typography.titleLarge)
+        }
+        IconButton(
+            onClick = { onValueChange(adjustStepperNumber(value, step, decimals)) },
+            enabled = enabled,
+        ) {
+            Text("+", style = MaterialTheme.typography.titleLarge)
+        }
+    }
+}
+
+private fun adjustStepperNumber(raw: String, delta: Double, decimals: Int): String {
+    val current = parseOptionalNumber(raw) ?: 0.0
+    return formatStepperNumber((current + delta).coerceAtLeast(0.0), decimals)
+}
+
+private fun formatStepperNumber(value: Double, decimals: Int): String =
+    String.format(Locale.getDefault(), "%.${decimals}f", value)
+        .trimEnd('0')
+        .trimEnd('.', ',')
+
 private fun parseOptionalNumber(raw: String): Double? =
     raw.trim().replace(',', '.').takeIf { it.isNotEmpty() }?.toDoubleOrNull()
 
@@ -331,10 +470,12 @@ private fun parseOptionalPrice(raw: String): Int? {
     return (value * 1000).roundToInt().takeIf { it > 0 }
 }
 
-private fun formatNumber(value: Double): String =
-    String.format(Locale.getDefault(), "%.2f", value).trimEnd('0').trimEnd('.', ',')
+private fun parseOptionalCents(raw: String): Long? {
+    val value = parseOptionalNumber(raw) ?: return null
+    return (value * 100).roundToLong().takeIf { it > 0 }
+}
 
-private fun formatQuantity(milli: Long): String = formatNumber(milli / 1000.0)
+private fun formatQuantity(milli: Long): String = formatStepperNumber(milli / 1000.0, 3)
 
 private fun formatPrice(millesimal: Int): String =
     String.format(Locale.getDefault(), "%.3f", millesimal / 1000.0)

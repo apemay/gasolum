@@ -38,7 +38,6 @@
     <string name="refuel_date_value">Datum: %1$s</string>
     <string name="refuel_quantity">Količina (%1$s)</string>
     <string name="refuel_price">Cena (€/%1$s)</string>
-    <string name="refuel_total_value">Skupaj: %1$s €</string>
     <string name="refuel_notes">Opombe</string>
     <string name="refuel_quantity_invalid">Vnesi veljavno količino.</string>
     <string name="refuel_price_invalid">Vnesi veljavno ceno.</string>
@@ -86,4 +85,9 @@
     <string name="osm_facilities_loading">Iskanje objektov OpenStreetMap…</string>
     <string name="osm_facilities_empty">OpenStreetMap nima podatkov o objektih za to postajo.</string>
     <string name="osm_facilities_error">Objektov OpenStreetMap ni bilo mogoče poizvedeti.</string>
+    <string name="refuel_mode_quantity">Količina</string>
+    <string name="refuel_mode_total">Skupaj</string>
+    <string name="refuel_amount_hint">Izberi, katero vrednost vneseš; druga se izračuna samodejno.</string>
+    <string name="refuel_total">Skupaj (€)</string>
+    <string name="refuel_total_invalid">Vnesi veljaven znesek.</string>
 </resources>

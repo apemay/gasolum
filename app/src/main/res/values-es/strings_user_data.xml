@@ -38,7 +38,6 @@
     <string name="refuel_date_value">Fecha: %1$s</string>
     <string name="refuel_quantity">Cantidad (%1$s)</string>
     <string name="refuel_price">Precio (€/%1$s)</string>
-    <string name="refuel_total_value">Total: %1$s €</string>
     <string name="refuel_notes">Notas</string>
     <string name="refuel_quantity_invalid">Introduce una cantidad válida.</string>
     <string name="refuel_price_invalid">Introduce un precio válido.</string>
@@ -86,4 +85,9 @@
     <string name="osm_facilities_loading">Buscando servicios en OpenStreetMap…</string>
     <string name="osm_facilities_empty">No hay datos de servicios de OpenStreetMap para esta estación.</string>
     <string name="osm_facilities_error">No se pudieron consultar los servicios de OpenStreetMap.</string>
+    <string name="refuel_mode_quantity">Cantidad</string>
+    <string name="refuel_mode_total">Total</string>
+    <string name="refuel_amount_hint">Elige qué dato introduces; el otro se calcula automáticamente.</string>
+    <string name="refuel_total">Total (€)</string>
+    <string name="refuel_total_invalid">Introduce un total válido.</string>
 </resources>
