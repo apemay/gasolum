@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -45,6 +46,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import io.github.apemay.gasolum.core.domain.Country
 import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.core.domain.GeoPoint
+import io.github.apemay.gasolum.core.domain.MapStyle
 import io.github.apemay.gasolum.core.domain.PriceTiers
 import io.github.apemay.gasolum.core.domain.Station
 import org.maplibre.android.camera.CameraPosition
@@ -107,6 +109,10 @@ fun StationMapView(
     var satellite by remember { mutableStateOf(false) }
     val primary = MaterialTheme.colorScheme.primary.toArgb()
     val onPrimary = MaterialTheme.colorScheme.onPrimary.toArgb()
+    val mapIsDark = styleUrl == MapStyle.DARK ||
+        (styleUrl != MapStyle.LIGHT && MaterialTheme.colorScheme.surface.luminance() < 0.5f)
+    val radiusColor = if (mapIsDark) Color.White.toArgb() else Color.Black.toArgb()
+    val radiusHaloColor = if (mapIsDark) Color.Black.toArgb() else Color.White.toArgb()
     val stationById = remember(stations) {
         stations.associateBy { "${it.id.country.isoCode}:${it.id.sourceId}" }
     }
@@ -189,13 +195,13 @@ fun StationMapView(
 
     LaunchedEffect(
         loadedStyle, stations, fuel, priceTiersByCountry, countries, center, radiusMetres,
-        satellite, primary, onPrimary,
+        satellite, primary, onPrimary, radiusColor, radiusHaloColor,
     ) {
         val style = loadedStyle ?: return@LaunchedEffect
         runCatching {
             updateStations(
                 context, style, stations, fuel, priceTiersByCountry, countries,
-                center, radiusMetres, satellite, primary, onPrimary,
+                center, radiusMetres, satellite, primary, onPrimary, radiusColor, radiusHaloColor,
             )
         }
     }
@@ -338,11 +344,13 @@ private fun updateStations(
     satellite: Boolean,
     primary: Int,
     onPrimary: Int,
+    radiusColor: Int,
+    radiusHaloColor: Int,
 ) {
     ensurePinImages(context, style)
     CountryMask.update(context, style, countries, primary)
     updateSatelliteView(style, satellite)
-    updateRadius(style, center, radiusMetres, primary)
+    updateRadius(style, center, radiusMetres, radiusColor, radiusHaloColor)
     updateCenterMarker(context, style, center)
     val features = stations.take(MAX_MARKERS).map { station ->
         val price = fuel?.let { station.priceOf(it)?.price?.value }
@@ -414,27 +422,72 @@ private fun updateStations(
     )
 }
 
-private fun updateRadius(style: Style, center: GeoPoint?, radiusMetres: Int?, primary: Int) {
+private fun updateRadius(
+    style: Style,
+    center: GeoPoint?,
+    radiusMetres: Int?,
+    radiusColor: Int,
+    radiusHaloColor: Int,
+) {
     val collection = if (center != null && radiusMetres != null && radiusMetres > 0) {
         FeatureCollection.fromFeatures(listOf(Feature.fromGeometry(circlePolygon(center, radiusMetres))))
     } else {
         FeatureCollection.fromFeatures(emptyList())
     }
+    val fillColor = withAlpha(radiusColor, 0x26)
+    val haloColor = withAlpha(radiusHaloColor, 0x99)
+    val lineColor = withAlpha(radiusColor, 0xE6)
+    val dash = arrayOf(2.5f, 1.8f)
     val existing = style.getSourceAs<GeoJsonSource>(RADIUS_SOURCE)
     if (existing != null) {
         existing.setGeoJson(collection)
+        style.getLayer(RADIUS_FILL_LAYER)?.let { layer ->
+            (layer as? FillLayer)?.setProperties(PropertyFactory.fillColor(fillColor))
+        }
+        val haloLayer = style.getLayer(RADIUS_HALO_LAYER) as? LineLayer
+        if (haloLayer == null) {
+            style.addLayerBelow(
+                LineLayer(RADIUS_HALO_LAYER, RADIUS_SOURCE).withProperties(
+                    PropertyFactory.lineColor(haloColor),
+                    PropertyFactory.lineWidth(5f),
+                    PropertyFactory.lineDasharray(dash),
+                ),
+                RADIUS_LINE_LAYER,
+            )
+        } else {
+            haloLayer.setProperties(
+                PropertyFactory.lineColor(haloColor),
+                PropertyFactory.lineWidth(5f),
+                PropertyFactory.lineDasharray(dash),
+            )
+        }
+        style.getLayer(RADIUS_LINE_LAYER)?.let { layer ->
+            (layer as? LineLayer)?.setProperties(
+                PropertyFactory.lineColor(lineColor),
+                PropertyFactory.lineWidth(2.5f),
+                PropertyFactory.lineDasharray(dash),
+            )
+        }
         return
     }
     style.addSource(GeoJsonSource(RADIUS_SOURCE, collection))
     style.addLayer(
         FillLayer(RADIUS_FILL_LAYER, RADIUS_SOURCE).withProperties(
-            PropertyFactory.fillColor(withAlpha(primary, 0x1F)),
+            PropertyFactory.fillColor(fillColor),
+        ),
+    )
+    style.addLayer(
+        LineLayer(RADIUS_HALO_LAYER, RADIUS_SOURCE).withProperties(
+            PropertyFactory.lineColor(haloColor),
+            PropertyFactory.lineWidth(5f),
+            PropertyFactory.lineDasharray(dash),
         ),
     )
     style.addLayer(
         LineLayer(RADIUS_LINE_LAYER, RADIUS_SOURCE).withProperties(
-            PropertyFactory.lineColor(withAlpha(primary, 0x99)),
-            PropertyFactory.lineWidth(1.5f),
+            PropertyFactory.lineColor(lineColor),
+            PropertyFactory.lineWidth(2.5f),
+            PropertyFactory.lineDasharray(dash),
         ),
     )
 }
@@ -517,6 +570,7 @@ private fun overviewCenter(countries: Set<Country>): GeoPoint = when {
 private const val SOURCE_ID = "stations"
 private const val RADIUS_SOURCE = "search-radius"
 private const val RADIUS_FILL_LAYER = "search-radius-fill"
+private const val RADIUS_HALO_LAYER = "search-radius-halo"
 private const val RADIUS_LINE_LAYER = "search-radius-line"
 private const val CENTER_SOURCE = "search-center"
 private const val CENTER_LAYER = "search-center-marker"
