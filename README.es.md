@@ -4,49 +4,66 @@
 
 # Gasolum
 
-**Precios oficiales de carburante y desvíos reales calculados en el móvil para España, Francia y Portugal.**
+**Precios oficiales de carburante y desvíos reales calculados en el móvil para España, Francia, Portugal, Italia, Eslovenia y Croacia.**
 
 Android nativo · software libre (GPLv3) · sin anuncios, rastreadores ni servidores propios.
 
 **Español** · [**English**](README.md)
 
-[![Última versión](https://img.shields.io/github/v/release/apemay/gasolum?include_prereleases&style=for-the-badge)](https://github.com/apemay/gasolum/releases/latest)
-[![Licencia GPLv3](https://img.shields.io/badge/licencia-GPLv3-2E7D32?style=for-the-badge)](LICENSE)
-[![Android 8+](https://img.shields.io/badge/Android-8%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/apemay/gasolum/releases/latest)
+[![Descargar APK](https://img.shields.io/badge/Descargar-APK-2E7D32?style=flat-square&logo=android&logoColor=white)](https://github.com/apemay/gasolum/releases/latest)
 
-[![Descargar APK](https://img.shields.io/badge/Descargar-APK-2E7D32?style=for-the-badge&logo=android&logoColor=white)](https://github.com/apemay/gasolum/releases/latest)
-[![Ko-fi](https://img.shields.io/badge/Ko--fi-apemay-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/apemay)
-[![GitHub Sponsors](https://img.shields.io/badge/GitHub-Sponsors-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/apemay)
-[![Estrellas en GitHub](https://img.shields.io/github/stars/apemay/gasolum?style=for-the-badge&label=Estrellas%20en%20GitHub&logo=github&logoColor=white)](https://github.com/apemay/gasolum/stargazers)
+[![Última versión](https://img.shields.io/github/v/release/apemay/gasolum?include_prereleases&style=flat-square)](https://github.com/apemay/gasolum/releases/latest)
+[![Licencia GPLv3](https://img.shields.io/badge/licencia-GPLv3-2E7D32?style=flat-square)](LICENSE)
+[![Android 8+](https://img.shields.io/badge/Android-8%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/apemay/gasolum/releases/latest)
+
 
 </div>
 
 ---
 
-## Por qué Gasolum
+## ¿Por qué Gasolum? *(Sí, otra app de precios de carburante)*
 
-- **Desvío real, no una línea recta.** Calcula el tiempo y los kilómetros extra de salir de la ruta, repostar y continuar. BRouter se ejecuta en el móvil; no se usa ningún servidor de rutas.
-- **Precios oficiales.** España (MITECO), Francia (Roulez-Éco) y Portugal (DGEG), descargados directamente por el teléfono.
-- **Privacidad primero.** Sin cuentas, publicidad, analíticas, rastreadores ni servidores del proyecto. Tu ubicación no sale del dispositivo.
-- **Offline donde importa.** Descarga regiones de mapa para buscar direcciones; las rutas y los desvíos se calculan en local.
-- **Nativa y ligera.** Kotlin, Jetpack Compose, Material 3, MapLibre y BRouter. Android 8 o superior.
+Hay decenas de apps de precios de carburante en Android. La mayoría comparte los mismos problemas: **anuncios a pantalla completa cuando tienes prisa**, **SDK de rastreo** y **distancias «en línea recta»** que te mandan a dar un desvío de 15 minutos para ahorrar dos céntimos por litro.
+
+**Gasolum se creó para solucionarlo:**
+
+- **Desvíos reales, no mentiras en línea recta.** Una gasolinera a 300 metros al otro lado de la mediana de una autovía puede costarte 10 minutos. Gasolum calcula el tiempo y la distancia extra reales de salir de tu ruta, repostar y volver a ella, directamente en tu móvil y 100 % sin conexión.
+- **Sin anuncios, cuentas ni rastreo.** Abre la app, consulta el precio y conduce. Cero telemetría, cero analíticas y ningún servidor propio que recoja tus rutas o tu ubicación.
+- **Pensada para viajes transfronterizos.** Un mapa unificado con precios oficiales de **España, Francia, Portugal, Italia, Eslovenia y Croacia**; no necesitas instalar otra app local cada vez que cruzas una frontera.
+- **Uso sin conexión opcional.** Puedes descargar mapas por región para buscar direcciones y calcular rutas o desvíos sin gastar datos móviles ni depender de cobertura.
+- **Nativa, rápida y de código abierto.** Escrita desde cero en Kotlin y Jetpack Compose (Material 3) con MapLibre. Licencia **GPLv3**.
 
 ## Países disponibles
 
-Gasolum cubre actualmente España, Francia y Portugal.
+Precios de carburante en directo descargados directamente de fuentes oficiales, sin servidores intermediarios:
 
 <div align="center">
-  <img src="docs/assets/countries-map.png" alt="Mapa de Europa con España, Francia y Portugal destacados" width="520" /><br/>
+  <img src="docs/assets/countries-map.png" alt="Mapa de Europa con España, Francia, Portugal, Italia, Eslovenia y Croacia destacados" width="680" /><br/>
   <sub>Mapa: Natural Earth (dominio público).</sub>
+
+<br/>
+
+| País | Fuente oficial de datos | Estado |
+| :--- | :--- | :---: |
+| 🇪🇸 **España** | MITECO (Geoportal Gasolineras) | ✅ Soportado |
+| 🇫🇷 **Francia** | Roulez-Éco (prix-carburants.gouv.fr) | ✅ Soportado |
+| 🇵🇹 **Portugal** | DGEG (Preços dos Combustíveis) | ✅ Soportado |
+| 🇮🇹 **Italia** | MIMIT (Osservaprezzi Carburanti) | ✅ Soportado |
+| 🇸🇮 **Eslovenia** | Goriva.si / Ministerio de Medio Ambiente | ✅ Soportado |
+| 🇭🇷 **Croacia** | MZOE (Ministarstvo gospodarstva) | ✅ Soportado |
+
 </div>
 
-## El cálculo de rutas es local
+**¿Por qué estos 6 países?** Gasolum no tiene servidores propios y nunca te pide claves API personales, así que solo integra portales oficiales con acceso abierto y directo desde tu móvil. Países como Alemania (que requiere una clave personal de TankerKönig) o Reino Unido (que requiere credenciales OAuth y una IP británica) quedan fuera para mantener la app sin servidores y privada, mientras que la mayoría de los demás simplemente carecen de una fuente oficial de datos abiertos.
 
-El cálculo de rutas no usa ningún servidor público ni privado. Gasolum incluye BRouter y lo ejecuta en el propio dispositivo. Los segmentos locales de routing se descargan cuando hacen falta; a partir de ahí, las rutas y los desvíos se calculan offline. El origen, el destino y la ruta no salen del teléfono.
 
-Las teselas del mapa, la descarga de precios y la búsqueda online opcional son funciones distintas; se explican en [Privacidad](#privacidad).
+## Más funciones incluidas
 
-## Capturas
+- **Vehículos y repostajes:** Gestiona varios vehículos (consumo, capacidad del depósito y repostaje habitual), registra tus repostajes y consulta el ahorro estimado frente al precio medio local.
+- **Colores de precio inteligentes:** Destaca las gasolineras baratas y caras usando la escala propia de cada país o una escala unificada al cruzar fronteras.
+- **Servicios de OpenStreetMap (opcional):** Consulta si una estación tiene aseos, tienda, lavado, aire, agua o acceso para autocaravanas (desactivado por defecto; más detalles en [Privacidad](#privacidad)).
+
+## Capturas de pantalla
 
 <div align="center">
 <table>
@@ -59,51 +76,48 @@ Las teselas del mapa, la descarga de precios y la búsqueda online opcional son 
 </table>
 </div>
 
-## Descarga
-
-1. Abre la **[última versión](https://github.com/apemay/gasolum/releases/latest)**.
-2. Descarga `gasolum-<versión>.apk` en tu móvil Android.
-3. Ábrelo y permite la instalación desde fuentes desconocidas si Android lo solicita.
-4. Opcionalmente, comprueba el `SHA-256` publicado con la release.
-
-F-Droid e IzzyOnDroid están previstos después de la primera versión pública.
-
 ## Privacidad
 
-Gasolum no tiene cuentas, anuncios, analíticas ni servidores propios.
+Gasolum no tiene cuentas, anuncios, rastreadores ni servidores propios. Todo se queda en tu dispositivo:
 
-- **Ubicación**: solo se usa para mostrar gasolineras cercanas y centrar el mapa. No se envía al proyecto.
-- **Precios**: se descargan directamente de las fuentes oficiales indicadas.
-- **Routing**: se calcula en local con BRouter. Ningún servidor público ni privado recibe el origen, el destino ni la ruta. Los segmentos locales de routing se descargan aparte.
-- **Mapas**: OpenFreeMap (teselas vectoriales) o Esri World Imagery en modo satélite.
-- **Búsqueda online**: es opcional y usa Photon. Se puede desactivar en Ajustes; la búsqueda offline funciona con regiones descargadas.
-- **Copias de ajustes**: son archivos JSON creados y restaurados localmente mediante el selector de archivos de Android. El proyecto nunca las recibe.
+- **Ubicación:** solo se usa para centrar el mapa y encontrar gasolineras cercanas; nunca se envía a ningún sitio.
+- **Rutas y desvíos:** se calculan 100 % en local con **BRouter** una vez descargados los segmentos de navegación. Tus rutas nunca salen del móvil.
+- **Red:** se usa estrictamente para descargar precios oficiales, teselas de mapa (OpenFreeMap / Esri satélite), búsquedas opcionales de direcciones con Photon y —solo si se activa— consultas de servicios de OpenStreetMap mediante Overpass. Estos servicios reciben tu IP y, en el caso de Overpass, las coordenadas de la gasolinera; las consultas opcionales se pueden desactivar en Ajustes.
+- **Copias de seguridad:** archivos JSON exportados e importados localmente mediante el selector de archivos de Android. Incluyen ajustes, favoritos, estado de navegación, vehículos e historial de repostajes; los precios descargados y los mapas no se incluyen.
 
-## Apoyar el proyecto
 
-Gasolum es software libre. Si te ayuda a ahorrar en la carretera, puedes apoyar su mantenimiento:
+## Instalación
 
-- [**Ko-fi**](https://ko-fi.com/apemay)
-- [**GitHub Sponsors**](https://github.com/sponsors/apemay)
-- [**Dale una estrella al repositorio en GitHub**](https://github.com/apemay/gasolum/stargazers)
-- Comparte la app, informa de fallos o contribuye al código y a las traducciones.
+### Descarga
+Consigue el APK firmado en **[GitHub Releases](https://github.com/apemay/gasolum/releases/latest)** (con sumas de verificación `SHA-256`) o sigue las actualizaciones con **[Obtainium](https://obtainium.imranr.dev)**. F-Droid e IzzyOnDroid están previstos para más adelante.
 
-## Compilar
-
-Requisitos: JDK 21 y Android SDK 36.
+### Compilar desde el código
+Requiere **JDK 21** y **Android SDK 36**.
 
 ```sh
-./gradlew test
-./gradlew lint
 ./gradlew :app:assembleDebug
 ```
 
-La release firmada necesita un `keystore.properties` local; sin él, la build queda sin firmar. Consulta [`docs/publishing.md`](docs/publishing.md).
+Consulta [`docs/publishing.md`](docs/publishing.md) para las compilaciones firmadas de lanzamiento, y [`AGENTS.md`](AGENTS.md) o [`docs/`](docs/) para la arquitectura del proyecto.
 
-## Proyecto
 
-- [`AGENTS.md`](AGENTS.md) — arquitectura, convenciones y roadmap
-- [`docs/`](docs/) — decisiones, notas de routing y publicación
-- [`LICENSE`](LICENSE) — GNU GPL v3.0
+## Contribuir
 
-Gasolum no está afiliado a MITECO, Roulez-Éco, DGEG, OpenStreetMap, OpenFreeMap, MapLibre, BRouter ni Photon.
+¡Las contribuciones y las sugerencias son bienvenidas!
+
+- **Errores y solicitudes de nuevas funciones:** abre una incidencia en **[GitHub Issues](https://github.com/apemay/gasolum/issues)**.
+- **Fuentes oficiales:** informa de fuentes caídas o propón portales gubernamentales abiertos para nuevos países mediante una incidencia.
+- **Traducciones:** ayuda a traducir Gasolum a más idiomas abriendo una incidencia.
+
+
+
+## Apoyo y donaciones
+
+Gasolum es software libre con licencia **[GNU GPL v3.0](LICENSE)**. Si te ahorra dinero al repostar, considera apoyar su desarrollo:
+
+
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-apemay-FF5E5B?style=flat-square&logo=ko-fi&logoColor=white)](https://ko-fi.com/apemay) [![GitHub Sponsors](https://img.shields.io/badge/GitHub-Sponsors-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/apemay) [![Estrella en GitHub](https://img.shields.io/badge/Estrella_en_GitHub-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/apemay/gasolum/stargazers)
+
+---
+
+<sub>Gasolum es un proyecto independiente de código abierto y no está afiliado a ninguna agencia gubernamental, proveedor de datos de carburante ni servicio de mapas o rutas de terceros mencionado.</sub>

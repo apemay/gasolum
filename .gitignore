@@ -29,3 +29,7 @@ keystore.properties
 
 .kotlin/
 AGENTS.md.tokens
+
+# Python
+__pycache__/
+*.pyc
