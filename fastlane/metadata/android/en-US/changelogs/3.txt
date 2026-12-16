@@ -1,0 +1,10 @@
+Version 0.3.0
+
+• New official sources: Italy, Slovenia and Croatia.
+• Expanded fuel list and multiple vehicles.
+• Refuelling history and estimated savings.
+• Optional OpenStreetMap services on station details.
+• Price colour scale per country or across selected countries.
+• Complete JSON backup of all user data.
+• Faster price processing and route calculations.
+• English, Spanish, Portuguese, French, Italian, Slovenian and Croatian.

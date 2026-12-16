@@ -84,13 +84,6 @@ fun ModeConditionsScreen(
             onCheckedChange = viewModel::setFavoritesOnly,
         )
 
-        SectionTitle(stringResource(R.string.mode_conditions_explore))
-        Text(
-            text = stringResource(R.string.mode_conditions_explore_hint),
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
-
         SectionTitle(stringResource(R.string.mode_conditions_nearby))
         Text(
             text = stringResource(R.string.mode_conditions_nearby_hint),

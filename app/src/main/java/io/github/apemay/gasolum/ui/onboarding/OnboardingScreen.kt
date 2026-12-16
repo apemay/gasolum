@@ -87,6 +87,8 @@ fun OnboardingScreen() {
         LinearProgressIndicator(
             progress = { (state.step.ordinal + 1) / OnboardingStep.entries.size.toFloat() },
             modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
         )
         Spacer(modifier = Modifier.height(28.dp))
 
@@ -236,15 +238,26 @@ private val FUEL_CATEGORIES = listOf(
             FuelType.GASOLINE_95_PREMIUM,
             FuelType.GASOLINE_98,
             FuelType.GASOLINE_95_E85,
+            FuelType.GASOLINE_95_E25,
+            FuelType.GASOLINE_98_E10,
+            FuelType.GASOLINE_100,
+            FuelType.GASOLINE_RENEWABLE,
         ),
     ),
     FuelCategory(
         R.string.fuel_section_diesel,
-        listOf(FuelType.DIESEL_A, FuelType.DIESEL_PREMIUM, FuelType.DIESEL_B),
+        listOf(FuelType.DIESEL_A, FuelType.DIESEL_PREMIUM, FuelType.DIESEL_RENEWABLE),
     ),
     FuelCategory(
         R.string.fuel_section_gas,
-        listOf(FuelType.LPG, FuelType.CNG, FuelType.LNG),
+        listOf(
+            FuelType.LPG,
+            FuelType.CNG,
+            FuelType.CNG_M3,
+            FuelType.LNG,
+            FuelType.BIOGAS_CNG,
+            FuelType.BIOGAS_LNG,
+        ),
     ),
     FuelCategory(
         R.string.fuel_section_other,
@@ -439,7 +452,8 @@ private fun DownloadStep(state: OnboardingUiState) {
         if (state.downloading) {
             androidx.compose.material3.CircularProgressIndicator()
             Spacer(modifier = Modifier.height(16.dp))
-            state.downloadingCountry?.let { country ->
+            if (state.downloadingCountry != null) {
+                val country = state.downloadingCountry
                 Text(
                     text = if (state.downloadCountryCount > 1) {
                         stringResource(
@@ -451,6 +465,15 @@ private fun DownloadStep(state: OnboardingUiState) {
                     } else {
                         stringResource(R.string.onboarding_download_country, countryName(country))
                     },
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                )
+            } else if (state.downloadCountryCount > 1) {
+                Text(
+                    text = stringResource(
+                        R.string.onboarding_download_countries,
+                        state.downloadCountryCount,
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                 )
@@ -523,12 +546,16 @@ private fun DownloadStep(state: OnboardingUiState) {
                 LinearProgressIndicator(
                     progress = { processingDone.toFloat() / processingTotal.toFloat() },
                     modifier = Modifier.width(220.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 )
             } else if (totalBytes != null && totalBytes > 0) {
                 Spacer(modifier = Modifier.height(8.dp))
                 LinearProgressIndicator(
                     progress = { (state.downloadBytes ?: 0L).toFloat() / totalBytes.toFloat() },
                     modifier = Modifier.width(220.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 )
             }
         } else if (state.downloadError) {
@@ -565,6 +592,9 @@ private fun countryName(country: Country): String = when (country) {
     Country.ES -> stringResource(R.string.country_spain)
     Country.FR -> stringResource(R.string.country_france)
     Country.PT -> stringResource(R.string.country_portugal)
+    Country.IT -> stringResource(R.string.country_italy)
+    Country.SI -> stringResource(R.string.country_slovenia)
+    Country.HR -> stringResource(R.string.country_croatia)
 }
 
 @Composable

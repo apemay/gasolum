@@ -47,6 +47,9 @@ data class Station(
     fun priceOf(fuel: FuelType): FuelPrice? = prices.firstOrNull { it.fuel == fuel }
 }
 
+/** Official display name used by the app and favourite renaming. */
+fun Station.officialName(): String = brand.ifBlank { name ?: city }
+
 /**
  * Freshness of a source's data. Not all of them publish a per-station date:
  * Spain only provides the global dump date, so the UI must be able to show

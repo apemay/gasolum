@@ -22,9 +22,10 @@ import io.github.apemay.gasolum.ui.settings.ModeConditionsScreen
 import io.github.apemay.gasolum.ui.profile.UserScreen
 import io.github.apemay.gasolum.ui.offline.OfflineScreen
 import io.github.apemay.gasolum.ui.settings.SettingsScreen
+import io.github.apemay.gasolum.ui.settings.VehiclesScreen
 import io.github.apemay.gasolum.data.backup.BackupManager
 
-private enum class Screen { Home, Fuels, Countries, ModeConditions, Settings, Offline, About, User }
+private enum class Screen { Home, Fuels, Countries, ModeConditions, Settings, Offline, About, User, Vehicles }
 
 @Composable
 fun AppRoot() {
@@ -44,6 +45,7 @@ fun AppRoot() {
     var screen by remember { mutableStateOf(Screen.Home) }
     var fuelsReturn by remember { mutableStateOf(Screen.Home) }
     var countriesReturn by remember { mutableStateOf(Screen.Home) }
+    var userStartInRefuelings by remember { mutableStateOf(false) }
 
     fun back(): Boolean = when (screen) {
         Screen.Home -> false
@@ -52,6 +54,7 @@ fun AppRoot() {
         Screen.ModeConditions -> { screen = Screen.Settings; true }
         Screen.Settings, Screen.User -> { screen = Screen.Home; true }
         Screen.Offline, Screen.About -> { screen = Screen.Settings; true }
+        Screen.Vehicles -> { screen = Screen.User; true }
     }
 
     BackHandler(enabled = screen != Screen.Home) { back() }
@@ -60,7 +63,10 @@ fun AppRoot() {
         Screen.Home -> HomeScreen(
             onOpenSettings = { screen = Screen.Settings },
             onOpenFuels = { fuelsReturn = Screen.Home; screen = Screen.Fuels },
-            onOpenUser = { screen = Screen.User },
+            onOpenUser = {
+                userStartInRefuelings = false
+                screen = Screen.User
+            },
         )
         Screen.Fuels -> FuelScreen(
             onBack = { back() },
@@ -92,6 +98,15 @@ fun AppRoot() {
             modifier = Modifier.safeDrawingPadding(),
         )
         Screen.User -> UserScreen(
+            onBack = { back() },
+            startInRefuelings = userStartInRefuelings,
+            onOpenVehicles = {
+                userStartInRefuelings = true
+                screen = Screen.Vehicles
+            },
+            modifier = Modifier.safeDrawingPadding(),
+        )
+        Screen.Vehicles -> VehiclesScreen(
             onBack = { back() },
             modifier = Modifier.safeDrawingPadding(),
         )

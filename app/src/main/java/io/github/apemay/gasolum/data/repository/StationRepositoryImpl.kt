@@ -24,8 +24,18 @@ class StationRepositoryImpl(
 
     override suspend fun upsertAll(stations: List<Station>) {
         if (stations.isEmpty()) return
-        dao.insertStations(stations.map { it.toEntity() })
-        dao.insertPrices(stations.flatMap { it.toPriceEntities() })
+        dao.upsertAll(
+            stations = stations.map { it.toEntity() },
+            prices = stations.flatMap { it.toPriceEntities() },
+        )
+    }
+
+    override suspend fun replaceCountry(country: Country, stations: List<Station>) {
+        dao.replaceCountry(
+            country = country.isoCode,
+            stations = stations.map { it.toEntity() },
+            prices = stations.flatMap { it.toPriceEntities() },
+        )
     }
 
     override suspend fun nearby(center: GeoPoint, radiusMetres: Int, fuel: FuelType?): List<Station> {
@@ -78,17 +88,44 @@ class StationRepositoryImpl(
         if (countries.isEmpty()) return emptyList()
         val entities = dao.forCountries(countries.map { it.isoCode })
         if (entities.isEmpty()) return emptyList()
-        val prices = dao.pricesFor(entities.map { it.stationKey }).groupBy { it.stationKey }
+        val prices = dao.pricesForCountries(countries.map { it.isoCode }).groupBy { it.stationKey }
         return entities.map { it.toDomain(prices[it.stationKey].orEmpty()) }
     }
 
-    override suspend fun priceTiers(country: Country, fuel: FuelType): PriceTiers? {
-        val prices = dao.pricesForFuel(country.isoCode, fuel.id).sorted()
+    override suspend fun priceTiers(country: Country, fuel: FuelType): PriceTiers? =
+        tiersFrom(dao.pricesForFuel(country.isoCode, fuel.id))
+
+    override suspend fun priceTiers(countries: Set<Country>, fuel: FuelType): PriceTiers? {
+        if (countries.isEmpty()) return null
+        return tiersFrom(dao.pricesForFuelCountries(countries.map { it.isoCode }, fuel.id))
+    }
+
+    private fun tiersFrom(rawPrices: List<Int>): PriceTiers? {
+        val prices = rawPrices.sorted()
         if (prices.isEmpty()) return null
         val last = prices.lastIndex
         val cuts = (1..4).map { part ->
             prices[((prices.size * part) / 5).coerceIn(0, last)]
         }
         return PriceTiers(cuts)
+    }
+
+    override suspend fun referencePrice(
+        station: Station,
+        fuel: FuelType,
+        radiusMetres: Int,
+        minStations: Int,
+    ): Int? {
+        val prices = nearby(station.location, radiusMetres, fuel)
+            .filter { it.id.country == station.id.country && it.id != station.id }
+            .mapNotNull { it.priceOf(fuel)?.price?.value }
+            .sorted()
+        if (prices.size < minStations.coerceAtLeast(1)) return null
+        val middle = prices.size / 2
+        return if (prices.size % 2 == 0) {
+            (prices[middle - 1] + prices[middle]) / 2
+        } else {
+            prices[middle]
+        }
     }
 }

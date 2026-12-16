@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -45,11 +46,13 @@ import androidx.compose.ui.viewinterop.AndroidView
 import io.github.apemay.gasolum.core.domain.Country
 import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.core.domain.GeoPoint
+import io.github.apemay.gasolum.core.domain.MapStyle
 import io.github.apemay.gasolum.core.domain.PriceTiers
 import io.github.apemay.gasolum.core.domain.Station
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
@@ -97,6 +100,7 @@ fun StationMapView(
     onToggleFavorites: (() -> Unit)? = null,
     onCenterChanged: (GeoPoint) -> Unit = {},
     onCameraChanged: (GeoPoint, Double) -> Unit = { _, _ -> },
+    onVisibleRegionChanged: (LatLngBounds?) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -105,6 +109,10 @@ fun StationMapView(
     var satellite by remember { mutableStateOf(false) }
     val primary = MaterialTheme.colorScheme.primary.toArgb()
     val onPrimary = MaterialTheme.colorScheme.onPrimary.toArgb()
+    val mapIsDark = styleUrl == MapStyle.DARK ||
+        (styleUrl != MapStyle.LIGHT && MaterialTheme.colorScheme.surface.luminance() < 0.5f)
+    val radiusColor = if (mapIsDark) Color.White.toArgb() else Color.Black.toArgb()
+    val radiusHaloColor = if (mapIsDark) Color.Black.toArgb() else Color.White.toArgb()
     val stationById = remember(stations) {
         stations.associateBy { "${it.id.country.isoCode}:${it.id.sourceId}" }
     }
@@ -113,6 +121,7 @@ fun StationMapView(
     val currentOnMapTap by rememberUpdatedState(onMapTap)
     val currentOnCenterChanged by rememberUpdatedState(onCenterChanged)
     val currentOnCameraChanged by rememberUpdatedState(onCameraChanged)
+    val currentOnVisibleRegionChanged by rememberUpdatedState(onVisibleRegionChanged)
     var lastCenter by remember { mutableStateOf<GeoPoint?>(null) }
 
     val mapView = remember {
@@ -140,6 +149,9 @@ fun StationMapView(
                 val point = GeoPoint(target.latitude, target.longitude)
                 currentOnCenterChanged(point)
                 currentOnCameraChanged(point, map.cameraPosition.zoom)
+                runCatching { map.projection.visibleRegion.latLngBounds }
+                    .getOrNull()
+                    ?.let(currentOnVisibleRegionChanged)
             }
             map.addOnMapClickListener { latLng ->
                 val point = map.projection.toScreenLocation(latLng)
@@ -183,13 +195,13 @@ fun StationMapView(
 
     LaunchedEffect(
         loadedStyle, stations, fuel, priceTiersByCountry, countries, center, radiusMetres,
-        satellite, primary, onPrimary,
+        satellite, primary, onPrimary, radiusColor, radiusHaloColor,
     ) {
         val style = loadedStyle ?: return@LaunchedEffect
         runCatching {
             updateStations(
                 context, style, stations, fuel, priceTiersByCountry, countries,
-                center, radiusMetres, satellite, primary, onPrimary,
+                center, radiusMetres, satellite, primary, onPrimary, radiusColor, radiusHaloColor,
             )
         }
     }
@@ -197,6 +209,11 @@ fun StationMapView(
     LaunchedEffect(mapRef, center, initialCenter, initialZoom) {
         val map = mapRef ?: return@LaunchedEffect
         val centerChanged = center != lastCenter
+        if (centerChanged && center == null) {
+            // Removing the selected location must leave the camera where it is.
+            lastCenter = null
+            return@LaunchedEffect
+        }
         val target = if (centerChanged && center != null) center else initialCenter ?: center
         val zoom = if (centerChanged && center != null) {
             11.0
@@ -332,11 +349,13 @@ private fun updateStations(
     satellite: Boolean,
     primary: Int,
     onPrimary: Int,
+    radiusColor: Int,
+    radiusHaloColor: Int,
 ) {
     ensurePinImages(context, style)
     CountryMask.update(context, style, countries, primary)
     updateSatelliteView(style, satellite)
-    updateRadius(style, center, radiusMetres, primary)
+    updateRadius(style, center, radiusMetres, radiusColor, radiusHaloColor)
     updateCenterMarker(context, style, center)
     val features = stations.take(MAX_MARKERS).map { station ->
         val price = fuel?.let { station.priceOf(it)?.price?.value }
@@ -350,6 +369,8 @@ private fun updateStations(
             "${station.id.country.isoCode}:${station.id.sourceId}",
         )
         feature.addNumberProperty(PROPERTY_TIER, tier)
+        feature.addNumberProperty(PROPERTY_CLUSTER_TIER, if (tier >= 0) tier else 0)
+        feature.addNumberProperty(PROPERTY_CLUSTER_PRICED, if (tier >= 0) 1 else 0)
         feature
     }
     val collection = FeatureCollection.fromFeatures(features)
@@ -361,17 +382,44 @@ private fun updateStations(
     val options = GeoJsonOptions()
         .withCluster(true)
         .withClusterRadius(50)
-        .withClusterMaxZoom(10)
+        .withClusterMaxZoom(9)
+        .withClusterProperty(
+            PROPERTY_CLUSTER_TIER_SUM,
+            Expression.literal("+"),
+            Expression.get(PROPERTY_CLUSTER_TIER),
+        )
+        .withClusterProperty(
+            PROPERTY_CLUSTER_PRICED_COUNT,
+            Expression.literal("+"),
+            Expression.get(PROPERTY_CLUSTER_PRICED),
+        )
     style.addSource(GeoJsonSource(SOURCE_ID, collection, options))
+    val averageTier = Expression.division(
+        Expression.get(PROPERTY_CLUSTER_TIER_SUM),
+        Expression.max(Expression.get(PROPERTY_CLUSTER_PRICED_COUNT), Expression.literal(1)),
+    )
+    val clusterColor = Expression.switchCase(
+        Expression.lte(Expression.get(PROPERTY_CLUSTER_PRICED_COUNT), Expression.literal(0)),
+        Expression.literal(CLUSTER_COLOR_NEUTRAL),
+        Expression.lt(averageTier, Expression.literal(0.5)),
+        Expression.literal(CLUSTER_COLOR_VERY_CHEAP),
+        Expression.lt(averageTier, Expression.literal(1.5)),
+        Expression.literal(CLUSTER_COLOR_CHEAP),
+        Expression.lt(averageTier, Expression.literal(2.5)),
+        Expression.literal(CLUSTER_COLOR_MID),
+        Expression.lt(averageTier, Expression.literal(3.5)),
+        Expression.literal(CLUSTER_COLOR_EXPENSIVE),
+        Expression.literal(CLUSTER_COLOR_VERY_EXPENSIVE),
+    )
     style.addLayer(
         CircleLayer(CLUSTER_LAYER, SOURCE_ID)
             .withFilter(Expression.has(PROPERTY_CLUSTER_COUNT))
             .withProperties(
                 PropertyFactory.circleRadius(16f),
-                PropertyFactory.circleColor(primary),
+                PropertyFactory.circleColor(clusterColor),
                 PropertyFactory.circleOpacity(0.9f),
                 PropertyFactory.circleStrokeWidth(2f),
-                PropertyFactory.circleStrokeColor(onPrimary),
+                PropertyFactory.circleStrokeColor(android.graphics.Color.WHITE),
             ),
     )
     style.addLayer(
@@ -381,7 +429,9 @@ private fun updateStations(
                 PropertyFactory.textField(Expression.get(PROPERTY_CLUSTER_COUNT)),
                 PropertyFactory.textFont(arrayOf("Noto Sans Regular")),
                 PropertyFactory.textSize(12f),
-                PropertyFactory.textColor(onPrimary),
+                PropertyFactory.textColor(android.graphics.Color.WHITE),
+                PropertyFactory.textHaloColor(0xCC000000.toInt()),
+                PropertyFactory.textHaloWidth(1f),
                 PropertyFactory.textAllowOverlap(true),
                 PropertyFactory.textIgnorePlacement(true),
             ),
@@ -408,27 +458,72 @@ private fun updateStations(
     )
 }
 
-private fun updateRadius(style: Style, center: GeoPoint?, radiusMetres: Int?, primary: Int) {
+private fun updateRadius(
+    style: Style,
+    center: GeoPoint?,
+    radiusMetres: Int?,
+    radiusColor: Int,
+    radiusHaloColor: Int,
+) {
     val collection = if (center != null && radiusMetres != null && radiusMetres > 0) {
         FeatureCollection.fromFeatures(listOf(Feature.fromGeometry(circlePolygon(center, radiusMetres))))
     } else {
         FeatureCollection.fromFeatures(emptyList())
     }
+    val fillColor = withAlpha(radiusColor, 0x26)
+    val haloColor = withAlpha(radiusHaloColor, 0x99)
+    val lineColor = withAlpha(radiusColor, 0xE6)
+    val dash = arrayOf(2.5f, 1.8f)
     val existing = style.getSourceAs<GeoJsonSource>(RADIUS_SOURCE)
     if (existing != null) {
         existing.setGeoJson(collection)
+        style.getLayer(RADIUS_FILL_LAYER)?.let { layer ->
+            (layer as? FillLayer)?.setProperties(PropertyFactory.fillColor(fillColor))
+        }
+        val haloLayer = style.getLayer(RADIUS_HALO_LAYER) as? LineLayer
+        if (haloLayer == null) {
+            style.addLayerBelow(
+                LineLayer(RADIUS_HALO_LAYER, RADIUS_SOURCE).withProperties(
+                    PropertyFactory.lineColor(haloColor),
+                    PropertyFactory.lineWidth(5f),
+                    PropertyFactory.lineDasharray(dash),
+                ),
+                RADIUS_LINE_LAYER,
+            )
+        } else {
+            haloLayer.setProperties(
+                PropertyFactory.lineColor(haloColor),
+                PropertyFactory.lineWidth(5f),
+                PropertyFactory.lineDasharray(dash),
+            )
+        }
+        style.getLayer(RADIUS_LINE_LAYER)?.let { layer ->
+            (layer as? LineLayer)?.setProperties(
+                PropertyFactory.lineColor(lineColor),
+                PropertyFactory.lineWidth(2.5f),
+                PropertyFactory.lineDasharray(dash),
+            )
+        }
         return
     }
     style.addSource(GeoJsonSource(RADIUS_SOURCE, collection))
     style.addLayer(
         FillLayer(RADIUS_FILL_LAYER, RADIUS_SOURCE).withProperties(
-            PropertyFactory.fillColor(withAlpha(primary, 0x1F)),
+            PropertyFactory.fillColor(fillColor),
+        ),
+    )
+    style.addLayer(
+        LineLayer(RADIUS_HALO_LAYER, RADIUS_SOURCE).withProperties(
+            PropertyFactory.lineColor(haloColor),
+            PropertyFactory.lineWidth(5f),
+            PropertyFactory.lineDasharray(dash),
         ),
     )
     style.addLayer(
         LineLayer(RADIUS_LINE_LAYER, RADIUS_SOURCE).withProperties(
-            PropertyFactory.lineColor(withAlpha(primary, 0x99)),
-            PropertyFactory.lineWidth(1.5f),
+            PropertyFactory.lineColor(lineColor),
+            PropertyFactory.lineWidth(2.5f),
+            PropertyFactory.lineDasharray(dash),
         ),
     )
 }
@@ -505,12 +600,16 @@ private fun ensurePinImages(context: Context, style: Style) {
 private fun overviewCenter(countries: Set<Country>): GeoPoint = when {
     countries.size == 1 && Country.FR in countries -> GeoPoint(46.6, 2.4)
     countries.size == 1 && Country.PT in countries -> GeoPoint(39.5, -8.0)
+    countries.size == 1 && Country.IT in countries -> GeoPoint(42.8, 12.5)
+    countries.size == 1 && Country.SI in countries -> GeoPoint(46.15, 14.99)
+    countries.size == 1 && Country.HR in countries -> GeoPoint(45.1, 15.2)
     else -> SPAIN_CENTER
 }
 
 private const val SOURCE_ID = "stations"
 private const val RADIUS_SOURCE = "search-radius"
 private const val RADIUS_FILL_LAYER = "search-radius-fill"
+private const val RADIUS_HALO_LAYER = "search-radius-halo"
 private const val RADIUS_LINE_LAYER = "search-radius-line"
 private const val CENTER_SOURCE = "search-center"
 private const val CENTER_LAYER = "search-center-marker"
@@ -526,6 +625,16 @@ private const val CLUSTER_COUNT_LAYER = "stations-cluster-count"
 private const val STATION_LAYER = "stations-points"
 private const val PROPERTY_STATION_ID = "stationId"
 private const val PROPERTY_TIER = "tier"
+private const val PROPERTY_CLUSTER_TIER = "clusterTier"
+private const val PROPERTY_CLUSTER_PRICED = "clusterPriced"
+private const val PROPERTY_CLUSTER_TIER_SUM = "tierSum"
+private const val PROPERTY_CLUSTER_PRICED_COUNT = "pricedCount"
+private const val CLUSTER_COLOR_VERY_CHEAP = "#1B5E20"
+private const val CLUSTER_COLOR_CHEAP = "#43A047"
+private const val CLUSTER_COLOR_MID = "#F9A825"
+private const val CLUSTER_COLOR_EXPENSIVE = "#EF6C00"
+private const val CLUSTER_COLOR_VERY_EXPENSIVE = "#C62828"
+private const val CLUSTER_COLOR_NEUTRAL = "#607D8B"
 internal const val PIN_VERY_CHEAP = "pin-very-cheap"
 internal const val PIN_CHEAP = "pin-cheap"
 internal const val PIN_MID = "pin-mid"

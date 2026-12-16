@@ -13,6 +13,7 @@ import io.github.apemay.gasolum.core.domain.Country
 import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.core.domain.MapTheme
 import io.github.apemay.gasolum.core.domain.ThemeMode
+import io.github.apemay.gasolum.core.domain.VehicleProfile
 import io.github.apemay.gasolum.core.domain.RefreshPricesUseCase
 import io.github.apemay.gasolum.core.domain.RefreshReport
 import io.github.apemay.gasolum.core.domain.SettingsRepository
@@ -35,9 +36,11 @@ import kotlinx.coroutines.launch
 data class SettingsUiState(
     val settings: AppSettings = AppSettings(),
     val drafts: Map<Country, String> = emptyMap(),
+    val italyStationsDraft: String = "",
     val mapStyleDraft: String = "",
     val errorCountry: Country? = null,
     val mapStyleError: Boolean = false,
+    val italyStationsError: Boolean = false,
     val saved: Boolean = false,
     val cleared: Boolean = false,
     val updating: Boolean = false,
@@ -75,6 +78,7 @@ class SettingsViewModel(
                         drafts = Country.entries.associateWith { country ->
                             settings.urlFor(country).orEmpty()
                         },
+                        italyStationsDraft = settings.italyStationsUrl.orEmpty(),
                         mapStyleDraft = settings.mapStyleUrl.orEmpty(),
                         favoriteStationDetails = details,
                     )
@@ -87,20 +91,56 @@ class SettingsViewModel(
         _state.update { it.copy(mapStyleDraft = value, mapStyleError = false, saved = false) }
     }
 
+    fun updateItalyStationsDraft(value: String) {
+        _state.update { it.copy(italyStationsDraft = value, italyStationsError = false, saved = false) }
+    }
+
     fun updateDraft(country: Country, value: String) {
         _state.update { it.copy(drafts = it.drafts + (country to value), errorCountry = null, saved = false) }
     }
 
     fun removeFavoriteStation(key: String) = save {
-        it.copy(favoriteStations = it.favoriteStations - key)
+        it.copy(
+            favoriteStations = it.favoriteStations - key,
+            favoriteStationNames = it.favoriteStationNames - key,
+        )
+    }
+
+    fun renameFavoriteStation(key: String, name: String) = save {
+        val cleaned = name.trim()
+        it.copy(
+            favoriteStationNames = if (cleaned.isEmpty()) {
+                it.favoriteStationNames - key
+            } else {
+                it.favoriteStationNames + (key to cleaned)
+            },
+        )
     }
 
     fun removeFavoriteLocation(id: String) = save {
         it.copy(favoriteLocations = it.favoriteLocations.filterNot { location -> location.id == id })
     }
 
+    fun renameFavoriteLocation(id: String, name: String) = save {
+        val cleaned = name.trim().takeIf { it.isNotEmpty() }
+        it.copy(
+            favoriteLocations = it.favoriteLocations.map { location ->
+                if (location.id == id) location.copy(customName = cleaned) else location
+            },
+        )
+    }
+
     fun removeFavoriteRoute(id: String) = save {
         it.copy(favoriteRoutes = it.favoriteRoutes.filterNot { route -> route.id == id })
+    }
+
+    fun renameFavoriteRoute(id: String, name: String) = save {
+        val cleaned = name.trim().takeIf { it.isNotEmpty() }
+        it.copy(
+            favoriteRoutes = it.favoriteRoutes.map { route ->
+                if (route.id == id) route.copy(customName = cleaned) else route
+            },
+        )
     }
 
     fun setInterval(minutes: Int) = save { it.copy(refreshIntervalMinutes = minutes) }
@@ -130,7 +170,48 @@ class SettingsViewModel(
 
     fun setHideUnreachable(enabled: Boolean) = save { it.copy(hideUnreachableStations = enabled) }
 
-    fun setFuels(fuels: List<FuelType>) = save { it.copy(fuels = fuels) }
+    fun setFuels(fuels: List<FuelType>): Boolean {
+        if (fuels.isEmpty()) return false
+        if (_state.value.settings.vehicles.any { it.fuel !in fuels }) return false
+        save { it.copy(fuels = fuels) }
+        return true
+    }
+
+    fun saveVehicle(vehicle: VehicleProfile, makeActive: Boolean) {
+        save { current ->
+            val existing = current.vehicles.any { it.id == vehicle.id }
+            val next = if (existing) {
+                current.vehicles.map { if (it.id == vehicle.id) vehicle else it }
+            } else {
+                current.vehicles + vehicle
+            }
+            val updated = current.copy(vehicles = next).withFuelAvailable(vehicle.fuel)
+            when {
+                makeActive -> updated.withActiveVehicle(vehicle.id)
+                updated.activeVehicle?.id == vehicle.id -> updated.withPrimaryFuel(vehicle.fuel)
+                updated.activeVehicle == null -> updated.withActiveVehicle(vehicle.id)
+                else -> updated
+            }
+        }
+    }
+
+    fun setActiveVehicle(id: String) {
+        save { current ->
+            if (current.vehicles.any { it.id == id }) current.withActiveVehicle(id) else current
+        }
+    }
+
+    fun deleteVehicle(id: String) {
+        save { current ->
+            val remaining = current.vehicles.filterNot { it.id == id }
+            val next = current.copy(vehicles = remaining)
+            when {
+                remaining.isEmpty() -> next.copy(activeVehicleId = null)
+                current.activeVehicle?.id == id -> next.withActiveVehicle(remaining.first().id)
+                else -> next
+            }
+        }
+    }
 
     fun setLanguage(tag: String?) {
         save { it.copy(languageTag = tag) }
@@ -146,6 +227,11 @@ class SettingsViewModel(
     fun setWifiOnly(enabled: Boolean) = save { it.copy(wifiOnlyUpdates = enabled) }
 
     fun setOnlineSearch(enabled: Boolean) = save { it.copy(onlineSearch = enabled) }
+
+    fun setOsmFacilities(enabled: Boolean) = save { it.copy(osmFacilitiesEnabled = enabled) }
+
+    fun setPriceRankingAllCountries(enabled: Boolean) =
+        save { it.copy(priceRankingAllCountries = enabled) }
 
     fun suggestedBackupName(): String = backupManager.suggestedName()
 
@@ -227,8 +313,15 @@ class SettingsViewModel(
             _state.update { it.copy(mapStyleError = true) }
             return false
         }
+        val italyStations = try {
+            PriceEndpoints.normalizeOverride(state.italyStationsDraft)
+        } catch (_: IllegalArgumentException) {
+            _state.update { it.copy(italyStationsError = true) }
+            return false
+        }
         save(markSaved = true) { settings ->
             normalized.entries.fold(settings) { acc, (country, url) -> acc.withUrl(country, url) }
+                .withStationsUrl(Country.IT, italyStations)
                 .copy(mapStyleUrl = mapStyle)
         }
         return true
@@ -238,13 +331,16 @@ class SettingsViewModel(
         _state.update {
             it.copy(
                 drafts = Country.entries.associateWith { "" },
+                italyStationsDraft = "",
                 mapStyleDraft = "",
                 errorCountry = null,
                 mapStyleError = false,
+                italyStationsError = false,
             )
         }
         save { settings ->
             Country.entries.fold(settings) { acc, country -> acc.withUrl(country, null) }
+                .withStationsUrl(Country.IT, null)
                 .copy(mapStyleUrl = null)
         }
     }
@@ -257,13 +353,17 @@ class SettingsViewModel(
             var total = 0
             var updated = false
             var failed = false
-            for (country in settings.countries) {
-                val regions = if (country == Country.ES) {
-                    stations.regionsFor(country).take(4)
-                } else {
-                    emptyList()
-                }
-                when (val result = refreshPrices.refresh(country, regions)) {
+            val countries = settings.countries.toList()
+            val regionsByCountry = countries.associateWith { country ->
+                if (country == Country.ES) stations.regionsFor(country).take(4) else emptyList()
+            }
+            val reports = refreshPrices.refreshAll(
+                countries = countries,
+                regions = { country -> regionsByCountry[country].orEmpty() },
+                concurrency = 2,
+            )
+            for (result in reports.values) {
+                when (result) {
                     is RefreshReport.Updated -> {
                         updated = true
                         total += result.stations

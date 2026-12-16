@@ -23,9 +23,7 @@ import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -39,13 +37,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
@@ -74,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.apemay.gasolum.BuildConfig
 import io.github.apemay.gasolum.R
+import io.github.apemay.gasolum.core.parsers.PriceEndpoints
 import io.github.apemay.gasolum.ui.components.SupportLinkCard
 import io.github.apemay.gasolum.core.domain.AppSettings
 import io.github.apemay.gasolum.core.domain.Country
@@ -240,6 +237,12 @@ fun SettingsScreen(
                 checked = state.settings.onlineSearch,
                 onCheckedChange = viewModel::setOnlineSearch,
             )
+            SwitchRow(
+                title = stringResource(R.string.settings_osm_facilities),
+                summary = stringResource(R.string.settings_osm_facilities_summary),
+                checked = state.settings.osmFacilitiesEnabled,
+                onCheckedChange = viewModel::setOsmFacilities,
+            )
             RowItem(
                 title = stringResource(R.string.settings_clear_data),
                 summary = stringResource(R.string.settings_clear_data_summary),
@@ -259,6 +262,22 @@ fun SettingsScreen(
                 title = stringResource(R.string.settings_offline_maps),
                 summary = stringResource(R.string.settings_offline_maps_summary),
                 onClick = onOpenOffline,
+            )
+            RowLabel(stringResource(R.string.settings_price_ranking_all))
+            SegmentedRow(
+                options = listOf(
+                    "COUNTRY" to stringResource(R.string.settings_price_ranking_per_country),
+                    "ALL" to stringResource(R.string.settings_price_ranking_all_countries),
+                ),
+                selected = if (state.settings.priceRankingAllCountries) "ALL" else "COUNTRY",
+                onSelect = { value ->
+                    viewModel.setPriceRankingAllCountries(value == "ALL")
+                },
+            )
+            Text(
+                text = stringResource(R.string.settings_price_ranking_all_summary),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = 16.dp),
             )
             RowLabel(stringResource(R.string.settings_map_theme))
             SegmentedRow(
@@ -354,37 +373,19 @@ fun SettingsScreen(
         Section(stringResource(R.string.settings_section_about)) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.about_created_by),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        Text(
-                            text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    OutlinedButton(
-                        onClick = { uriHandler.openUri(GITHUB_REPO_URL) },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_github),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(text = stringResource(R.string.about_github))
-                    }
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = stringResource(R.string.about_created_by),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-                Spacer(modifier = Modifier.height(4.dp))
                 SupportLinkCard(
                     title = stringResource(R.string.support_kofi_title),
                     subtitle = stringResource(R.string.support_kofi_subtitle),
@@ -401,12 +402,28 @@ fun SettingsScreen(
                     onClick = { uriHandler.openUri(GITHUB_SPONSORS_URL) },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedButton(
+                SupportLinkCard(
+                    title = stringResource(R.string.support_source_title),
+                    subtitle = stringResource(R.string.support_source_subtitle),
+                    iconRes = R.drawable.ic_code,
+                    onClick = { uriHandler.openUri(GITHUB_REPO_URL) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                SupportLinkCard(
+                    title = stringResource(R.string.support_bug_title),
+                    subtitle = stringResource(R.string.support_bug_subtitle),
+                    iconRes = R.drawable.ic_bug,
+                    onClick = { uriHandler.openUri(ISSUES_URL) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                SupportLinkCard(
+                    title = stringResource(R.string.about_more),
+                    subtitle = stringResource(R.string.about_more_subtitle),
+                    iconRes = R.drawable.ic_description,
+                    external = false,
                     onClick = onOpenAbout,
                     modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.about_more))
-                }
+                )
             }
         }
     }
@@ -426,6 +443,7 @@ fun SettingsScreen(
         AdvancedSettingsDialog(
             state = state,
             onDraft = viewModel::updateDraft,
+            onItalyStationsDraft = viewModel::updateItalyStationsDraft,
             onMapStyleDraft = viewModel::updateMapStyleDraft,
             onDismiss = {
                 if (viewModel.saveUrls()) showAdvanced = false
@@ -438,6 +456,7 @@ fun SettingsScreen(
 private fun AdvancedSettingsDialog(
     state: SettingsUiState,
     onDraft: (Country, String) -> Unit,
+    onItalyStationsDraft: (String) -> Unit,
     onMapStyleDraft: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -545,6 +564,24 @@ private fun AdvancedSettingsDialog(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                         )
                     }
+                    OutlinedTextField(
+                        value = state.italyStationsDraft,
+                        onValueChange = onItalyStationsDraft,
+                        label = { Text(stringResource(R.string.settings_url_italy_stations)) },
+                        placeholder = { Text(PriceEndpoints.ITALY_STATIONS_DEFAULT, maxLines = 1) },
+                        isError = state.italyStationsError,
+                        supportingText = if (state.italyStationsError) {
+                            { Text(stringResource(R.string.settings_invalid_url)) }
+                        } else {
+                            null
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Uri,
+                            imeAction = ImeAction.Done,
+                        ),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    )
                 }
             }
         }
@@ -727,6 +764,9 @@ private fun LanguageDialog(
             LanguageOption("es", "Español"),
             LanguageOption("pt", "Português"),
             LanguageOption("fr", "Français"),
+            LanguageOption("it", "Italiano"),
+            LanguageOption("sl", "Slovenščina"),
+            LanguageOption("hr", "Hrvatski"),
         )
     }
     AlertDialog(
@@ -758,6 +798,9 @@ private fun countryLabel(country: Country): String = when (country) {
     Country.ES -> stringResource(R.string.country_spain)
     Country.FR -> stringResource(R.string.country_france)
     Country.PT -> stringResource(R.string.country_portugal)
+    Country.IT -> stringResource(R.string.country_italy)
+    Country.SI -> stringResource(R.string.country_slovenia)
+    Country.HR -> stringResource(R.string.country_croatia)
 }
 
 @Composable
@@ -780,6 +823,9 @@ private fun languageSummary(tag: String?): String {
         "es" -> "Español"
         "pt" -> "Português"
         "fr" -> "Français"
+        "it" -> "Italiano"
+        "sl" -> "Slovenščina"
+        "hr" -> "Hrvatski"
         else -> tag
     }
 }
@@ -808,8 +854,12 @@ private fun defaultUrl(country: Country): String = when (country) {
     Country.ES -> "…/FiltroProvincia/{provinceId}"
     Country.FR -> "https://donnees.roulez-eco.fr/opendata/instantane"
     Country.PT -> "https://precoscombustiveis.dgeg.gov.pt/api/…"
+    Country.IT -> "https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv"
+    Country.SI -> "https://goriva.si/api/v1/search/"
+    Country.HR -> "https://mzoe-gor.hr/data.json"
 }
 
 private const val KOFI_URL = "https://ko-fi.com/apemay"
 private const val GITHUB_REPO_URL = "https://github.com/apemay/gasolum"
 private const val GITHUB_SPONSORS_URL = "https://github.com/sponsors/apemay"
+private const val ISSUES_URL = "https://github.com/apemay/gasolum/issues"

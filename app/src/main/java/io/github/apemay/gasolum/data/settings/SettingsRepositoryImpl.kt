@@ -22,6 +22,7 @@ import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.core.domain.MapTheme
 import io.github.apemay.gasolum.core.domain.OpenFilter
 import io.github.apemay.gasolum.core.domain.ThemeMode
+import io.github.apemay.gasolum.core.domain.VehicleProfile
 import io.github.apemay.gasolum.core.domain.SettingsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.encodeToString
@@ -45,11 +46,16 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
             preferences[SPAIN_URL] = updated.spainUrl.orEmpty()
             preferences[FRANCE_URL] = updated.franceUrl.orEmpty()
             preferences[PORTUGAL_URL] = updated.portugalUrl.orEmpty()
+            preferences[ITALY_URL] = updated.italyUrl.orEmpty()
+            preferences[ITALY_STATIONS_URL] = updated.italyStationsUrl.orEmpty()
+            preferences[SLOVENIA_URL] = updated.sloveniaUrl.orEmpty()
+            preferences[CROATIA_URL] = updated.croatiaUrl.orEmpty()
             preferences[MAP_STYLE] = updated.mapStyleUrl.orEmpty()
             preferences[COUNTRIES] = updated.countries.map { it.isoCode }.toSet()
             preferences[FAVORITES] = updated.favoriteStations
             preferences[FAVORITE_LOCATIONS] = Json.encodeToString(updated.favoriteLocations)
             preferences[FAVORITE_ROUTES] = Json.encodeToString(updated.favoriteRoutes)
+            preferences[FAVORITE_STATION_NAMES] = Json.encodeToString(updated.favoriteStationNames)
             preferences[OPEN_ONLY] = updated.openFilter == OpenFilter.OPEN
             preferences[OPEN_FILTER] = updated.openFilter.name
             preferences[FAVORITES_ONLY] = updated.favoritesOnly
@@ -69,15 +75,28 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
             preferences[ROUTE_RADIUS] = updated.routeRadiusKm
             preferences[ROUTE_DETOUR] = updated.routeMaxDetourMinutes
             preferences[HIDE_UNREACHABLE] = updated.hideUnreachableStations
+            preferences[OSM_FACILITIES] = updated.osmFacilitiesEnabled
+            preferences[PRICE_RANKING_ALL_COUNTRIES] = updated.priceRankingAllCountries
+            preferences[VEHICLES] = Json.encodeToString(updated.vehicles)
+            preferences[ACTIVE_VEHICLE_ID] = updated.activeVehicleId.orEmpty()
         }
     }
 
-    private fun Preferences.toSettings(): AppSettings = AppSettings(
+    private fun Preferences.toSettings(): AppSettings {
+        val vehicles = this[VEHICLES]?.let { raw ->
+            runCatching { Json.decodeFromString<List<VehicleProfile>>(raw) }.getOrNull()
+        } ?: emptyList()
+        val storedActiveId = this[ACTIVE_VEHICLE_ID]?.takeIf { it.isNotBlank() }
+        return AppSettings(
         refreshIntervalMinutes = this[INTERVAL] ?: AppSettings.DEFAULT_INTERVAL_MINUTES,
         wifiOnlyUpdates = this[WIFI_ONLY] ?: false,
         spainUrl = this[SPAIN_URL]?.takeIf { it.isNotBlank() },
         franceUrl = this[FRANCE_URL]?.takeIf { it.isNotBlank() },
         portugalUrl = this[PORTUGAL_URL]?.takeIf { it.isNotBlank() },
+        italyUrl = this[ITALY_URL]?.takeIf { it.isNotBlank() },
+        italyStationsUrl = this[ITALY_STATIONS_URL]?.takeIf { it.isNotBlank() },
+        sloveniaUrl = this[SLOVENIA_URL]?.takeIf { it.isNotBlank() },
+        croatiaUrl = this[CROATIA_URL]?.takeIf { it.isNotBlank() },
         mapStyleUrl = this[MAP_STYLE]?.takeIf { it.isNotBlank() },
         countries = (this[COUNTRIES]?.mapNotNull { iso ->
             Country.entries.firstOrNull { it.isoCode == iso }
@@ -92,6 +111,9 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         favoriteRoutes = this[FAVORITE_ROUTES]?.let { raw ->
             runCatching { Json.decodeFromString<List<FavoriteRoute>>(raw) }.getOrNull()
         } ?: emptyList(),
+        favoriteStationNames = this[FAVORITE_STATION_NAMES]?.let { raw ->
+            runCatching { Json.decodeFromString<Map<String, String>>(raw) }.getOrNull()
+        } ?: emptyMap(),
         openFilter = when (this[OPEN_FILTER]) {
             "OPEN" -> OpenFilter.OPEN
             "CLOSED" -> OpenFilter.CLOSED
@@ -113,6 +135,8 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         themeMode = ThemeMode.entries.firstOrNull { it.name == this[THEME] } ?: ThemeMode.SYSTEM,
         languageTag = this[LANGUAGE]?.takeIf { it.isNotBlank() },
         onlineSearch = this[ONLINE_SEARCH] ?: true,
+        osmFacilitiesEnabled = this[OSM_FACILITIES] ?: false,
+        priceRankingAllCountries = this[PRICE_RANKING_ALL_COUNTRIES] ?: false,
         onboardingDone = this[ONBOARDING] ?: false,
         useDynamicColor = this[DYNAMIC_COLOR] ?: false,
         routeRadiusKm = this[ROUTE_RADIUS] ?: 5,
@@ -123,7 +147,11 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
             "DARK" -> MapTheme.NIGHT
             else -> MapTheme.entries.firstOrNull { it.name == this[MAP_THEME] } ?: MapTheme.AUTO
         },
+        vehicles = vehicles,
+        activeVehicleId = storedActiveId?.takeIf { id -> vehicles.any { it.id == id } }
+            ?: vehicles.firstOrNull()?.id,
     )
+    }
 
     private companion object {
         val INTERVAL = intPreferencesKey("refresh_interval_minutes")
@@ -131,11 +159,16 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         val SPAIN_URL = stringPreferencesKey("url_spain")
         val FRANCE_URL = stringPreferencesKey("url_france")
         val PORTUGAL_URL = stringPreferencesKey("url_portugal")
+        val ITALY_URL = stringPreferencesKey("url_italy")
+        val ITALY_STATIONS_URL = stringPreferencesKey("url_italy_stations")
+        val SLOVENIA_URL = stringPreferencesKey("url_slovenia")
+        val CROATIA_URL = stringPreferencesKey("url_croatia")
         val MAP_STYLE = stringPreferencesKey("map_style_url")
         val COUNTRIES = stringSetPreferencesKey("countries")
         val FAVORITES = stringSetPreferencesKey("favorite_stations")
         val FAVORITE_LOCATIONS = stringPreferencesKey("favorite_locations")
         val FAVORITE_ROUTES = stringPreferencesKey("favorite_routes")
+        val FAVORITE_STATION_NAMES = stringPreferencesKey("favorite_station_names")
         val OPEN_ONLY = booleanPreferencesKey("open_only")
         val OPEN_FILTER = stringPreferencesKey("open_filter")
         val FAVORITES_ONLY = booleanPreferencesKey("favorites_only")
@@ -155,5 +188,9 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         val ROUTE_RADIUS = intPreferencesKey("route_radius_km")
         val ROUTE_DETOUR = intPreferencesKey("route_max_detour")
         val HIDE_UNREACHABLE = booleanPreferencesKey("hide_unreachable_stations")
+        val OSM_FACILITIES = booleanPreferencesKey("osm_facilities_enabled")
+        val PRICE_RANKING_ALL_COUNTRIES = booleanPreferencesKey("price_ranking_all_countries")
+        val VEHICLES = stringPreferencesKey("vehicles")
+        val ACTIVE_VEHICLE_ID = stringPreferencesKey("active_vehicle_id")
     }
 }

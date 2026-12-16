@@ -59,6 +59,15 @@ interface StationDao {
     )
     suspend fun pricesForFuel(country: String, fuel: String): List<Int>
 
+    @Query(
+        """
+        SELECT p.price_millesimal FROM prices p JOIN stations s ON s.station_key = p.station_key
+        WHERE s.country IN (:countries) AND p.fuel = :fuel
+        ORDER BY p.price_millesimal
+        """,
+    )
+    suspend fun pricesForFuelCountries(countries: List<String>, fuel: String): List<Int>
+
     @Query("SELECT * FROM stations WHERE country IN (:countries)")
     suspend fun forCountries(countries: List<String>): List<StationEntity>
 
@@ -73,6 +82,18 @@ interface StationDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPrices(prices: List<PriceEntity>)
+
+    @Transaction
+    suspend fun upsertAll(stations: List<StationEntity>, prices: List<PriceEntity>) {
+        insertStations(stations)
+        insertPrices(prices)
+    }
+
+    @Query(
+        "SELECT p.* FROM prices p JOIN stations s ON s.station_key = p.station_key " +
+            "WHERE s.country IN (:countries)",
+    )
+    suspend fun pricesForCountries(countries: List<String>): List<PriceEntity>
 
     @Query("DELETE FROM prices WHERE station_key IN (SELECT station_key FROM stations WHERE country = :country)")
     suspend fun deletePricesFor(country: String)

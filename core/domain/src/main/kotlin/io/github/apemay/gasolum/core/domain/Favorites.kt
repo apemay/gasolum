@@ -13,6 +13,7 @@ data class FavoriteLocation(
     val name: String,
     val latitude: Double,
     val longitude: Double,
+    val customName: String? = null,
 )
 
 /** A saved origin → destination pair. */
@@ -25,6 +26,7 @@ data class FavoriteRoute(
     val destinationName: String,
     val destinationLatitude: Double,
     val destinationLongitude: Double,
+    val customName: String? = null,
 )
 
 fun favoriteLocationId(point: GeoPoint): String {
@@ -35,3 +37,9 @@ fun favoriteLocationId(point: GeoPoint): String {
 
 fun favoriteRouteId(origin: GeoPoint, destination: GeoPoint): String =
     "${favoriteLocationId(origin)}>${favoriteLocationId(destination)}"
+
+/** Shows a custom favorite name, keeping the official name in parentheses. */
+fun favoriteDisplayName(customName: String?, officialName: String): String {
+    val custom = customName?.trim().orEmpty()
+    return if (custom.isEmpty() || custom == officialName) officialName else "$custom ($officialName)"
+}

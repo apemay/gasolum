@@ -17,12 +17,17 @@ enum class PriceUnit { LITRE, KILOGRAM, CUBIC_METRE, KILOWATT_HOUR }
  */
 val FuelType.defaultPriceUnit: PriceUnit
     get() = when (this) {
-        FuelType.CNG, FuelType.LNG, FuelType.HYDROGEN -> PriceUnit.KILOGRAM
+        FuelType.CNG_M3 -> PriceUnit.CUBIC_METRE
+        FuelType.CNG, FuelType.LNG, FuelType.HYDROGEN,
+        FuelType.BIOGAS_CNG, FuelType.BIOGAS_LNG,
+        -> PriceUnit.KILOGRAM
         FuelType.GASOLINE_95_E85, FuelType.DIESEL_A, FuelType.DIESEL_B,
         FuelType.DIESEL_C, FuelType.DIESEL_PREMIUM, FuelType.GASOLINE_95_E5,
         FuelType.GASOLINE_95_E10, FuelType.GASOLINE_95_PREMIUM,
-        FuelType.GASOLINE_98, FuelType.LPG, FuelType.ADBLUE,
-        FuelType.BIODIESEL, FuelType.BIOETHANOL, FuelType.FUEL_OIL,
+        FuelType.GASOLINE_95_E25, FuelType.GASOLINE_98, FuelType.GASOLINE_98_E10,
+        FuelType.GASOLINE_100, FuelType.GASOLINE_RENEWABLE, FuelType.DIESEL_RENEWABLE,
+        FuelType.LPG, FuelType.ADBLUE,
+        FuelType.BIODIESEL, FuelType.BIOETHANOL,
         -> PriceUnit.LITRE
     }
 

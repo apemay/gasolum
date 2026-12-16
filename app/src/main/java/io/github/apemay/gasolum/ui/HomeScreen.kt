@@ -123,7 +123,12 @@ import io.github.apemay.gasolum.ui.components.StationDetailsSheet
 import io.github.apemay.gasolum.ui.components.PlaceDropdown
 import io.github.apemay.gasolum.ui.components.PlaceField
 import io.github.apemay.gasolum.ui.map.StationMapView
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
 import io.github.apemay.gasolum.ui.route.RouteScreen
+import io.github.apemay.gasolum.ui.profile.RefuelDialog
+import io.github.apemay.gasolum.ui.profile.RefuelViewModel
+import io.github.apemay.gasolum.ui.profile.refuelViewModelFactory
 import io.github.apemay.gasolum.ui.route.RouteStatus
 import kotlinx.coroutines.delay
 import org.koin.core.context.GlobalContext
@@ -140,6 +145,7 @@ fun HomeScreen(
 ) {
     val viewModel: HomeViewModel = viewModel(factory = homeViewModelFactory())
     val state by viewModel.state.collectAsState()
+    val refuelViewModel: RefuelViewModel = viewModel(factory = refuelViewModelFactory())
     var showMap by rememberSaveable { mutableStateOf(true) }
     var filtersOpen by rememberSaveable { mutableStateOf(false) }
     val navigationState: NavigationStateRepository = remember { GlobalContext.get().get() }
@@ -156,15 +162,18 @@ fun HomeScreen(
             .mapValues { it.value!! }
         initialZooms = saved.mapViews.mapValues { it.value.zoom }.filterValues { it != null }
             .mapValues { it.value!! }
-        if (savedMode == HomeMode.EXPLORE) viewModel.clearPlace() else viewModel.reloadNavigation()
+        viewModel.reloadNavigation()
     }
     var selected by remember { mutableStateOf<Station?>(null) }
+    var refuelStation by remember { mutableStateOf<Station?>(null) }
     var showLocationDialog by remember { mutableStateOf(false) }
     var pickingOnMap by remember { mutableStateOf(false) }
     var mapCenter by remember { mutableStateOf<io.github.apemay.gasolum.core.domain.GeoPoint?>(null) }
     var mapZoom by remember { mutableStateOf<Double?>(null) }
+    var mapBounds by remember { mutableStateOf<LatLngBounds?>(null) }
     var searchFocused by remember { mutableStateOf(false) }
     var searchBounds by remember { mutableStateOf<Rect?>(null) }
+    val listedStations = displayedStations(state.stations, mapBounds, state.center)
     val density = LocalDensity.current
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -230,7 +239,6 @@ fun HomeScreen(
                         val newModeView = MapViewMode.valueOf(newMode.name)
                         mapCenter = mapViews[newModeView]
                         mapZoom = initialZooms[newModeView]
-                        if (newMode == HomeMode.EXPLORE) viewModel.clearPlace()
                         mode = newMode
                         scope.launch { navigationState.saveLastMode(newMode.name) }
                     },
@@ -304,7 +312,7 @@ fun HomeScreen(
                     fuels = state.fuels,
                     onOpenFuels = onOpenFuels,
                     status = null,
-                    stationCount = state.stations.size,
+                    stationCount = listedStations.size,
                     showMap = showMap,
                     onToggleView = { showMap = !showMap },
                     onOpenFilters = {
@@ -323,7 +331,7 @@ fun HomeScreen(
                             stations = state.stations,
                             styleUrl = state.mapStyleUrl,
                             center = state.center,
-                            fuel = state.fuels.firstOrNull(),
+                            fuel = state.activeVehicle?.fuel ?: state.fuels.firstOrNull(),
                             priceTiersByCountry = state.priceTiersByCountry,
                             countries = state.countries,
                             radiusMetres = state.center?.let { state.radiusKm * 1000 },
@@ -338,6 +346,7 @@ fun HomeScreen(
                                 mapCenter = point
                                 mapZoom = zoom
                             },
+                            onVisibleRegionChanged = { mapBounds = it },
                             myLocation = state.userLocation,
                             onRequestLocation = {
                                 if (!state.hasLocationPermission) {
@@ -360,6 +369,7 @@ fun HomeScreen(
                     } else {
                         StationList(
                             state = state,
+                            stations = listedStations,
                             center = state.center ?: state.userLocation,
                             sort = state.sort,
                             onSort = viewModel::setSort,
@@ -458,7 +468,6 @@ fun HomeScreen(
             SearchConditionsPanel(
                 state = state,
                 route = mode == HomeMode.ROUTE,
-                explore = mode == HomeMode.EXPLORE,
                 onClose = { filtersOpen = false },
                 onRadius = viewModel::setRadius,
                 onOpenFilter = viewModel::setOpenFilter,
@@ -478,14 +487,31 @@ fun HomeScreen(
             StationDetailsSheet(
                 station = station,
                 fuels = state.fuels,
+                customName = state.favoriteStationNames[key],
                 isFavorite = key in state.favoriteStations,
                 onToggleFavorite = { viewModel.toggleFavorite(station) },
                 center = state.center ?: state.userLocation,
                 freshnessAgeMinutes = state.freshnessAgeMinutes,
+                activeVehicle = state.activeVehicle,
+                osmDetailsEnabled = state.osmFacilitiesEnabled,
                 onNavigate = { viewModel.openStation(station) },
+                onAddRefuel = { refuelStation = station },
                 onDismiss = { selected = null },
             )
         }
+    }
+
+    refuelStation?.let { station ->
+        RefuelDialog(
+            station = station,
+            vehicles = state.vehicles,
+            activeVehicle = state.activeVehicle,
+            onDismiss = { refuelStation = null },
+            onSave = { entry ->
+                refuelViewModel.add(entry)
+                refuelStation = null
+            },
+        )
     }
 
     if (state.wifiWarning) {
@@ -524,7 +550,6 @@ fun HomeScreen(
 private fun SearchConditionsPanel(
     state: HomeUiState,
     route: Boolean,
-    explore: Boolean,
     onClose: () -> Unit,
     onRadius: (Int) -> Unit,
     onOpenFilter: (OpenFilter) -> Unit,
@@ -610,7 +635,7 @@ private fun SearchConditionsPanel(
                         selected = state.routeMaxDetourMinutes.toString(),
                         onSelect = { onRouteDetour(it.toInt()) },
                     )
-                } else if (!explore) {
+                } else {
                     Text(
                         text = stringResource(R.string.settings_radius_km),
                         fontSize = 13.sp,
@@ -669,6 +694,9 @@ private fun countryName(country: Country): String = when (country) {
     Country.ES -> stringResource(R.string.country_spain)
     Country.FR -> stringResource(R.string.country_france)
     Country.PT -> stringResource(R.string.country_portugal)
+    Country.IT -> stringResource(R.string.country_italy)
+    Country.SI -> stringResource(R.string.country_slovenia)
+    Country.HR -> stringResource(R.string.country_croatia)
 }
 
 @Composable
@@ -684,7 +712,12 @@ private fun HomeHeader(
     onPickOnMap: () -> Unit,
 ) {
     Surface(color = MaterialTheme.colorScheme.surface) {
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp)
+                .padding(top = 12.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PlaceField(
                     value = state.searchQuery,
@@ -760,7 +793,7 @@ private fun CommonBar(
     onToggleView: (() -> Unit)? = null,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -839,9 +872,21 @@ private fun CommonBar(
     }
 }
 
+private fun displayedStations(
+    stations: List<Station>,
+    bounds: LatLngBounds?,
+    center: GeoPoint?,
+): List<Station> {
+    if (center != null || bounds == null) return stations
+    return stations.filter { station ->
+        bounds.contains(LatLng(station.location.latitude, station.location.longitude))
+    }
+}
+
 @Composable
 private fun StationList(
     state: HomeUiState,
+    stations: List<Station>,
     center: GeoPoint?,
     sort: StationSort,
     onSort: (StationSort) -> Unit,
@@ -877,7 +922,7 @@ private fun StationList(
                 )
             }
         }
-        items(state.stations.take(200)) { station ->
+        items(stations.take(200)) { station ->
             StationRow(
                 station = station,
                 fuels = state.fuels,
@@ -890,7 +935,7 @@ private fun StationList(
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
-        if (state.stations.isEmpty()) {
+        if (stations.isEmpty()) {
             item { Text(stringResource(R.string.home_empty), modifier = Modifier.padding(8.dp)) }
         }
     }
@@ -1100,7 +1145,7 @@ private fun homeViewModelFactory(): ViewModelProvider.Factory = object : ViewMod
     }
 }
 
-private enum class HomeMode { EXPLORE, NEARBY, ROUTE }
+private enum class HomeMode { NEARBY, ROUTE }
 
 @Composable
 private fun ModeBar(mode: HomeMode, onOpenUser: () -> Unit, onModeChange: (HomeMode) -> Unit, onOpenSettings: () -> Unit) {
@@ -1116,19 +1161,6 @@ private fun ModeBar(mode: HomeMode, onOpenUser: () -> Unit, onModeChange: (HomeM
                 .padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            ModeTab(
-                icon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_map),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                },
-                label = stringResource(R.string.mode_explore),
-                active = mode == HomeMode.EXPLORE,
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                onClick = { onModeChange(HomeMode.EXPLORE) },
-            )
             ModeTab(
                 icon = {
                     Icon(

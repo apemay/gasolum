@@ -12,4 +12,7 @@ enum class Country(val isoCode: String, val timeZoneId: String) {
     ES("ES", "Europe/Madrid"),
     FR("FR", "Europe/Paris"),
     PT("PT", "Europe/Lisbon"),
+    IT("IT", "Europe/Rome"),
+    SI("SI", "Europe/Ljubljana"),
+    HR("HR", "Europe/Zagreb"),
 }

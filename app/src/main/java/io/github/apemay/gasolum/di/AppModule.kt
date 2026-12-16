@@ -17,8 +17,12 @@ import io.github.apemay.gasolum.core.domain.routing.RoutingEngine
 import io.github.apemay.gasolum.core.parsers.HttpPriceSource
 import io.github.apemay.gasolum.core.parsers.SourceOverrides
 import io.github.apemay.gasolum.data.local.OsmPlaceDao
+import io.github.apemay.gasolum.data.local.RefuelDao
+import io.github.apemay.gasolum.data.local.OsmFacilitiesDao
 import io.github.apemay.gasolum.data.local.StationDao
 import io.github.apemay.gasolum.data.local.StationsDatabase
+import io.github.apemay.gasolum.data.local.UserDatabase
+import io.github.apemay.gasolum.data.local.MapsDatabase
 import io.github.apemay.gasolum.data.location.AndroidLocationProvider
 import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
 import io.github.apemay.gasolum.data.network.ConnectivityChecker
@@ -29,10 +33,13 @@ import io.github.apemay.gasolum.data.routing.BrouterRoutingEngine
 import io.github.apemay.gasolum.data.routing.NavigatorHandoff
 import io.github.apemay.gasolum.data.backup.BackupManager
 import io.github.apemay.gasolum.data.osm.OsmRegionInstaller
+import io.github.apemay.gasolum.data.osm.OsmFacilitiesRepository
 import io.github.apemay.gasolum.data.search.CompositeGeocodingRepository
 import io.github.apemay.gasolum.data.search.PhotonPlaceSearch
 import io.github.apemay.gasolum.data.search.StationPlaceSearch
 import io.github.apemay.gasolum.data.routing.SegmentManager
+import io.github.apemay.gasolum.data.refuel.RefuelRepository
+import io.github.apemay.gasolum.data.refuel.RefuelRepositoryImpl
 import io.github.apemay.gasolum.data.settings.SettingsRepositoryImpl
 import io.github.apemay.gasolum.ui.offline.OfflineViewModel
 import io.github.apemay.gasolum.ui.route.RouteViewModel
@@ -54,7 +61,12 @@ import org.koin.dsl.module
 val appModule = module {
     single { StationsDatabase.build(androidContext()) }
     single<StationDao> { get<StationsDatabase>().stationDao() }
-    single<OsmPlaceDao> { get<StationsDatabase>().osmPlaceDao() }
+    single { MapsDatabase.build(androidContext()) }
+    single<OsmPlaceDao> { get<MapsDatabase>().osmPlaceDao() }
+    single<OsmFacilitiesDao> { get<MapsDatabase>().osmFacilitiesDao() }
+    single { UserDatabase.build(androidContext()) }
+    single<RefuelDao> { get<UserDatabase>().refuelDao() }
+    single<RefuelRepository> { RefuelRepositoryImpl(get()) }
     single<StationRepository> { StationRepositoryImpl(get()) }
     single<SnapshotStore> { RoomSnapshotStore(get()) }
     single { AndroidLocationProvider(androidContext()) }
@@ -69,6 +81,7 @@ val appModule = module {
     single { NavigatorHandoff(androidContext()) }
     single { WorkManager.getInstance(androidContext()) }
     single { OsmRegionInstaller(androidContext(), get()) }
+    single { OsmFacilitiesRepository(get(), get(), get()) }
     single { StationPlaceSearch(get()) }
     single { PhotonPlaceSearch(get()) }
     single<GeocodingRepository> { CompositeGeocodingRepository(get(), get(), get(), get()) }
@@ -96,6 +109,10 @@ val appModule = module {
                         spain = current.spainUrl,
                         france = current.franceUrl,
                         portugal = current.portugalUrl,
+                        italyPrices = current.italyUrl,
+                        italyStations = current.italyStationsUrl,
+                        slovenia = current.sloveniaUrl,
+                        croatia = current.croatiaUrl,
                     )
                 },
             )
@@ -104,7 +121,7 @@ val appModule = module {
 
     single { RefreshPricesUseCase(sources = get(), stations = get(), snapshots = get()) }
 
-    single { BackupManager(androidContext(), get(), get()) }
+    single { BackupManager(androidContext(), get(), get(), get()) }
 
     viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { SettingsViewModel(get(), get(), get(), get(), get(), get()) }

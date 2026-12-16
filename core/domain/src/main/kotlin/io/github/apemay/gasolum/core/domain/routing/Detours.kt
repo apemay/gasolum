@@ -10,6 +10,7 @@ import io.github.apemay.gasolum.core.domain.GeoPoint
 import io.github.apemay.gasolum.core.domain.Station
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.cos
 
 /** Detour calculation settings. */
@@ -46,7 +47,7 @@ data class PreparedDetours(
     val candidates: List<Station>,
     val fuel: FuelType,
     val config: DetourConfig,
-    internal val cache: MutableMap<String, DetourComputation> = mutableMapOf(),
+    internal val cache: MutableMap<String, DetourComputation> = ConcurrentHashMap(),
 )
 
 /** Detour result for a fuel station relative to the base route. */

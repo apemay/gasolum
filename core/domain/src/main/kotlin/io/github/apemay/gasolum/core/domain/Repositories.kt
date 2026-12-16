@@ -50,6 +50,12 @@ interface PriceSource {
 interface StationRepository {
     suspend fun upsertAll(stations: List<Station>)
 
+    /** Replaces one country atomically; used for a full-country refresh. */
+    suspend fun replaceCountry(country: Country, stations: List<Station>) {
+        deleteByCountry(country)
+        upsertAll(stations)
+    }
+
     suspend fun nearby(center: GeoPoint, radiusMetres: Int, fuel: FuelType? = null): List<Station>
 
     suspend fun byIds(ids: List<StationId>): List<Station>
@@ -67,6 +73,21 @@ interface StationRepository {
 
     /** Cut points for the three price tiers of a country and fuel (in thousandths). */
     suspend fun priceTiers(country: Country, fuel: FuelType): PriceTiers?
+
+    /** One shared price scale across all selected countries. */
+    suspend fun priceTiers(countries: Set<Country>, fuel: FuelType): PriceTiers?
+
+    /**
+     * Median price of the same fuel around a station, excluding the station
+     * itself. Returns null when fewer than [minStations] comparable stations
+     * exist, so the UI can avoid a misleading reference.
+     */
+    suspend fun referencePrice(
+        station: Station,
+        fuel: FuelType,
+        radiusMetres: Int = 10_000,
+        minStations: Int = 5,
+    ): Int?
 
     /** Deletes all downloaded data. */
     suspend fun deleteAll()

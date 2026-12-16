@@ -7,6 +7,9 @@
         <item>Espanha</item>
         <item>França</item>
         <item>Portugal</item>
+        <item>Itália</item>
+        <item>Eslovénia</item>
+        <item>Croácia</item>
     </string-array>
     <string name="home_refresh">Atualizar preços (Espanha)</string>
     <string name="home_stations_cached">%1$d estações em cache</string>
@@ -19,7 +22,7 @@
     <string name="home_no_price">—</string>
     <string name="home_use_location">Usar a minha localização</string>
     <string name="fuel_diesel">Gasóleo</string>
-    <string name="fuel_gasoline_95">Gasolina 95</string>
+    <string name="fuel_gasoline_95">Gasolina 95 E5</string>
     <string name="home_radius_km">%1$d km</string>
     <string name="home_stations_count">%1$d estações</string>
     <string name="home_settings">Definições</string>
@@ -119,23 +122,22 @@ Só são permitidos URLs https.</string>
     <string name="fuel_section_gas">Gases</string>
     <string name="fuel_section_other">Outros</string>
     <string name="fuels_done">Concluído</string>
-    <string name="fuel_gasoline_95_e5">Gasolina 95</string>
+    <string name="fuel_gasoline_95_e5">Gasolina 95 E5</string>
     <string name="fuel_gasoline_95_e10">Gasolina 95 E10</string>
     <string name="fuel_gasoline_95_premium">Gasolina 95 Premium</string>
-    <string name="fuel_gasoline_98">Gasolina 98</string>
+    <string name="fuel_gasoline_98">Gasolina 98 E5</string>
     <string name="fuel_e85">E85</string>
     <string name="fuel_diesel_a">Gasóleo A</string>
     <string name="fuel_diesel_premium">Gasóleo Premium</string>
     <string name="fuel_diesel_b">Gasóleo B</string>
     <string name="fuel_diesel_c">Gasóleo C</string>
     <string name="fuel_lpg">GPL</string>
-    <string name="fuel_cng">GNC</string>
-    <string name="fuel_lng">GNL</string>
+    <string name="fuel_cng">GNC (kg)</string>
+    <string name="fuel_lng">GNL (kg)</string>
     <string name="fuel_hydrogen">Hidrogénio</string>
     <string name="fuel_adblue">AdBlue</string>
     <string name="fuel_biodiesel">Biodiesel</string>
     <string name="fuel_bioethanol">Bioetanol</string>
-    <string name="fuel_oil">Fuelóleo</string>
     <string name="search_no_results">Sem resultados. Descarregue um mapa offline em Definições → Mapas offline para procurar endereços.</string>
     <string name="common_back">Voltar</string>
     <string name="settings_country_hint">Escolha um ou vários. Ao desmarcar um país, os dados descarregados ficam ocultos, pelo que ao reativá-lo não volta a descarregar.</string>
@@ -183,14 +185,14 @@ Só são permitidos URLs https.</string>
     <string name="wifi_warning_confirm">Atualizar mesmo assim</string>
     <string name="wifi_warning_cancel">Agora não</string>
     <string name="onboarding_welcome_title">Bem-vindo ao Gasolum</string>
-    <string name="onboarding_welcome_body">Preços oficiais de combustível de Espanha, França e Portugal, com desvios reais calculados no seu telemóvel.</string>
+    <string name="onboarding_welcome_body">Preços oficiais de combustível, com desvios reais calculados no seu telemóvel.</string>
     <string name="onboarding_country_title">Que países quer usar?</string>
     <string name="onboarding_country_hint">Escolha um ou vários. Pode alterar mais tarde nas Definições. Apenas os países selecionados são pesquisados e mostrados no mapa.</string>
     <string name="onboarding_permissions_title">Localização</string>
     <string name="onboarding_permissions_body">A sua localização aproximada é usada apenas para mostrar postos próximos e centrar o mapa. Nunca é enviada para um servidor.</string>
     <string name="onboarding_permissions_note">Pode ignorar: a app também funciona sem localização.</string>
     <string name="onboarding_support_title">Software livre</string>
-    <string name="onboarding_support_body">O Gasolum é software livre, sem publicidade nem rastreadores. É desenvolvido em aberto e depende da comunidade.</string>
+    <string name="onboarding_support_body">O Gasolum é uma aplicação gratuita e de código aberto, sem publicidade nem rastreadores. Se o ajuda a poupar ao abastecer, pode apoiar o seu desenvolvimento:</string>
     <string name="onboarding_support_donate">Escolha como quer apoiar o projeto:</string>
     <string name="onboarding_support_issues">Reportar um erro</string>
     <string name="onboarding_ready_title">Tudo pronto</string>
@@ -209,8 +211,6 @@ Só são permitidos URLs https.</string>
     <string name="mode_title_nearby">Modo: Localização</string>
     <string name="mode_title_route">Modo: Rota</string>
     <string name="map_attribution">© OpenStreetMap · OpenMapTiles</string>
-    <string name="mode_explore">Explorar</string>
-    <string name="mode_title_explore">Modo: Explorar</string>
     <string name="map_satellite">Vista satélite</string>
     <string name="map_attribution_satellite">© Esri · OpenStreetMap</string>
     <string name="route_pick_on_map">Escolher no mapa</string>
@@ -238,9 +238,9 @@ Só são permitidos URLs https.</string>
     <string name="search_view">Vista</string>
     <string name="use_current_location">Usar a minha localização atual</string>
     <string name="search_this_area">Pesquisar nesta zona</string>
-    <string name="onboarding_download_title">A descarregar preços</string>
-    <string name="onboarding_download_body">Só acontece na primeira vez. Pode demorar alguns segundos conforme os países selecionados.</string>
-    <string name="onboarding_download_country">A descarregar %1$s…</string>
+    <string name="onboarding_download_title">A descarregar preços oficiais</string>
+    <string name="onboarding_download_body">Estamos a preparar os dados iniciais. Vai demorar apenas alguns segundos, consoante os países que escolheu.</string>
+    <string name="onboarding_download_country">A descarregar dados de %1$s…</string>
     <string name="onboarding_download_retry">Tentar novamente</string>
     <string name="onboarding_download_skip">Continuar sem dados</string>
     <string name="onboarding_download_error">Não foi possível descarregar os preços. Verifique a ligação.</string>
@@ -274,9 +274,9 @@ Só são permitidos URLs https.</string>
     <string name="open_filter_open">Abertos</string>
     <string name="open_filter_closed">Fechados</string>
     <string name="settings_backup_create">Criar cópia de segurança</string>
-    <string name="settings_backup_create_summary">Guarda todas as definições e favoritos num ficheiro JSON.</string>
+    <string name="settings_backup_create_summary">Guarda todas as definições, vistas, veículos e abastecimentos num único ficheiro JSON.</string>
     <string name="settings_backup_restore">Restaurar cópia</string>
-    <string name="settings_backup_restore_summary">Carrega definições e favoritos de um ficheiro JSON.</string>
+    <string name="settings_backup_restore_summary">Carrega todas as definições, vistas, veículos e abastecimentos de um único ficheiro JSON.</string>
     <string name="settings_backup_auto">Cópias automáticas</string>
     <string name="settings_backup_auto_summary">Cria uma cópia ao abrir a app se o intervalo tiver passado.</string>
     <string name="settings_backup_interval">Periodicidade da cópia</string>
@@ -315,24 +315,22 @@ Só são permitidos URLs https.</string>
     <string name="support_github_title">GitHub Sponsors</string>
     <string name="support_github_subtitle">Patrocina o desenvolvimento mensal ou pontual</string>
     <string name="support_source_title">Código-fonte</string>
-    <string name="support_source_subtitle">Consulta o código aberto no GitHub</string>
+    <string name="support_source_subtitle">Consulte o repositório de código aberto no GitHub</string>
     <string name="support_bug_title">Reportar um erro</string>
-    <string name="support_bug_subtitle">Ajuda a melhorar o Gasolum reportando erros</string>
-    <string name="onboarding_support_optional">Os donativos são opcionais. O Gasolum continuará livre, sem anúncios nem rastreadores.</string>
+    <string name="support_bug_subtitle">Avise-nos se encontrar algum problema</string>
+    <string name="onboarding_support_optional">Todas as funcionalidades são gratuitas. Os contributos são totalmente voluntários e ajudam a manter o projeto.</string>
     <string name="settings_mode_conditions">Condições por modo</string>
     <string name="settings_mode_conditions_summary">Raio, estado, favoritos e cálculo de desvios.</string>
     <string name="mode_conditions_hint">São as mesmas opções do botão de filtros de cada modo.</string>
     <string name="mode_conditions_common">Filtros comuns</string>
-    <string name="mode_conditions_common_hint">Aplicam-se a Explorar, Localização e Rota.</string>
+    <string name="mode_conditions_common_hint">Aplicam-se a Localização e Rota.</string>
     <string name="mode_conditions_favorites">Apenas favoritos</string>
     <string name="mode_conditions_favorites_summary">Mostra apenas os postos favoritos.</string>
     <string name="mode_conditions_favorites_empty">Adicione um posto aos favoritos para ativar.</string>
-    <string name="mode_conditions_explore">Explorar</string>
-    <string name="mode_conditions_explore_hint">Mostra todos os postos dos países selecionados, agrupados no mapa.</string>
     <string name="mode_conditions_nearby">Localização</string>
-    <string name="mode_conditions_nearby_hint">Raio à volta da sua posição ou do ponto escolhido.</string>
+    <string name="mode_conditions_nearby_hint">Raio à volta da tua posição ou do ponto escolhido. Sem uma localização selecionada, são listados apenas os postos visíveis no mapa.</string>
     <string name="mode_conditions_route">Rota</string>
-    <string name="route_detour_uncalculated">Sem calcular</string>
+    <string name="route_detour_uncalculated">Toque para calcular</string>
     <string name="route_detour_calculating">A calcular o desvio…</string>
     <string name="route_detour_failed">Desvio não disponível</string>
     <string name="settings_hide_unreachable">Ocultar postos inacessíveis</string>
@@ -341,7 +339,7 @@ Só são permitidos URLs https.</string>
     <string name="route_detour_over_limit">Acima do desvio máximo</string>
     <string name="route_no_accessible">Não há postos acessíveis</string>
     <string name="onboarding_fuel_title">Que combustível utiliza?</string>
-    <string name="onboarding_fuel_hint">Escolha até %1$d combustíveis. O primeiro será o principal e será usado para ordenar os postos e mostrar os preços.</string>
+    <string name="onboarding_fuel_hint">Escolha até %1$d combustíveis. O primeiro é o principal e é usado para calcular rotas e ordenar resultados. Os restantes aparecem na ficha de cada posto.</string>
     <string name="onboarding_fuel_required">Escolha pelo menos um combustível para continuar.</string>
     <string name="fuel_primary">Principal</string>
     <string name="settings_section_permissions">Permissões</string>
@@ -374,15 +372,36 @@ Só são permitidos URLs https.</string>
     <string name="onboarding_download_processing">A processar os dados descarregados…</string>
     <string name="onboarding_download_progress">A descarregar… %1$s de %2$s MB</string>
     <string name="onboarding_download_progress_unknown">A descarregar… %1$s MB</string>
-    <string name="onboarding_download_country_progress">A descarregar %1$s (%2$d de %3$d)…</string>
+    <string name="onboarding_download_country_progress">A descarregar dados de %1$s (%2$d de %3$d)…</string>
     <string name="onboarding_download_downloaded">Descarregados %1$s de %2$s MB</string>
     <string name="onboarding_download_downloaded_unknown">Descarregados %1$s MB</string>
     <string name="onboarding_processing_items">A processar %1$d de %2$d postos…</string>
     <string name="onboarding_processing_items_unknown">A processar %1$d postos…</string>
     <string name="about_created_by">Criado por apemay</string>
-    <string name="about_more">Ver mais dados</string>
+    <string name="about_more">Mais informações</string>
+    <string name="about_more_subtitle">Licença GPLv3, fontes oficiais e avisos legais</string>
     <string name="about_github">GitHub</string>
     <string name="map_standard_view">Mapa padrão</string>
     <string name="route_detour_over_limit_value">Acima do desvio máximo (%1$d min · %2$s)</string>
     <string name="route_center">Centrar na rota</string>
+    <string name="profile_rename_title">Renomear favorito</string>
+    <string name="profile_rename_label">Nome personalizado</string>
+    <string name="profile_rename_helper">Deixa vazio para usar o nome oficial.</string>
+    <string name="profile_rename_save">Guardar</string>
+    <string name="profile_rename_cancel">Cancelar</string>
+    <string name="profile_rename_edit">Renomear</string>
+    <string name="profile_rename_official">Nome oficial: %1$s</string>
+    <string name="fuel_gasoline_95_e25">Gasolina 95 E25</string>
+    <string name="fuel_gasoline_98_e10">Gasolina 98 E10</string>
+    <string name="fuel_gasoline_renewable">Gasolina renovável</string>
+    <string name="fuel_diesel_renewable">Gasóleo renovável</string>
+    <string name="fuel_cng_m3">GNC (m³)</string>
+    <string name="fuel_biogas_cng">Biogás GNC (kg)</string>
+    <string name="fuel_biogas_lng">Biogás GNL (kg)</string>
+    <string name="fuel_gasoline_100">Gasolina 100</string>
+    <string name="country_italy">Itália</string>
+    <string name="country_slovenia">Eslovénia</string>
+    <string name="country_croatia">Croácia</string>
+    <string name="settings_url_italy_stations">URL de postos de Itália</string>
+    <string name="onboarding_download_countries">A preparar dados de %1$d países…</string>
 </resources>

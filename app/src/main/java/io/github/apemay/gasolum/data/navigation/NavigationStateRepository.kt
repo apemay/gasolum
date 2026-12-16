@@ -4,6 +4,7 @@ package io.github.apemay.gasolum.data.navigation
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -19,7 +20,7 @@ data class MapViewport(
     val zoom: Double? = null,
 )
 
-enum class MapViewMode { EXPLORE, NEARBY, ROUTE }
+enum class MapViewMode { NEARBY, ROUTE }
 
 data class NavigationState(
     val homeQuery: String = "",
@@ -29,6 +30,7 @@ data class NavigationState(
     val destinationQuery: String = "",
     val destination: GeoPoint? = null,
     val lastMode: String = "NEARBY",
+    val homeAutoLocate: Boolean = true,
     val mapViews: Map<MapViewMode, MapViewport> = emptyMap(),
 )
 
@@ -37,6 +39,15 @@ class NavigationStateRepository(private val context: Context) {
 
     suspend fun load(): NavigationState {
         val preferences = context.navigationDataStore.data.first()
+        val storedMode = preferences[LAST_MODE] ?: "NEARBY"
+        val legacyExploreView = viewport(
+            preferences[EXPLORE_LAT], preferences[EXPLORE_LON], preferences[EXPLORE_ZOOM],
+        )
+        val nearbyView = if (storedMode == "EXPLORE" && legacyExploreView.center != null) {
+            legacyExploreView
+        } else {
+            viewport(preferences[NEARBY_LAT], preferences[NEARBY_LON], preferences[NEARBY_ZOOM])
+        }
         return NavigationState(
             homeQuery = preferences[HOME_QUERY].orEmpty(),
             homeCenter = point(preferences[HOME_LAT], preferences[HOME_LON]),
@@ -44,14 +55,10 @@ class NavigationStateRepository(private val context: Context) {
             origin = point(preferences[ORIGIN_LAT], preferences[ORIGIN_LON]),
             destinationQuery = preferences[DESTINATION_QUERY].orEmpty(),
             destination = point(preferences[DESTINATION_LAT], preferences[DESTINATION_LON]),
-            lastMode = preferences[LAST_MODE] ?: "NEARBY",
+            lastMode = if (storedMode == "EXPLORE") "NEARBY" else storedMode,
+            homeAutoLocate = preferences[HOME_AUTO_LOCATE] ?: true,
             mapViews = mapOf(
-                MapViewMode.EXPLORE to viewport(
-                    preferences[EXPLORE_LAT], preferences[EXPLORE_LON], preferences[EXPLORE_ZOOM],
-                ),
-                MapViewMode.NEARBY to viewport(
-                    preferences[NEARBY_LAT], preferences[NEARBY_LON], preferences[NEARBY_ZOOM],
-                ),
+                MapViewMode.NEARBY to nearbyView,
                 MapViewMode.ROUTE to viewport(
                     preferences[ROUTE_LAT], preferences[ROUTE_LON], preferences[ROUTE_ZOOM],
                 ),
@@ -64,6 +71,12 @@ class NavigationStateRepository(private val context: Context) {
             preferences[HOME_QUERY] = query
             preferences[HOME_LAT] = center?.latitude ?: NO_VALUE
             preferences[HOME_LON] = center?.longitude ?: NO_VALUE
+        }
+    }
+
+    suspend fun saveHomeAutoLocate(enabled: Boolean) {
+        context.navigationDataStore.edit { preferences ->
+            preferences[HOME_AUTO_LOCATE] = enabled
         }
     }
 
@@ -93,11 +106,6 @@ class NavigationStateRepository(private val context: Context) {
         val key = runCatching { MapViewMode.valueOf(mode) }.getOrDefault(MapViewMode.NEARBY)
         context.navigationDataStore.edit { preferences ->
             when (key) {
-                MapViewMode.EXPLORE -> {
-                    preferences.remove(EXPLORE_LAT)
-                    preferences.remove(EXPLORE_LON)
-                    preferences.remove(EXPLORE_ZOOM)
-                }
                 MapViewMode.NEARBY -> {
                     preferences.remove(NEARBY_LAT)
                     preferences.remove(NEARBY_LON)
@@ -116,11 +124,6 @@ class NavigationStateRepository(private val context: Context) {
         context.navigationDataStore.edit { preferences ->
             val key = runCatching { MapViewMode.valueOf(mode) }.getOrDefault(MapViewMode.NEARBY)
             when (key) {
-                MapViewMode.EXPLORE -> {
-                    preferences[EXPLORE_LAT] = center.latitude
-                    preferences[EXPLORE_LON] = center.longitude
-                    preferences[EXPLORE_ZOOM] = zoom.toFloat()
-                }
                 MapViewMode.NEARBY -> {
                     preferences[NEARBY_LAT] = center.latitude
                     preferences[NEARBY_LON] = center.longitude
@@ -137,13 +140,6 @@ class NavigationStateRepository(private val context: Context) {
 
     suspend fun saveMapViews(views: Map<MapViewMode, MapViewport>) {
         context.navigationDataStore.edit { preferences ->
-            views[MapViewMode.EXPLORE]?.let { view ->
-                view.center?.let {
-                    preferences[EXPLORE_LAT] = it.latitude
-                    preferences[EXPLORE_LON] = it.longitude
-                }
-                view.zoom?.let { preferences[EXPLORE_ZOOM] = it.toFloat() }
-            }
             views[MapViewMode.NEARBY]?.let { view ->
                 view.center?.let {
                     preferences[NEARBY_LAT] = it.latitude
@@ -179,6 +175,7 @@ class NavigationStateRepository(private val context: Context) {
         val DESTINATION_LAT = doublePreferencesKey("destination_lat")
         val DESTINATION_LON = doublePreferencesKey("destination_lon")
         val LAST_MODE = stringPreferencesKey("last_mode")
+        val HOME_AUTO_LOCATE = booleanPreferencesKey("home_auto_locate")
         val EXPLORE_LAT = doublePreferencesKey("explore_lat")
         val EXPLORE_LON = doublePreferencesKey("explore_lon")
         val EXPLORE_ZOOM = floatPreferencesKey("explore_zoom")

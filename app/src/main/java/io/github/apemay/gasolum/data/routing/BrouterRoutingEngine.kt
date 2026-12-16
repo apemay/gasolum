@@ -7,6 +7,7 @@ package io.github.apemay.gasolum.data.routing
 import android.content.Context
 import android.util.Log
 import btools.router.OsmNodeNamed
+import btools.router.ProfileCache
 import btools.router.RoutingContext
 import btools.mapaccess.NodesCache
 import btools.router.RoutingEngine
@@ -16,15 +17,21 @@ import io.github.apemay.gasolum.core.domain.routing.RouteResult
 import io.github.apemay.gasolum.core.domain.routing.RoutingEngine as DomainRoutingEngine
 import io.github.apemay.gasolum.core.domain.routing.RoutingError
 import io.github.apemay.gasolum.core.domain.routing.RoutingOutcome
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * Offline routing engine based on embedded BRouter. It serializes calls
- * because BRouter shares internal segment caches between instances.
+ * Offline routing engine based on embedded BRouter.
+ *
+ * BRouter keeps reusable segment caches in [NodesCache] and reuses parsed
+ * profiles through its static profile cache. Those objects are not safely
+ * shared by concurrent routes, so this class keeps a small pool of independent
+ * workers. Every worker owns its cache; profile cache slots are sized to match.
  */
 class BrouterRoutingEngine(
     private val context: Context,
@@ -32,18 +39,30 @@ class BrouterRoutingEngine(
     private val profile: String = DEFAULT_PROFILE,
 ) : DomainRoutingEngine {
 
-    private val mutex = Mutex()
-    private var nodesCache: NodesCache? = null
+    private class Worker {
+        var nodesCache: NodesCache? = null
+    }
+
+    private val profilesMutex = Mutex()
+    private val workerCount = minOf(MAX_WORKERS, Runtime.getRuntime().availableProcessors().coerceAtLeast(1))
+    private val workers = Channel<Worker>(capacity = workerCount)
+
+    init {
+        ProfileCache.setSize(workerCount)
+        repeat(workerCount) { workers.trySend(Worker()) }
+    }
 
     private val profilesDir: File
         get() = File(context.filesDir, "profiles").apply { mkdirs() }
 
     private suspend fun ensureProfiles() = withContext(Dispatchers.IO) {
-        listOf("$profile.brf", "lookups.dat").forEach { name ->
-            val target = File(profilesDir, name)
-            if (!target.exists()) {
-                context.assets.open("profiles/$name").use { input ->
-                    target.outputStream().use { output -> input.copyTo(output) }
+        profilesMutex.withLock {
+            listOf("$profile.brf", "lookups.dat").forEach { name ->
+                val target = File(profilesDir, name)
+                if (!target.exists()) {
+                    context.assets.open("profiles/$name").use { input ->
+                        target.outputStream().use { output -> input.copyTo(output) }
+                    }
                 }
             }
         }
@@ -59,7 +78,8 @@ class BrouterRoutingEngine(
             return RoutingOutcome.Error(RoutingError.NoMapData)
         }
         return withContext(Dispatchers.IO) {
-            mutex.withLock {
+            val worker = workers.receive()
+            try {
                 runCatching {
                     val waypoints = buildList {
                         add(node(request.origin, "origin"))
@@ -72,11 +92,18 @@ class BrouterRoutingEngine(
                         keyValues = HashMap()
                     }
                     val engine = RoutingEngine(null, null, segments.segmentsDir, waypoints, rc)
+                    // BRouter's default route profile does two passes. Plain
+                    // A* (pass 1 = 1, second pass disabled) produces the same
+                    // result for these profiles and avoids the extra search.
+                    // The profile parser overrides these values in the
+                    // RoutingEngine constructor, so set them afterwards.
+                    rc.pass1coefficient = 1.0
+                    rc.pass2coefficient = -1.0
                     engine.quite = true
-                    engine.setInitialNodesCache(nodesCache)
+                    engine.setInitialNodesCache(worker.nodesCache)
                     engine.setKeepNodesCache(true)
                     engine.doRun(0)
-                    nodesCache = engine.takeRetainedNodesCache() ?: nodesCache
+                    worker.nodesCache = engine.takeRetainedNodesCache() ?: worker.nodesCache
                     val track = engine.getFoundTrack()
                     if (engine.errorMessage != null || track == null) {
                         Log.e("Brouter", "no route: ${engine.errorMessage}")
@@ -96,9 +123,12 @@ class BrouterRoutingEngine(
                         )
                     }
                 }.getOrElse { error ->
+                    if (error is CancellationException) throw error
                     Log.e("Brouter", "route failed", error)
                     RoutingOutcome.Error(RoutingError.Failure(error.message ?: "Routing error"))
                 }
+            } finally {
+                workers.trySend(worker)
             }
         }
     }
@@ -111,5 +141,6 @@ class BrouterRoutingEngine(
 
     companion object {
         const val DEFAULT_PROFILE = "car-fast"
+        private const val MAX_WORKERS = 2
     }
 }

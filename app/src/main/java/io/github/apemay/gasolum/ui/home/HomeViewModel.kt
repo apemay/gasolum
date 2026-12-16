@@ -8,6 +8,7 @@ import io.github.apemay.gasolum.core.domain.AppSettings
 import io.github.apemay.gasolum.core.domain.Country
 import io.github.apemay.gasolum.core.domain.FavoriteLocation
 import io.github.apemay.gasolum.core.domain.FuelType
+import io.github.apemay.gasolum.core.domain.VehicleProfile
 import io.github.apemay.gasolum.core.domain.favoriteLocationId
 import io.github.apemay.gasolum.core.domain.GeocodingRepository
 import io.github.apemay.gasolum.core.domain.GeoMath
@@ -70,10 +71,15 @@ data class HomeUiState(
     val routeRadiusKm: Int = 5,
     val routeMaxDetourMinutes: Int = 5,
     val favoriteStations: Set<String> = emptySet(),
+    val favoriteStationNames: Map<String, String> = emptyMap(),
     val favoriteLocations: List<FavoriteLocation> = emptyList(),
     val sort: StationSort = StationSort.PRICE,
     val favoritesOnly: Boolean = false,
     val openFilter: OpenFilter = OpenFilter.ALL,
+    val vehicles: List<VehicleProfile> = emptyList(),
+    val activeVehicle: VehicleProfile? = null,
+    val osmFacilitiesEnabled: Boolean = false,
+    val priceRankingAllCountries: Boolean = false,
 )
 
 @OptIn(ExperimentalTime::class)
@@ -119,7 +125,7 @@ class HomeViewModel(
                 }
                 loadList()
             }
-            if (saved.homeCenter == null && _state.value.hasLocationPermission) {
+            if (saved.homeCenter == null && saved.homeAutoLocate && _state.value.hasLocationPermission) {
                 resolveLocation()
             }
             _state
@@ -158,6 +164,9 @@ class HomeViewModel(
         viewModelScope.launch {
             settingsRepository.update { settings ->
                 val current = settings.fuels
+                if (fuel in current && current.size > 1 && settings.vehicles.any { it.fuel == fuel }) {
+                    return@update settings
+                }
                 val updated = when {
                     fuel in current && current.size > 1 -> current - fuel
                     fuel !in current -> current + fuel
@@ -224,7 +233,14 @@ class HomeViewModel(
                 } else {
                     settings.favoriteStations + key
                 }
-                settings.copy(favoriteStations = next)
+                settings.copy(
+                    favoriteStations = next,
+                    favoriteStationNames = if (key in next) {
+                        settings.favoriteStationNames
+                    } else {
+                        settings.favoriteStationNames - key
+                    },
+                )
             }
         }
     }
@@ -295,6 +311,7 @@ class HomeViewModel(
         searchJob?.cancel()
         if (query.isBlank()) {
             _state.update { it.copy(center = null) }
+            viewModelScope.launch { navigationState.saveHomeAutoLocate(false) }
             loadList()
             return
         }
@@ -322,6 +339,7 @@ class HomeViewModel(
         _state.update {
             it.copy(center = null, searchQuery = "", searchResults = emptyList(), placeSelected = false)
         }
+        viewModelScope.launch { navigationState.saveHomeAutoLocate(false) }
         loadList()
     }
 
@@ -365,13 +383,19 @@ class HomeViewModel(
             var updatedPrices = 0
             var anyUpdated = false
             var anyFailed = false
-            for (country in current.countries) {
-                val regions = if (country == Country.ES) regionsToRefresh(current) else emptyList()
-                val report = runCatching { refreshPrices.refresh(country, regions) }
-                    .getOrElse { RefreshReport.Failed(it.message.orEmpty()) }
+            val countries = current.countries.toList()
+            val regionsByCountry = countries.associateWith { country ->
+                if (country == Country.ES) regionsToRefresh(current) else emptyList()
+            }
+            val reports = refreshPrices.refreshAll(
+                countries = countries,
+                regions = { country -> regionsByCountry[country].orEmpty() },
+                concurrency = REFRESH_PARALLELISM,
+            )
+            for ((country, report) in reports) {
                 Log.d(
                     "HomeViewModel",
-                    "refresh $country regions=$regions took " +
+                    "refresh $country regions=${regionsByCountry[country]} took " +
                         "${(System.nanoTime() - startedAt) / 1_000_000} ms -> $report",
                 )
                 when (report) {
@@ -424,7 +448,8 @@ class HomeViewModel(
                     previous.radiusKm != settings.radiusKm
                 filtersChanged = filtersChanged ||
                     previous.favoritesOnly != settings.favoritesOnly ||
-                    previous.openFilter != settings.openFilter
+                    previous.openFilter != settings.openFilter ||
+                    previous.priceRankingAllCountries != settings.priceRankingAllCountries
                 val favoritesChanged = previous.favoriteStations != settings.favoriteStations
                 if (settings.favoritesOnly && settings.favoriteStations.isEmpty()) {
                     settingsRepository.update { it.copy(favoritesOnly = false) }
@@ -439,8 +464,13 @@ class HomeViewModel(
                         routeRadiusKm = settings.routeRadiusKm,
                         routeMaxDetourMinutes = settings.routeMaxDetourMinutes,
                         favoriteStations = settings.favoriteStations,
+                        favoriteStationNames = settings.favoriteStationNames,
                         favoriteLocations = settings.favoriteLocations,
                         mapStyleUrl = MapStyle.resolve(settings, themeResolver.isSystemDark()),
+                        vehicles = settings.vehicles,
+                        activeVehicle = settings.activeVehicle,
+                        osmFacilitiesEnabled = settings.osmFacilitiesEnabled,
+                        priceRankingAllCountries = settings.priceRankingAllCountries,
                     )
                 }
                 if (filtersChanged || favoritesChanged) loadList()
@@ -510,7 +540,7 @@ class HomeViewModel(
                         OpenFilter.CLOSED -> stationOpening(station).state == StationOpenState.CLOSED
                     }
                 }
-            val primary = current.fuels.firstOrNull() ?: FuelType.DIESEL_A
+            val primary = current.activeVehicle?.fuel ?: current.fuels.firstOrNull() ?: FuelType.DIESEL_A
             val sorted = when (current.sort) {
                 StationSort.PRICE -> filtered.sortedWith(
                     compareBy(
@@ -525,8 +555,13 @@ class HomeViewModel(
                     station.brand.ifBlank { station.city }.lowercase()
                 }
             }
-            val tiersByCountry = current.countries.associateWith { country ->
-                runCatching { stations.priceTiers(country, primary) }.getOrNull()
+            val tiersByCountry = if (current.priceRankingAllCountries) {
+                val global = runCatching { stations.priceTiers(current.countries, primary) }.getOrNull()
+                current.countries.associateWith { global }
+            } else {
+                current.countries.associateWith { country ->
+                    runCatching { stations.priceTiers(country, primary) }.getOrNull()
+                }
             }
             val snapshot = current.countries.mapNotNull { snapshots.get(it) }
                 .maxByOrNull { it.officialUpdatedAt ?: it.fetchedAt }
@@ -547,5 +582,6 @@ class HomeViewModel(
     private companion object {
         const val REGION_RADIUS_METRES = 80_000
         const val MAX_REGIONS = 4
+        const val REFRESH_PARALLELISM = 2
     }
 }

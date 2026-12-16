@@ -50,12 +50,17 @@ data class AppSettings(
     val spainUrl: String? = null,
     val franceUrl: String? = null,
     val portugalUrl: String? = null,
+    val italyUrl: String? = null,
+    val italyStationsUrl: String? = null,
+    val sloveniaUrl: String? = null,
+    val croatiaUrl: String? = null,
     val mapStyleUrl: String? = null,
     val countries: Set<Country> = emptySet(),
     /** Stable station keys (`ISO:sourceId`) marked as favourites. */
     val favoriteStations: Set<String> = emptySet(),
     val favoriteLocations: List<FavoriteLocation> = emptyList(),
     val favoriteRoutes: List<FavoriteRoute> = emptyList(),
+    val favoriteStationNames: Map<String, String> = emptyMap(),
     val openFilter: OpenFilter = OpenFilter.ALL,
     val favoritesOnly: Boolean = false,
     /** Automatic settings backups. */
@@ -70,6 +75,8 @@ data class AppSettings(
     val languageTag: String? = null,
     /** Photon fallback for addresses outside the offline index. */
     val onlineSearch: Boolean = true,
+    /** Optional OpenStreetMap facility lookup through Overpass. */
+    val osmFacilitiesEnabled: Boolean = false,
     /** False until the welcome flow has been completed. */
     val onboardingDone: Boolean = false,
     /** Material You colours when the system supports them. */
@@ -82,17 +89,82 @@ data class AppSettings(
     val hideUnreachableStations: Boolean = true,
     /** Map tiles appearance; AUTO follows the app theme. */
     val mapTheme: MapTheme = MapTheme.AUTO,
+    /** Use one price colour scale across all selected countries instead of one per country. */
+    val priceRankingAllCountries: Boolean = false,
+    /** User vehicles. The active one determines the global primary fuel. */
+    val vehicles: List<VehicleProfile> = emptyList(),
+    val activeVehicleId: String? = null,
 ) {
+    val activeVehicle: VehicleProfile?
+        get() = vehicles.firstOrNull { it.id == activeVehicleId } ?: vehicles.firstOrNull()
+
+    /** Fuel used for routes, sorting, prices and savings. */
+    val primaryFuel: FuelType
+        get() = activeVehicle?.fuel ?: fuels.firstOrNull() ?: FuelType.DIESEL_A
+
+    /** Makes [fuel] the global primary fuel, preserving fuels assigned to cars. */
+    fun withPrimaryFuel(fuel: FuelType): AppSettings {
+        val ordered = (listOf(fuel) + fuels.filterNot { it == fuel }).distinct()
+        val protectedFuels = vehicles.map { it.fuel }.toSet() + fuel
+        if (ordered.size <= MAX_FUELS) return copy(fuels = ordered)
+        val protectedOrdered = ordered.filter { it in protectedFuels }
+        val others = ordered.filterNot { it in protectedFuels }
+        val target = maxOf(MAX_FUELS, protectedOrdered.size)
+        return copy(fuels = (protectedOrdered + others).take(target))
+    }
+
+    /** Adds a fuel to the selected list without changing the global primary. */
+    fun withFuelAvailable(fuel: FuelType): AppSettings {
+        if (fuel in fuels) return this
+        val ordered = fuels + fuel
+        if (ordered.size <= MAX_FUELS) return copy(fuels = ordered)
+        val protectedFuels = vehicles.map { it.fuel }.toSet() + fuel
+        val kept = ordered.toMutableList()
+        while (kept.size > MAX_FUELS) {
+            val removable = kept.indexOfLast { it !in protectedFuels && it != fuels.firstOrNull() }
+            if (removable <= 0) break
+            kept.removeAt(removable)
+        }
+        return copy(fuels = kept)
+    }
+
+    /** Activates a vehicle and makes its fuel the global primary fuel. */
+    fun withActiveVehicle(id: String?): AppSettings {
+        val vehicle = vehicles.firstOrNull { it.id == id }
+        return if (vehicle == null) {
+            copy(activeVehicleId = id, vehicles = vehicles)
+        } else {
+            withPrimaryFuel(vehicle.fuel).copy(activeVehicleId = vehicle.id)
+        }
+    }
+
     fun urlFor(country: Country): String? = when (country) {
         Country.ES -> spainUrl
         Country.FR -> franceUrl
         Country.PT -> portugalUrl
+        Country.IT -> italyUrl
+        Country.SI -> sloveniaUrl
+        Country.HR -> croatiaUrl
+    }
+
+    /** Extra source file used by countries whose registry and prices are separate. */
+    fun stationsUrlFor(country: Country): String? = when (country) {
+        Country.IT -> italyStationsUrl
+        else -> null
     }
 
     fun withUrl(country: Country, url: String?): AppSettings = when (country) {
         Country.ES -> copy(spainUrl = url)
         Country.FR -> copy(franceUrl = url)
         Country.PT -> copy(portugalUrl = url)
+        Country.IT -> copy(italyUrl = url)
+        Country.SI -> copy(sloveniaUrl = url)
+        Country.HR -> copy(croatiaUrl = url)
+    }
+
+    fun withStationsUrl(country: Country, url: String?): AppSettings = when (country) {
+        Country.IT -> copy(italyStationsUrl = url)
+        else -> this
     }
 
     companion object {
@@ -103,7 +175,7 @@ data class AppSettings(
         val RADIUS_OPTIONS = listOf(5, 10, 25, 50, 100)
         val BACKUP_INTERVAL_OPTIONS = listOf(1, 3, 7, 30)
         const val DEFAULT_MAP_STYLE = "https://tiles.openfreemap.org/styles/liberty"
-        val LANGUAGES = listOf("en", "es", "pt", "fr")
+        val LANGUAGES = listOf("en", "es", "pt", "fr", "it", "sl", "hr")
     }
 }
 

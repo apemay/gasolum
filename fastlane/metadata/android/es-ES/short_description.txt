@@ -1,1 +1,1 @@
-Precios oficiales de carburante y desvíos reales en España, Francia y Portugal.
+Precios oficiales y desvíos reales en 6 países.

@@ -43,4 +43,28 @@ enum class PriceProvider(
         supportsConditionalGet = false,
         publishesPerStationTimestamp = true,
     ),
+    MIMIT(
+        country = Country.IT,
+        displayName = "MIMIT (Italy)",
+        endpoint = PriceEndpoints.ITALY_PRICES_DEFAULT,
+        license = "IODL 2.0",
+        supportsConditionalGet = false,
+        publishesPerStationTimestamp = true,
+    ),
+    GORIVA_SI(
+        country = Country.SI,
+        displayName = "goriva.si (Slovenia)",
+        endpoint = PriceEndpoints.SLOVENIA_DEFAULT,
+        license = "No explicit licence (government-regulated)",
+        supportsConditionalGet = false,
+        publishesPerStationTimestamp = false,
+    ),
+    MZOE(
+        country = Country.HR,
+        displayName = "MZOE (Croatia)",
+        endpoint = PriceEndpoints.CROATIA_DEFAULT,
+        license = "No explicit licence",
+        supportsConditionalGet = false,
+        publishesPerStationTimestamp = false,
+    ),
 }

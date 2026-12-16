@@ -36,20 +36,24 @@ class PriceRefreshWorker(
         val current = settings.current()
         val now = Clock.System.now()
 
+        val dueCountries = mutableListOf<Country>()
         for (country in current.countries) {
             val snapshot = snapshots.get(country) ?: continue
             // Periodic work can be delayed or run early; do not fetch sooner
             // than the configured interval for this device.
-            if ((now - snapshot.fetchedAt).inWholeMinutes < current.refreshIntervalMinutes) {
-                continue
+            if ((now - snapshot.fetchedAt).inWholeMinutes >= current.refreshIntervalMinutes) {
+                dueCountries += country
             }
-            val regions = if (country == Country.ES) {
-                stations.regionsFor(country).take(MAX_REGIONS)
-            } else {
-                emptyList()
-            }
-            runCatching { refresher.refresh(country, regions) }
         }
+        if (dueCountries.isEmpty()) return Result.success()
+        val regionsByCountry = dueCountries.associateWith { country ->
+            if (country == Country.ES) stations.regionsFor(country).take(MAX_REGIONS) else emptyList()
+        }
+        refresher.refreshAll(
+            countries = dueCountries,
+            regions = { country -> regionsByCountry[country].orEmpty() },
+            concurrency = 2,
+        )
         return Result.success()
     }
 
