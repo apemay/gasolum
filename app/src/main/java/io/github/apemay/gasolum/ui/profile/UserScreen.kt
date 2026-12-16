@@ -172,12 +172,14 @@ fun UserScreen(
         ) {
             ProfileTab(
                 label = stringResource(R.string.profile_tab_favorites),
+                iconRes = R.drawable.ic_favorite_filled,
                 active = section == ProfileSection.Favorites,
                 modifier = Modifier.weight(1f),
                 onClick = { sectionName = ProfileSection.Favorites.name },
             )
             ProfileTab(
                 label = stringResource(R.string.profile_tab_refuelings),
+                iconRes = R.drawable.ic_local_gas_station,
                 active = section == ProfileSection.Refuelings,
                 modifier = Modifier.weight(1f),
                 onClick = { sectionName = ProfileSection.Refuelings.name },
@@ -631,6 +633,7 @@ private fun priceLabel(price: FuelPrice): String {
 @Composable
 private fun ProfileTab(
     label: String,
+    iconRes: Int? = null,
     active: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -645,13 +648,26 @@ private fun ProfileTab(
         border = if (active) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier,
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
+        ) {
+            iconRes?.let { icon ->
+                Icon(
+                    painter = painterResource(icon),
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.padding(start = if (iconRes != null) 6.dp else 0.dp),
+            )
+        }
     }
 }
 

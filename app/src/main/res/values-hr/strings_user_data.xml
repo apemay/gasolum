@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="vehicles_title">Moja vozila</string>
-    <string name="vehicles_hint">Aktivno vozilo određuje glavno gorivo aplikacije i koristi se za izračun ruta i ušteda.</string>
     <string name="vehicles_empty">Još nisi dodao nijedno vozilo.</string>
-    <string name="vehicle_add">Dodaj vozilo</string>
     <string name="vehicle_add_title">Dodaj vozilo</string>
     <string name="vehicle_edit_title">Uredi vozilo</string>
     <string name="vehicle_edit">Uredi vozilo</string>
@@ -80,7 +77,6 @@
     <string name="settings_price_ranking_all">Rangiranje cijena među državama</string>
     <string name="settings_price_ranking_all_summary">Koristi istu ljestvicu boja za sve odabrane države. Isključeno: svaka država koristi svoju ljestvicu.</string>
     <string name="vehicles_label">Vozila</string>
-    <string name="vehicles_manage">Upravljaj</string>
     <string name="osm_facilities_loading">Traženje sadržaja OpenStreetMap…</string>
     <string name="osm_facilities_empty">OpenStreetMap nema podataka o sadržajima za ovu postaju.</string>
     <string name="osm_facilities_error">Nije moguće dohvatiti sadržaje OpenStreetMap.</string>
@@ -89,4 +85,8 @@
     <string name="refuel_amount_hint">Odaberi vrijednost koju unosiš; druga se izračunava automatski.</string>
     <string name="refuel_total">Ukupno (€)</string>
     <string name="refuel_total_invalid">Unesi ispravan ukupan iznos.</string>
+    <string name="vehicles_title">Moja vozila</string>
+    <string name="vehicles_hint">Aktivno vozilo određuje glavno gorivo aplikacije i koristi se za izračun ruta i ušteda.</string>
+    <string name="vehicles_manage">Upravljaj</string>
+    <string name="vehicle_add">Dodaj vozilo</string>
 </resources>

@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="vehicles_title">I miei veicoli</string>
-    <string name="vehicles_hint">Il veicolo attivo imposta il carburante principale dell’app e viene usato per il calcolo di percorsi e risparmi.</string>
     <string name="vehicles_empty">Non hai ancora aggiunto nessun veicolo.</string>
-    <string name="vehicle_add">Aggiungi veicolo</string>
     <string name="vehicle_add_title">Aggiungi veicolo</string>
     <string name="vehicle_edit_title">Modifica veicolo</string>
     <string name="vehicle_edit">Modifica veicolo</string>
@@ -80,7 +77,6 @@
     <string name="settings_price_ranking_all">Classifica dei prezzi tra paesi</string>
     <string name="settings_price_ranking_all_summary">Usa la stessa scala di colori per tutti i paesi selezionati. Disattivato: ogni paese usa la propria scala.</string>
     <string name="vehicles_label">Veicoli</string>
-    <string name="vehicles_manage">Gestisci</string>
     <string name="osm_facilities_loading">Ricerca dei servizi OpenStreetMap…</string>
     <string name="osm_facilities_empty">OpenStreetMap non ha dati sui servizi per questa stazione.</string>
     <string name="osm_facilities_error">Impossibile consultare i servizi OpenStreetMap.</string>
@@ -89,4 +85,8 @@
     <string name="refuel_amount_hint">Scegli il valore da inserire; l’altro viene calcolato automaticamente.</string>
     <string name="refuel_total">Totale (€)</string>
     <string name="refuel_total_invalid">Inserisci un totale valido.</string>
+    <string name="vehicles_title">I miei veicoli</string>
+    <string name="vehicles_hint">Il veicolo attivo imposta il carburante principale dell’app e viene usato per il calcolo di percorsi e risparmi.</string>
+    <string name="vehicles_manage">Gestisci</string>
+    <string name="vehicle_add">Aggiungi veicolo</string>
 </resources>

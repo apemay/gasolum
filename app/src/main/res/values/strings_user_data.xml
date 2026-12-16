@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="vehicles_title">My vehicles</string>
-    <string name="vehicles_hint">The active vehicle sets the app’s main fuel and is used for route and savings calculations.</string>
     <string name="vehicles_empty">You have not added any vehicle yet.</string>
-    <string name="vehicle_add">Add vehicle</string>
     <string name="vehicle_add_title">Add vehicle</string>
     <string name="vehicle_edit_title">Edit vehicle</string>
     <string name="vehicle_edit">Edit vehicle</string>
@@ -80,7 +77,6 @@
     <string name="settings_price_ranking_all">Price ranking across countries</string>
     <string name="settings_price_ranking_all_summary">Use one colour scale for all selected countries. Off: each country uses its own scale.</string>
     <string name="vehicles_label">Vehicles</string>
-    <string name="vehicles_manage">Manage</string>
     <string name="osm_facilities_loading">Looking up OpenStreetMap facilities…</string>
     <string name="osm_facilities_empty">OpenStreetMap has no facility data for this station.</string>
     <string name="osm_facilities_error">Could not query OpenStreetMap facilities.</string>
@@ -89,4 +85,8 @@
     <string name="refuel_amount_hint">Choose which value you enter; the other is calculated automatically.</string>
     <string name="refuel_total">Total (€)</string>
     <string name="refuel_total_invalid">Enter a valid total.</string>
+    <string name="vehicles_title">My vehicles</string>
+    <string name="vehicles_hint">The active vehicle sets the app’s main fuel and is used for route and savings calculations.</string>
+    <string name="vehicles_manage">Manage</string>
+    <string name="vehicle_add">Add vehicle</string>
 </resources>

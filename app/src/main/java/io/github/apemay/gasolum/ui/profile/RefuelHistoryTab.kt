@@ -2,17 +2,18 @@
 package io.github.apemay.gasolum.ui.profile
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -51,6 +52,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RefuelHistoryTab(
     entries: List<RefuelEntry>,
@@ -71,49 +73,70 @@ fun RefuelHistoryTab(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(
+        Card(
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+            ),
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = stringResource(R.string.vehicles_label),
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.weight(1f),
-            )
-            if (vehicles.isNotEmpty()) {
-                TextButton(onClick = onManageVehicles) {
-                    Text(stringResource(R.string.vehicles_manage))
-                }
-            }
-            IconButton(onClick = onAddVehicle) {
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = stringResource(R.string.vehicle_add),
-                )
-            }
-        }
-        if (vehicles.isEmpty()) {
-            Text(
-                text = stringResource(R.string.vehicles_empty),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else {
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            Column(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                FilterChip(
-                    selected = vehicleFilter == null,
-                    onClick = { vehicleFilter = null },
-                    label = { Text(stringResource(R.string.refuel_all_vehicles)) },
-                )
-                vehicles.forEach { vehicle ->
-                    FilterChip(
-                        selected = vehicleFilter == vehicle.id,
-                        onClick = { vehicleFilter = vehicle.id },
-                        label = { Text(vehicle.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.vehicles_label),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.weight(1f),
                     )
+                    if (vehicles.isNotEmpty()) {
+                        TextButton(onClick = onManageVehicles) {
+                            Text(stringResource(R.string.vehicles_manage))
+                        }
+                    }
+                    IconButton(onClick = onAddVehicle) {
+                        Icon(
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = stringResource(R.string.vehicle_add),
+                        )
+                    }
+                }
+                if (vehicles.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.vehicles_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        FilterChip(
+                            selected = vehicleFilter == null,
+                            onClick = { vehicleFilter = null },
+                            label = { Text(stringResource(R.string.refuel_all_vehicles)) },
+                        )
+                        vehicles.forEach { vehicle ->
+                            FilterChip(
+                                selected = vehicleFilter == vehicle.id,
+                                onClick = { vehicleFilter = vehicle.id },
+                                label = {
+                                    Text(
+                                        text = vehicle.name,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
+                                modifier = Modifier.widthIn(max = 200.dp),
+                            )
+                        }
+                    }
                 }
             }
         }
