@@ -7,6 +7,9 @@
         <item>Espagne</item>
         <item>France</item>
         <item>Portugal</item>
+        <item>Italie</item>
+        <item>Slovénie</item>
+        <item>Croatie</item>
     </string-array>
     <string name="home_refresh">Actualiser les prix (Espagne)</string>
     <string name="home_stations_cached">%1$d stations en cache</string>
@@ -395,4 +398,8 @@ Seules les URL https sont autorisées.</string>
     <string name="fuel_biogas_cng">Biogaz GNC (kg)</string>
     <string name="fuel_biogas_lng">Biogaz GNL (kg)</string>
     <string name="fuel_gasoline_100">SP100</string>
+    <string name="country_italy">Italie</string>
+    <string name="country_slovenia">Slovénie</string>
+    <string name="country_croatia">Croatie</string>
+    <string name="settings_url_italy_stations">URL des stations en Italie</string>
 </resources>

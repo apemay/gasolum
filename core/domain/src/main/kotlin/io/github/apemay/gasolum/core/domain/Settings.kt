@@ -50,6 +50,10 @@ data class AppSettings(
     val spainUrl: String? = null,
     val franceUrl: String? = null,
     val portugalUrl: String? = null,
+    val italyUrl: String? = null,
+    val italyStationsUrl: String? = null,
+    val sloveniaUrl: String? = null,
+    val croatiaUrl: String? = null,
     val mapStyleUrl: String? = null,
     val countries: Set<Country> = emptySet(),
     /** Stable station keys (`ISO:sourceId`) marked as favourites. */
@@ -88,12 +92,29 @@ data class AppSettings(
         Country.ES -> spainUrl
         Country.FR -> franceUrl
         Country.PT -> portugalUrl
+        Country.IT -> italyUrl
+        Country.SI -> sloveniaUrl
+        Country.HR -> croatiaUrl
+    }
+
+    /** Extra source file used by countries whose registry and prices are separate. */
+    fun stationsUrlFor(country: Country): String? = when (country) {
+        Country.IT -> italyStationsUrl
+        else -> null
     }
 
     fun withUrl(country: Country, url: String?): AppSettings = when (country) {
         Country.ES -> copy(spainUrl = url)
         Country.FR -> copy(franceUrl = url)
         Country.PT -> copy(portugalUrl = url)
+        Country.IT -> copy(italyUrl = url)
+        Country.SI -> copy(sloveniaUrl = url)
+        Country.HR -> copy(croatiaUrl = url)
+    }
+
+    fun withStationsUrl(country: Country, url: String?): AppSettings = when (country) {
+        Country.IT -> copy(italyStationsUrl = url)
+        else -> this
     }
 
     companion object {
@@ -104,7 +125,7 @@ data class AppSettings(
         val RADIUS_OPTIONS = listOf(5, 10, 25, 50, 100)
         val BACKUP_INTERVAL_OPTIONS = listOf(1, 3, 7, 30)
         const val DEFAULT_MAP_STYLE = "https://tiles.openfreemap.org/styles/liberty"
-        val LANGUAGES = listOf("en", "es", "pt", "fr")
+        val LANGUAGES = listOf("en", "es", "pt", "fr", "it", "sl", "hr")
     }
 }
 

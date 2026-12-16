@@ -31,6 +31,10 @@ data class SourceOverrides(
     val spain: String? = null,
     val france: String? = null,
     val portugal: String? = null,
+    val italyPrices: String? = null,
+    val italyStations: String? = null,
+    val slovenia: String? = null,
+    val croatia: String? = null,
 )
 
 /**
@@ -54,6 +58,9 @@ class HttpPriceSource(
             Country.ES -> fetchSpain(request)
             Country.FR -> fetchFrance(request)
             Country.PT -> fetchPortugal(request)
+            Country.IT -> fetchItaly(request)
+            Country.SI -> fetchSlovenia(request)
+            Country.HR -> fetchCroatia(request)
         }
     }.getOrElse { error ->
         FetchOutcome.Failed(error.message ?: "Network error", error)
@@ -161,6 +168,76 @@ class HttpPriceSource(
         )
     }
 
+
+    private suspend fun fetchItaly(request: PriceRequest): FetchOutcome {
+        val overrides = overridesProvider()
+        val fetchedAt = clock()
+        val pricesUrl = PriceEndpoints.italyPrices(overrides.italyPrices)
+        val pricesResponse = get(pricesUrl)
+        if (!pricesResponse.status.isSuccess()) return failure(pricesResponse, pricesUrl)
+        val prices = pricesResponse.readBodyWithProgress(request)
+        val stationsUrl = PriceEndpoints.italyStations(overrides.italyStations)
+        val stationsResponse = get(stationsUrl)
+        if (!stationsResponse.status.isSuccess()) return failure(stationsResponse, stationsUrl)
+        val stations = stationsResponse.readBodyWithProgress(request)
+        val totalBytes = prices.size.toLong() + stations.size.toLong()
+        val parsed = ItalyPriceParser.parse(prices, stations, fetchedAt) { processed, total ->
+            request.onProgress(
+                PriceProgress(
+                    bytesRead = totalBytes,
+                    totalBytes = totalBytes,
+                    processing = true,
+                    processedItems = processed,
+                    totalItems = total,
+                ),
+            )
+        }
+        return FetchOutcome.Fetched(stations = parsed.stations, freshness = parsed.freshness)
+    }
+
+    private suspend fun fetchSlovenia(request: PriceRequest): FetchOutcome {
+        val overrides = overridesProvider()
+        val fetchedAt = clock()
+        var url: String? = PriceEndpoints.slovenia(overrides.slovenia)
+        val stations = LinkedHashMap<String, Station>()
+        var page = 1
+        while (url != null && page <= MAX_PAGES) {
+            val response = get(url)
+            if (!response.status.isSuccess()) return failure(response, url)
+            val payload = response.readBodyWithProgress(request)
+            val parsed = SloveniaPriceParser.parsePage(payload, fetchedAt)
+            for (station in parsed.stations) {
+                stations[station.id.sourceId] = station
+            }
+            request.onProgress(
+                PriceProgress(
+                    bytesRead = payload.size.toLong(),
+                    totalBytes = payload.size.toLong(),
+                    processing = true,
+                    processedItems = stations.size,
+                    totalItems = parsed.count.takeIf { it > 0 } ?: stations.size,
+                ),
+            )
+            url = parsed.next
+            page++
+        }
+        return FetchOutcome.Fetched(
+            stations = stations.values.toList(),
+            freshness = DataFreshness(fetchedAt),
+        )
+    }
+
+    private suspend fun fetchCroatia(request: PriceRequest): FetchOutcome {
+        val overrides = overridesProvider()
+        val fetchedAt = clock()
+        val url = PriceEndpoints.croatia(overrides.croatia)
+        val response = get(url)
+        if (!response.status.isSuccess()) return failure(response, url)
+        val payload = response.readBodyWithProgress(request)
+        val parsed = CroatiaPriceParser.parse(payload, fetchedAt)
+        return FetchOutcome.Fetched(stations = parsed.stations, freshness = parsed.freshness)
+    }
+
     private suspend fun get(url: String): HttpResponse = client.get(url) {
         header(HttpHeaders.UserAgent, userAgent)
     }
@@ -212,6 +289,6 @@ class HttpPriceSource(
             "https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/" +
                 "PreciosCarburantes/EstacionesTerrestres/"
         private const val PAGE_SIZE = 20_000
-        private const val MAX_PAGES = 10
+        private const val MAX_PAGES = 100
     }
 }

@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.apemay.gasolum.BuildConfig
 import io.github.apemay.gasolum.R
+import io.github.apemay.gasolum.core.parsers.PriceEndpoints
 import io.github.apemay.gasolum.ui.components.SupportLinkCard
 import io.github.apemay.gasolum.core.domain.AppSettings
 import io.github.apemay.gasolum.core.domain.Country
@@ -437,6 +438,7 @@ fun SettingsScreen(
         AdvancedSettingsDialog(
             state = state,
             onDraft = viewModel::updateDraft,
+            onItalyStationsDraft = viewModel::updateItalyStationsDraft,
             onMapStyleDraft = viewModel::updateMapStyleDraft,
             onDismiss = {
                 if (viewModel.saveUrls()) showAdvanced = false
@@ -449,6 +451,7 @@ fun SettingsScreen(
 private fun AdvancedSettingsDialog(
     state: SettingsUiState,
     onDraft: (Country, String) -> Unit,
+    onItalyStationsDraft: (String) -> Unit,
     onMapStyleDraft: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -556,6 +559,24 @@ private fun AdvancedSettingsDialog(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                         )
                     }
+                    OutlinedTextField(
+                        value = state.italyStationsDraft,
+                        onValueChange = onItalyStationsDraft,
+                        label = { Text(stringResource(R.string.settings_url_italy_stations)) },
+                        placeholder = { Text(PriceEndpoints.ITALY_STATIONS_DEFAULT, maxLines = 1) },
+                        isError = state.italyStationsError,
+                        supportingText = if (state.italyStationsError) {
+                            { Text(stringResource(R.string.settings_invalid_url)) }
+                        } else {
+                            null
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Uri,
+                            imeAction = ImeAction.Done,
+                        ),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    )
                 }
             }
         }
@@ -738,6 +759,9 @@ private fun LanguageDialog(
             LanguageOption("es", "Español"),
             LanguageOption("pt", "Português"),
             LanguageOption("fr", "Français"),
+            LanguageOption("it", "Italiano"),
+            LanguageOption("sl", "Slovenščina"),
+            LanguageOption("hr", "Hrvatski"),
         )
     }
     AlertDialog(
@@ -769,6 +793,9 @@ private fun countryLabel(country: Country): String = when (country) {
     Country.ES -> stringResource(R.string.country_spain)
     Country.FR -> stringResource(R.string.country_france)
     Country.PT -> stringResource(R.string.country_portugal)
+    Country.IT -> stringResource(R.string.country_italy)
+    Country.SI -> stringResource(R.string.country_slovenia)
+    Country.HR -> stringResource(R.string.country_croatia)
 }
 
 @Composable
@@ -791,6 +818,9 @@ private fun languageSummary(tag: String?): String {
         "es" -> "Español"
         "pt" -> "Português"
         "fr" -> "Français"
+        "it" -> "Italiano"
+        "sl" -> "Slovenščina"
+        "hr" -> "Hrvatski"
         else -> tag
     }
 }
@@ -819,6 +849,9 @@ private fun defaultUrl(country: Country): String = when (country) {
     Country.ES -> "…/FiltroProvincia/{provinceId}"
     Country.FR -> "https://donnees.roulez-eco.fr/opendata/instantane"
     Country.PT -> "https://precoscombustiveis.dgeg.gov.pt/api/…"
+    Country.IT -> "https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv"
+    Country.SI -> "https://goriva.si/api/v1/search/"
+    Country.HR -> "https://mzoe-gor.hr/data.json"
 }
 
 private const val KOFI_URL = "https://ko-fi.com/apemay"

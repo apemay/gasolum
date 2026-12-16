@@ -28,6 +28,16 @@ object PriceEndpoints {
         "https://precoscombustiveis.dgeg.gov.pt/api/PrecoComb/PesquisarPostos" +
             "?qtdPorPagina={pageSize}&pagina={page}"
 
+    const val ITALY_PRICES_DEFAULT =
+        "https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv"
+
+    const val ITALY_STATIONS_DEFAULT =
+        "https://www.mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv"
+
+    const val SLOVENIA_DEFAULT = "https://goriva.si/api/v1/search/"
+
+    const val CROATIA_DEFAULT = "https://mzoe-gor.hr/data.json"
+
     /** Normalizes what the user types: trims and turns empty into `null`. */
     fun normalizeOverride(raw: String?): String? {
         val trimmed = raw?.trim().orEmpty()
@@ -49,6 +59,19 @@ object PriceEndpoints {
     }
 
     fun france(override: String? = null): String = normalizeOverride(override) ?: FRANCE_DEFAULT
+
+    fun italyPrices(override: String? = null): String =
+        normalizeOverride(override) ?: ITALY_PRICES_DEFAULT
+
+    fun italyStations(override: String? = null): String =
+        normalizeOverride(override) ?: ITALY_STATIONS_DEFAULT
+
+    fun slovenia(override: String? = null): String =
+        normalizeOverride(override)
+            ?: "$SLOVENIA_DEFAULT?position=46.15,14.99&radius=200000&franchise=&name=&o="
+
+    fun croatia(override: String? = null): String =
+        normalizeOverride(override) ?: CROATIA_DEFAULT
 
     fun portugal(page: Int, pageSize: Int, override: String? = null): String {
         require(page >= 1) { "Page starts at 1" }

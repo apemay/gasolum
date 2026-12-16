@@ -45,6 +45,10 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
             preferences[SPAIN_URL] = updated.spainUrl.orEmpty()
             preferences[FRANCE_URL] = updated.franceUrl.orEmpty()
             preferences[PORTUGAL_URL] = updated.portugalUrl.orEmpty()
+            preferences[ITALY_URL] = updated.italyUrl.orEmpty()
+            preferences[ITALY_STATIONS_URL] = updated.italyStationsUrl.orEmpty()
+            preferences[SLOVENIA_URL] = updated.sloveniaUrl.orEmpty()
+            preferences[CROATIA_URL] = updated.croatiaUrl.orEmpty()
             preferences[MAP_STYLE] = updated.mapStyleUrl.orEmpty()
             preferences[COUNTRIES] = updated.countries.map { it.isoCode }.toSet()
             preferences[FAVORITES] = updated.favoriteStations
@@ -79,6 +83,10 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         spainUrl = this[SPAIN_URL]?.takeIf { it.isNotBlank() },
         franceUrl = this[FRANCE_URL]?.takeIf { it.isNotBlank() },
         portugalUrl = this[PORTUGAL_URL]?.takeIf { it.isNotBlank() },
+        italyUrl = this[ITALY_URL]?.takeIf { it.isNotBlank() },
+        italyStationsUrl = this[ITALY_STATIONS_URL]?.takeIf { it.isNotBlank() },
+        sloveniaUrl = this[SLOVENIA_URL]?.takeIf { it.isNotBlank() },
+        croatiaUrl = this[CROATIA_URL]?.takeIf { it.isNotBlank() },
         mapStyleUrl = this[MAP_STYLE]?.takeIf { it.isNotBlank() },
         countries = (this[COUNTRIES]?.mapNotNull { iso ->
             Country.entries.firstOrNull { it.isoCode == iso }
@@ -135,6 +143,10 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         val SPAIN_URL = stringPreferencesKey("url_spain")
         val FRANCE_URL = stringPreferencesKey("url_france")
         val PORTUGAL_URL = stringPreferencesKey("url_portugal")
+        val ITALY_URL = stringPreferencesKey("url_italy")
+        val ITALY_STATIONS_URL = stringPreferencesKey("url_italy_stations")
+        val SLOVENIA_URL = stringPreferencesKey("url_slovenia")
+        val CROATIA_URL = stringPreferencesKey("url_croatia")
         val MAP_STYLE = stringPreferencesKey("map_style_url")
         val COUNTRIES = stringSetPreferencesKey("countries")
         val FAVORITES = stringSetPreferencesKey("favorite_stations")

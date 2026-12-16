@@ -600,6 +600,9 @@ private fun ensurePinImages(context: Context, style: Style) {
 private fun overviewCenter(countries: Set<Country>): GeoPoint = when {
     countries.size == 1 && Country.FR in countries -> GeoPoint(46.6, 2.4)
     countries.size == 1 && Country.PT in countries -> GeoPoint(39.5, -8.0)
+    countries.size == 1 && Country.IT in countries -> GeoPoint(42.8, 12.5)
+    countries.size == 1 && Country.SI in countries -> GeoPoint(46.15, 14.99)
+    countries.size == 1 && Country.HR in countries -> GeoPoint(45.1, 15.2)
     else -> SPAIN_CENTER
 }
 

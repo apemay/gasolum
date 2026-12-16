@@ -7,6 +7,9 @@
         <item>España</item>
         <item>Francia</item>
         <item>Portugal</item>
+        <item>Italia</item>
+        <item>Eslovenia</item>
+        <item>Croacia</item>
     </string-array>
     <string name="home_refresh">Actualizar precios (España)</string>
     <string name="home_stations_cached">%1$d estaciones en caché</string>
@@ -395,4 +398,8 @@ Solo se permiten URLs https.</string>
     <string name="fuel_biogas_cng">Biogás GNC (kg)</string>
     <string name="fuel_biogas_lng">Biogás GNL (kg)</string>
     <string name="fuel_gasoline_100">Gasolina 100</string>
+    <string name="country_italy">Italia</string>
+    <string name="country_slovenia">Eslovenia</string>
+    <string name="country_croatia">Croacia</string>
+    <string name="settings_url_italy_stations">URL de estaciones de Italia</string>
 </resources>

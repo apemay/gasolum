@@ -96,6 +96,10 @@ val appModule = module {
                         spain = current.spainUrl,
                         france = current.franceUrl,
                         portugal = current.portugalUrl,
+                        italyPrices = current.italyUrl,
+                        italyStations = current.italyStationsUrl,
+                        slovenia = current.sloveniaUrl,
+                        croatia = current.croatiaUrl,
                     )
                 },
             )

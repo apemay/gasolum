@@ -35,9 +35,11 @@ import kotlinx.coroutines.launch
 data class SettingsUiState(
     val settings: AppSettings = AppSettings(),
     val drafts: Map<Country, String> = emptyMap(),
+    val italyStationsDraft: String = "",
     val mapStyleDraft: String = "",
     val errorCountry: Country? = null,
     val mapStyleError: Boolean = false,
+    val italyStationsError: Boolean = false,
     val saved: Boolean = false,
     val cleared: Boolean = false,
     val updating: Boolean = false,
@@ -75,6 +77,7 @@ class SettingsViewModel(
                         drafts = Country.entries.associateWith { country ->
                             settings.urlFor(country).orEmpty()
                         },
+                        italyStationsDraft = settings.italyStationsUrl.orEmpty(),
                         mapStyleDraft = settings.mapStyleUrl.orEmpty(),
                         favoriteStationDetails = details,
                     )
@@ -85,6 +88,10 @@ class SettingsViewModel(
 
     fun updateMapStyleDraft(value: String) {
         _state.update { it.copy(mapStyleDraft = value, mapStyleError = false, saved = false) }
+    }
+
+    fun updateItalyStationsDraft(value: String) {
+        _state.update { it.copy(italyStationsDraft = value, italyStationsError = false, saved = false) }
     }
 
     fun updateDraft(country: Country, value: String) {
@@ -259,8 +266,15 @@ class SettingsViewModel(
             _state.update { it.copy(mapStyleError = true) }
             return false
         }
+        val italyStations = try {
+            PriceEndpoints.normalizeOverride(state.italyStationsDraft)
+        } catch (_: IllegalArgumentException) {
+            _state.update { it.copy(italyStationsError = true) }
+            return false
+        }
         save(markSaved = true) { settings ->
             normalized.entries.fold(settings) { acc, (country, url) -> acc.withUrl(country, url) }
+                .withStationsUrl(Country.IT, italyStations)
                 .copy(mapStyleUrl = mapStyle)
         }
         return true
@@ -270,13 +284,16 @@ class SettingsViewModel(
         _state.update {
             it.copy(
                 drafts = Country.entries.associateWith { "" },
+                italyStationsDraft = "",
                 mapStyleDraft = "",
                 errorCountry = null,
                 mapStyleError = false,
+                italyStationsError = false,
             )
         }
         save { settings ->
             Country.entries.fold(settings) { acc, country -> acc.withUrl(country, null) }
+                .withStationsUrl(Country.IT, null)
                 .copy(mapStyleUrl = null)
         }
     }
