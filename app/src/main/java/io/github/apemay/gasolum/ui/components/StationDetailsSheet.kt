@@ -520,9 +520,11 @@ private fun SavingsSection(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
-                text = stringResource(R.string.savings_title),
+                text = "${stringResource(R.string.savings_title)} (${vehicle.name})",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             val referenceText = if (vehicle.referencePriceMillesimal != null) {
                 stringResource(R.string.savings_reference_custom, priceText(referencePrice, price.unit))

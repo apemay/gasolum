@@ -60,7 +60,7 @@
     <string name="refuel_delete_title">Izbriši tankanje</string>
     <string name="refuel_delete_body">Ali želiš izbrisati to tankanje?</string>
     <string name="refuel_backup_hint">Tankanja in vsi drugi uporabniški podatki so vključeni v varnostno kopijo JSON.</string>
-    <string name="savings_title">Prihranki</string>
+    <string name="savings_title">Ocenjeni prihranek</string>
     <string name="savings_reference_custom">Glede na tvojo referenčno ceno: %1$s</string>
     <string name="savings_reference_median">Glede na lokalno mediano: %1$s</string>
     <string name="savings_price_difference">Razlika v ceni: %1$s €/%2$s</string>
