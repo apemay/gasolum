@@ -82,6 +82,7 @@ data class RouteUiState(
     val hideUnreachable: Boolean = true,
     val priceTiersByCountry: Map<Country, PriceTiers?> = emptyMap(),
     val favoriteStations: Set<String> = emptySet(),
+    val favoriteStationNames: Map<String, String> = emptyMap(),
     val favoriteLocations: List<FavoriteLocation> = emptyList(),
     val favoriteRoutes: List<FavoriteRoute> = emptyList(),
     val openFilter: OpenFilter = OpenFilter.ALL,
@@ -145,6 +146,7 @@ class RouteViewModel(
                     it.copy(
                         countries = settings.countries,
                         favoriteStations = settings.favoriteStations,
+                        favoriteStationNames = settings.favoriteStationNames,
                         favoriteLocations = settings.favoriteLocations,
                         favoriteRoutes = settings.favoriteRoutes,
                         openFilter = settings.openFilter,
@@ -752,7 +754,14 @@ class RouteViewModel(
                 } else {
                     settings.favoriteStations + key
                 }
-                settings.copy(favoriteStations = next)
+                settings.copy(
+                    favoriteStations = next,
+                    favoriteStationNames = if (key in next) {
+                        settings.favoriteStationNames
+                    } else {
+                        settings.favoriteStationNames - key
+                    },
+                )
             }
         }
     }

@@ -80,6 +80,7 @@ data class SettingsBackupData(
     val favoriteStations: List<String> = emptyList(),
     val favoriteLocations: List<FavoriteLocation> = emptyList(),
     val favoriteRoutes: List<FavoriteRoute> = emptyList(),
+    val favoriteStationNames: Map<String, String> = emptyMap(),
     val openFilter: String = OpenFilter.ALL.name,
     val favoritesOnly: Boolean = false,
     val routeRadiusKm: Int = 5,
@@ -163,6 +164,7 @@ class BackupManager(
                     favoriteStations = data.favoriteStations.toSet(),
                     favoriteLocations = data.favoriteLocations,
                     favoriteRoutes = data.favoriteRoutes,
+                    favoriteStationNames = data.favoriteStationNames,
                     openFilter = OpenFilter.entries.firstOrNull { it.name == data.openFilter }
                         ?: OpenFilter.ALL,
                     favoritesOnly = data.favoritesOnly && data.favoriteStations.isNotEmpty(),
@@ -252,6 +254,7 @@ class BackupManager(
         favoriteStations = favoriteStations.toList(),
         favoriteLocations = favoriteLocations,
         favoriteRoutes = favoriteRoutes,
+        favoriteStationNames = favoriteStationNames,
         openFilter = openFilter.name,
         favoritesOnly = favoritesOnly,
         routeRadiusKm = routeRadiusKm,

@@ -92,15 +92,47 @@ class SettingsViewModel(
     }
 
     fun removeFavoriteStation(key: String) = save {
-        it.copy(favoriteStations = it.favoriteStations - key)
+        it.copy(
+            favoriteStations = it.favoriteStations - key,
+            favoriteStationNames = it.favoriteStationNames - key,
+        )
+    }
+
+    fun renameFavoriteStation(key: String, name: String) = save {
+        val cleaned = name.trim()
+        it.copy(
+            favoriteStationNames = if (cleaned.isEmpty()) {
+                it.favoriteStationNames - key
+            } else {
+                it.favoriteStationNames + (key to cleaned)
+            },
+        )
     }
 
     fun removeFavoriteLocation(id: String) = save {
         it.copy(favoriteLocations = it.favoriteLocations.filterNot { location -> location.id == id })
     }
 
+    fun renameFavoriteLocation(id: String, name: String) = save {
+        val cleaned = name.trim().takeIf { it.isNotEmpty() }
+        it.copy(
+            favoriteLocations = it.favoriteLocations.map { location ->
+                if (location.id == id) location.copy(customName = cleaned) else location
+            },
+        )
+    }
+
     fun removeFavoriteRoute(id: String) = save {
         it.copy(favoriteRoutes = it.favoriteRoutes.filterNot { route -> route.id == id })
+    }
+
+    fun renameFavoriteRoute(id: String, name: String) = save {
+        val cleaned = name.trim().takeIf { it.isNotEmpty() }
+        it.copy(
+            favoriteRoutes = it.favoriteRoutes.map { route ->
+                if (route.id == id) route.copy(customName = cleaned) else route
+            },
+        )
     }
 
     fun setInterval(minutes: Int) = save { it.copy(refreshIntervalMinutes = minutes) }

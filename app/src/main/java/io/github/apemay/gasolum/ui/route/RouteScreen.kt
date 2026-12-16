@@ -489,6 +489,7 @@ fun RouteScreen(
             StationDetailsSheet(
                 station = station,
                 fuels = listOf(state.fuel),
+                customName = state.favoriteStationNames[key],
                 isFavorite = key in state.favoriteStations,
                 onToggleFavorite = { viewModel.toggleFavorite(station) },
                 detour = state.rows.firstOrNull { it.station.id == station.id }?.detour,

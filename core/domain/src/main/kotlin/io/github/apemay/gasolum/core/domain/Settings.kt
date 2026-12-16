@@ -56,6 +56,7 @@ data class AppSettings(
     val favoriteStations: Set<String> = emptySet(),
     val favoriteLocations: List<FavoriteLocation> = emptyList(),
     val favoriteRoutes: List<FavoriteRoute> = emptyList(),
+    val favoriteStationNames: Map<String, String> = emptyMap(),
     val openFilter: OpenFilter = OpenFilter.ALL,
     val favoritesOnly: Boolean = false,
     /** Automatic settings backups. */

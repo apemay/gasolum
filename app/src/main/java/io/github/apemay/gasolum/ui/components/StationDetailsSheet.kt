@@ -44,6 +44,8 @@ import io.github.apemay.gasolum.core.domain.GeoMath
 import io.github.apemay.gasolum.core.domain.GeoPoint
 import io.github.apemay.gasolum.core.domain.PriceUnit
 import io.github.apemay.gasolum.core.domain.Station
+import io.github.apemay.gasolum.core.domain.favoriteDisplayName
+import io.github.apemay.gasolum.core.domain.officialName
 import io.github.apemay.gasolum.core.domain.StationOpenState
 import io.github.apemay.gasolum.core.domain.stationOpening
 import io.github.apemay.gasolum.core.domain.routing.DetourFailure
@@ -56,6 +58,7 @@ import java.util.Locale
 fun StationDetailsSheet(
     station: Station,
     fuels: List<FuelType>,
+    customName: String? = null,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
     onDismiss: () -> Unit,
@@ -123,7 +126,7 @@ fun StationDetailsSheet(
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = station.brand.ifBlank { station.name ?: station.city },
+                        text = favoriteDisplayName(customName, station.officialName()),
                         fontSize = 16.sp,
                         lineHeight = 20.sp,
                         fontWeight = FontWeight.Bold,

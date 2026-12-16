@@ -385,4 +385,11 @@ Só são permitidos URLs https.</string>
     <string name="map_standard_view">Mapa padrão</string>
     <string name="route_detour_over_limit_value">Acima do desvio máximo (%1$d min · %2$s)</string>
     <string name="route_center">Centrar na rota</string>
+    <string name="profile_rename_title">Renomear favorito</string>
+    <string name="profile_rename_label">Nome personalizado</string>
+    <string name="profile_rename_helper">Deixa vazio para usar o nome oficial.</string>
+    <string name="profile_rename_save">Guardar</string>
+    <string name="profile_rename_cancel">Cancelar</string>
+    <string name="profile_rename_edit">Renomear</string>
+    <string name="profile_rename_official">Nome oficial: %1$s</string>
 </resources>

@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.apemay.gasolum.R
 import io.github.apemay.gasolum.core.domain.FavoriteLocation
+import io.github.apemay.gasolum.core.domain.favoriteDisplayName
 import io.github.apemay.gasolum.core.domain.PlaceResult
 
 /** Dropdown attached to a focused place field: map picker plus suggestions. */
@@ -97,7 +98,7 @@ fun PlaceDropdown(
                         favorites.take(6).forEach { favorite ->
                             DropdownRow(
                                 iconRes = R.drawable.ic_favorite_filled,
-                                title = favorite.name,
+                                title = favoriteDisplayName(favorite.customName, favorite.name),
                                 subtitle = "%.5f, %.5f".format(favorite.latitude, favorite.longitude),
                                 tint = MaterialTheme.colorScheme.primary,
                                 onClick = { onFavoriteSelected(favorite) },

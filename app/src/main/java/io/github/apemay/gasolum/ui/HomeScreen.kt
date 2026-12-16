@@ -484,6 +484,7 @@ fun HomeScreen(
             StationDetailsSheet(
                 station = station,
                 fuels = state.fuels,
+                customName = state.favoriteStationNames[key],
                 isFavorite = key in state.favoriteStations,
                 onToggleFavorite = { viewModel.toggleFavorite(station) },
                 center = state.center ?: state.userLocation,

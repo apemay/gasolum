@@ -50,6 +50,7 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
             preferences[FAVORITES] = updated.favoriteStations
             preferences[FAVORITE_LOCATIONS] = Json.encodeToString(updated.favoriteLocations)
             preferences[FAVORITE_ROUTES] = Json.encodeToString(updated.favoriteRoutes)
+            preferences[FAVORITE_STATION_NAMES] = Json.encodeToString(updated.favoriteStationNames)
             preferences[OPEN_ONLY] = updated.openFilter == OpenFilter.OPEN
             preferences[OPEN_FILTER] = updated.openFilter.name
             preferences[FAVORITES_ONLY] = updated.favoritesOnly
@@ -92,6 +93,9 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         favoriteRoutes = this[FAVORITE_ROUTES]?.let { raw ->
             runCatching { Json.decodeFromString<List<FavoriteRoute>>(raw) }.getOrNull()
         } ?: emptyList(),
+        favoriteStationNames = this[FAVORITE_STATION_NAMES]?.let { raw ->
+            runCatching { Json.decodeFromString<Map<String, String>>(raw) }.getOrNull()
+        } ?: emptyMap(),
         openFilter = when (this[OPEN_FILTER]) {
             "OPEN" -> OpenFilter.OPEN
             "CLOSED" -> OpenFilter.CLOSED
@@ -136,6 +140,7 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         val FAVORITES = stringSetPreferencesKey("favorite_stations")
         val FAVORITE_LOCATIONS = stringPreferencesKey("favorite_locations")
         val FAVORITE_ROUTES = stringPreferencesKey("favorite_routes")
+        val FAVORITE_STATION_NAMES = stringPreferencesKey("favorite_station_names")
         val OPEN_ONLY = booleanPreferencesKey("open_only")
         val OPEN_FILTER = stringPreferencesKey("open_filter")
         val FAVORITES_ONLY = booleanPreferencesKey("favorites_only")

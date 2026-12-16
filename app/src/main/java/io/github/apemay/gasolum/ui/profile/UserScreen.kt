@@ -25,8 +25,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -56,6 +58,8 @@ import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.core.domain.PriceUnit
 import io.github.apemay.gasolum.core.domain.FavoriteLocation
 import io.github.apemay.gasolum.core.domain.FavoriteRoute
+import io.github.apemay.gasolum.core.domain.favoriteDisplayName
+import io.github.apemay.gasolum.core.domain.officialName
 import io.github.apemay.gasolum.core.domain.GeoPoint
 import io.github.apemay.gasolum.core.domain.Station
 import io.github.apemay.gasolum.data.navigation.MapViewMode
@@ -89,6 +93,8 @@ fun UserScreen(
     var favoriteSectionName by rememberSaveable { mutableStateOf(FavoriteSection.Stations.name) }
     var selectedStation by remember { mutableStateOf<Station?>(null) }
     var pendingRemoval by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var renameTarget by remember { mutableStateOf<RenameTarget?>(null) }
+    var renameText by remember { mutableStateOf("") }
     val section = runCatching { ProfileSection.valueOf(sectionName) }.getOrDefault(ProfileSection.Favorites)
     val favoriteSection = runCatching { FavoriteSection.valueOf(favoriteSectionName) }
         .getOrDefault(FavoriteSection.Stations)
@@ -203,6 +209,8 @@ fun UserScreen(
                     } else {
                         state.favoriteStationDetails.forEach { station ->
                             val key = "${station.id.country.isoCode}:${station.id.sourceId}"
+                            val officialName = station.officialName()
+                            val customName = state.settings.favoriteStationNames[key]
                             val fuel = state.settings.fuels.firstOrNull { station.priceOf(it) != null }
                                 ?: station.prices.firstOrNull()?.fuel
                             val price = fuel?.let(station::priceOf)
@@ -216,12 +224,21 @@ fun UserScreen(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
-                                            text = station.brand.ifBlank { station.city },
+                                            text = favoriteDisplayName(customName, officialName),
                                             style = MaterialTheme.typography.titleSmall,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f),
                                         )
+                                        RenameButton {
+                                            renameTarget = RenameTarget(
+                                                kind = FavoriteKind.Station,
+                                                id = key,
+                                                officialName = officialName,
+                                                currentName = customName.orEmpty(),
+                                            )
+                                            renameText = customName.orEmpty()
+                                        }
                                         if (fuel != null && price != null) {
                                             FuelPriceChip(fuel, price)
                                         }
@@ -241,7 +258,7 @@ fun UserScreen(
                                     onClick = {
                                         navigator.openStation(
                                             station.location,
-                                            station.brand.ifBlank { station.city },
+                                            station.officialName(),
                                         )
                                     },
                                 )
@@ -268,12 +285,24 @@ fun UserScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = place.name,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = favoriteDisplayName(place.customName, place.name),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        RenameButton {
+                                            renameTarget = RenameTarget(
+                                                kind = FavoriteKind.Location,
+                                                id = place.id,
+                                                officialName = place.name,
+                                                currentName = place.customName.orEmpty(),
+                                            )
+                                            renameText = place.customName.orEmpty()
+                                        }
+                                    }
                                     Text(
                                         text = "%.5f, %.5f".format(place.latitude, place.longitude),
                                         style = MaterialTheme.typography.bodySmall,
@@ -321,12 +350,25 @@ fun UserScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "${route.originName} → ${route.destinationName}",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
+                                    val officialName = "${route.originName} → ${route.destinationName}"
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = favoriteDisplayName(route.customName, officialName),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        RenameButton {
+                                            renameTarget = RenameTarget(
+                                                kind = FavoriteKind.Route,
+                                                id = route.id,
+                                                officialName = officialName,
+                                                currentName = route.customName.orEmpty(),
+                                            )
+                                            renameText = route.customName.orEmpty()
+                                        }
+                                    }
                                 }
                                 SmallAction(
                                     iconRes = R.drawable.ic_route,
@@ -376,6 +418,49 @@ fun UserScreen(
         )
     }
 
+    renameTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { renameTarget = null },
+            title = { Text(stringResource(R.string.profile_rename_title)) },
+            text = {
+                Column {
+                    Text(
+                        text = stringResource(R.string.profile_rename_official, target.officialName),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedTextField(
+                        value = renameText,
+                        onValueChange = { renameText = it },
+                        label = { Text(stringResource(R.string.profile_rename_label)) },
+                        singleLine = true,
+                        supportingText = {
+                            Text(stringResource(R.string.profile_rename_helper))
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    when (target.kind) {
+                        FavoriteKind.Station -> viewModel.renameFavoriteStation(target.id, renameText)
+                        FavoriteKind.Location -> viewModel.renameFavoriteLocation(target.id, renameText)
+                        FavoriteKind.Route -> viewModel.renameFavoriteRoute(target.id, renameText)
+                    }
+                    renameTarget = null
+                }) {
+                    Text(stringResource(R.string.profile_rename_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { renameTarget = null }) {
+                    Text(stringResource(R.string.profile_rename_cancel))
+                }
+            },
+        )
+    }
+
     selectedStation?.let { station ->
         val key = "${station.id.country.isoCode}:${station.id.sourceId}"
         ModalBottomSheet(
@@ -386,6 +471,7 @@ fun UserScreen(
             StationDetailsSheet(
                 station = station,
                 fuels = state.settings.fuels,
+                customName = state.settings.favoriteStationNames[key],
                 isFavorite = true,
                 onToggleFavorite = {
                     viewModel.removeFavoriteStation(key)
@@ -394,12 +480,33 @@ fun UserScreen(
                 onNavigate = {
                     navigator.openStation(
                         station.location,
-                        station.brand.ifBlank { station.city },
+                        station.officialName(),
                     )
                 },
                 onDismiss = { selectedStation = null },
             )
         }
+    }
+}
+
+private enum class FavoriteKind { Station, Location, Route }
+
+private data class RenameTarget(
+    val kind: FavoriteKind,
+    val id: String,
+    val officialName: String,
+    val currentName: String,
+)
+
+@Composable
+private fun RenameButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(28.dp)) {
+        Icon(
+            painter = painterResource(R.drawable.ic_edit),
+            contentDescription = stringResource(R.string.profile_rename_edit),
+            modifier = Modifier.size(16.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

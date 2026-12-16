@@ -70,6 +70,7 @@ data class HomeUiState(
     val routeRadiusKm: Int = 5,
     val routeMaxDetourMinutes: Int = 5,
     val favoriteStations: Set<String> = emptySet(),
+    val favoriteStationNames: Map<String, String> = emptyMap(),
     val favoriteLocations: List<FavoriteLocation> = emptyList(),
     val sort: StationSort = StationSort.PRICE,
     val favoritesOnly: Boolean = false,
@@ -224,7 +225,14 @@ class HomeViewModel(
                 } else {
                     settings.favoriteStations + key
                 }
-                settings.copy(favoriteStations = next)
+                settings.copy(
+                    favoriteStations = next,
+                    favoriteStationNames = if (key in next) {
+                        settings.favoriteStationNames
+                    } else {
+                        settings.favoriteStationNames - key
+                    },
+                )
             }
         }
     }
@@ -439,6 +447,7 @@ class HomeViewModel(
                         routeRadiusKm = settings.routeRadiusKm,
                         routeMaxDetourMinutes = settings.routeMaxDetourMinutes,
                         favoriteStations = settings.favoriteStations,
+                        favoriteStationNames = settings.favoriteStationNames,
                         favoriteLocations = settings.favoriteLocations,
                         mapStyleUrl = MapStyle.resolve(settings, themeResolver.isSystemDark()),
                     )
