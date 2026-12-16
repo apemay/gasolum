@@ -4,6 +4,7 @@
  */
 package io.github.apemay.gasolum.ui.route
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.apemay.gasolum.core.domain.Country
@@ -45,7 +46,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -113,6 +117,7 @@ class RouteViewModel(
     private var destinationJob: Job? = null
     private var routeJob: Job? = null
     private var detourJob: Job? = null
+    private var routeGeneration = 0
     private var prepared: PreparedDetours? = null
     private var detourGeneration = 0
     private var lastRouteConfig: Pair<Int, Int>? = null
@@ -291,6 +296,7 @@ class RouteViewModel(
     }
 
     fun cancelCalculation() {
+        routeGeneration++
         routeJob?.cancel()
         detourJob?.cancel()
         prepared = null
@@ -378,6 +384,7 @@ class RouteViewModel(
         detourJob?.cancel()
         prepared = null
         detourGeneration++
+        val generation = ++routeGeneration
         val current = _state.value
         val origin = current.origin
         val destination = current.destination
@@ -397,10 +404,28 @@ class RouteViewModel(
         if (origin == null || destination == null) return
         routeJob = viewModelScope.launch {
             delay(500)
+            if (generation != routeGeneration) return@launch
             val latest = _state.value
             val from = latest.origin ?: return@launch
             val to = latest.destination ?: return@launch
-            runRoute(from, to, latest.countries, latest.fuel)
+            try {
+                runRoute(from, to, latest.countries, latest.fuel)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                Log.e("RouteViewModel", "route calculation failed", error)
+                if (generation == routeGeneration) {
+                    _state.update {
+                        it.copy(
+                            status = RouteStatus.Error,
+                            error = RouteError.Generic,
+                            rows = emptyList(),
+                            candidatesDone = 0,
+                            candidatesTotal = 0,
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -410,6 +435,7 @@ class RouteViewModel(
         countries: Set<Country>,
         fuel: FuelType,
     ) {
+        currentCoroutineContext().ensureActive()
         val missing = segments.tilesFor(origin, destination).filterNot(segments::isInstalled)
         if (missing.isNotEmpty()) {
             _state.update { it.copy(status = RouteStatus.Downloading, progress = 0, error = null) }
@@ -425,6 +451,7 @@ class RouteViewModel(
                 }
             }
         }
+        currentCoroutineContext().ensureActive()
         val settings = settingsRepository.current()
         val config = DetourConfig(
             maxRadiusMetres = settings.routeRadiusKm * 1_000,
@@ -445,6 +472,7 @@ class RouteViewModel(
                 candidatesTotal = 0,
             )
         }
+        currentCoroutineContext().ensureActive()
         var all = stations.allFor(countries)
         var attempts = 0
         while (all.isEmpty() && attempts < 12) {
@@ -489,6 +517,7 @@ class RouteViewModel(
                 _state.update { it.copy(rows = rows, candidatesTotal = rows.size) }
             },
         )
+        currentCoroutineContext().ensureActive()
         if (plan == null) {
             _state.update { it.copy(status = RouteStatus.Error, error = RouteError.NoRoute) }
             return
