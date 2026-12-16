@@ -126,6 +126,9 @@ import io.github.apemay.gasolum.ui.map.StationMapView
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import io.github.apemay.gasolum.ui.route.RouteScreen
+import io.github.apemay.gasolum.ui.profile.RefuelDialog
+import io.github.apemay.gasolum.ui.profile.RefuelViewModel
+import io.github.apemay.gasolum.ui.profile.refuelViewModelFactory
 import io.github.apemay.gasolum.ui.route.RouteStatus
 import kotlinx.coroutines.delay
 import org.koin.core.context.GlobalContext
@@ -142,6 +145,7 @@ fun HomeScreen(
 ) {
     val viewModel: HomeViewModel = viewModel(factory = homeViewModelFactory())
     val state by viewModel.state.collectAsState()
+    val refuelViewModel: RefuelViewModel = viewModel(factory = refuelViewModelFactory())
     var showMap by rememberSaveable { mutableStateOf(true) }
     var filtersOpen by rememberSaveable { mutableStateOf(false) }
     val navigationState: NavigationStateRepository = remember { GlobalContext.get().get() }
@@ -161,6 +165,7 @@ fun HomeScreen(
         viewModel.reloadNavigation()
     }
     var selected by remember { mutableStateOf<Station?>(null) }
+    var refuelStation by remember { mutableStateOf<Station?>(null) }
     var showLocationDialog by remember { mutableStateOf(false) }
     var pickingOnMap by remember { mutableStateOf(false) }
     var mapCenter by remember { mutableStateOf<io.github.apemay.gasolum.core.domain.GeoPoint?>(null) }
@@ -326,7 +331,7 @@ fun HomeScreen(
                             stations = state.stations,
                             styleUrl = state.mapStyleUrl,
                             center = state.center,
-                            fuel = state.fuels.firstOrNull(),
+                            fuel = state.activeVehicle?.fuel ?: state.fuels.firstOrNull(),
                             priceTiersByCountry = state.priceTiersByCountry,
                             countries = state.countries,
                             radiusMetres = state.center?.let { state.radiusKm * 1000 },
@@ -487,10 +492,25 @@ fun HomeScreen(
                 onToggleFavorite = { viewModel.toggleFavorite(station) },
                 center = state.center ?: state.userLocation,
                 freshnessAgeMinutes = state.freshnessAgeMinutes,
+                activeVehicle = state.activeVehicle,
                 onNavigate = { viewModel.openStation(station) },
+                onAddRefuel = { refuelStation = station },
                 onDismiss = { selected = null },
             )
         }
+    }
+
+    refuelStation?.let { station ->
+        RefuelDialog(
+            station = station,
+            vehicles = state.vehicles,
+            activeVehicle = state.activeVehicle,
+            onDismiss = { refuelStation = null },
+            onSave = { entry ->
+                refuelViewModel.add(entry)
+                refuelStation = null
+            },
+        )
     }
 
     if (state.wifiWarning) {

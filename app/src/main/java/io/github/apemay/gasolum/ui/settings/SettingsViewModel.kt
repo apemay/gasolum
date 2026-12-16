@@ -13,6 +13,7 @@ import io.github.apemay.gasolum.core.domain.Country
 import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.core.domain.MapTheme
 import io.github.apemay.gasolum.core.domain.ThemeMode
+import io.github.apemay.gasolum.core.domain.VehicleProfile
 import io.github.apemay.gasolum.core.domain.RefreshPricesUseCase
 import io.github.apemay.gasolum.core.domain.RefreshReport
 import io.github.apemay.gasolum.core.domain.SettingsRepository
@@ -169,7 +170,48 @@ class SettingsViewModel(
 
     fun setHideUnreachable(enabled: Boolean) = save { it.copy(hideUnreachableStations = enabled) }
 
-    fun setFuels(fuels: List<FuelType>) = save { it.copy(fuels = fuels) }
+    fun setFuels(fuels: List<FuelType>): Boolean {
+        if (fuels.isEmpty()) return false
+        if (_state.value.settings.vehicles.any { it.fuel !in fuels }) return false
+        save { it.copy(fuels = fuels) }
+        return true
+    }
+
+    fun saveVehicle(vehicle: VehicleProfile, makeActive: Boolean) {
+        save { current ->
+            val existing = current.vehicles.any { it.id == vehicle.id }
+            val next = if (existing) {
+                current.vehicles.map { if (it.id == vehicle.id) vehicle else it }
+            } else {
+                current.vehicles + vehicle
+            }
+            val updated = current.copy(vehicles = next).withFuelAvailable(vehicle.fuel)
+            when {
+                makeActive -> updated.withActiveVehicle(vehicle.id)
+                updated.activeVehicle?.id == vehicle.id -> updated.withPrimaryFuel(vehicle.fuel)
+                updated.activeVehicle == null -> updated.withActiveVehicle(vehicle.id)
+                else -> updated
+            }
+        }
+    }
+
+    fun setActiveVehicle(id: String) {
+        save { current ->
+            if (current.vehicles.any { it.id == id }) current.withActiveVehicle(id) else current
+        }
+    }
+
+    fun deleteVehicle(id: String) {
+        save { current ->
+            val remaining = current.vehicles.filterNot { it.id == id }
+            val next = current.copy(vehicles = remaining)
+            when {
+                remaining.isEmpty() -> next.copy(activeVehicleId = null)
+                current.activeVehicle?.id == id -> next.withActiveVehicle(remaining.first().id)
+                else -> next
+            }
+        }
+    }
 
     fun setLanguage(tag: String?) {
         save { it.copy(languageTag = tag) }

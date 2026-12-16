@@ -4,6 +4,8 @@
  */
 package io.github.apemay.gasolum.core.domain
 
+import kotlinx.serialization.Serializable
+
 /**
  * Canonical fuel catalogue, independent of how each official source names them.
  * Anything not listed here is ignored during normalization.
@@ -12,6 +14,7 @@ package io.github.apemay.gasolum.core.domain
  * countries and by volume (m³) in others. Keeping them as separate canonical
  * types prevents sorting or price tiers from comparing €/kg with €/m³.
  */
+@Serializable
 enum class FuelType(val id: String, val isAutomotive: Boolean) {
     GASOLINE_95_E5("gasoline_95_e5", true),
     GASOLINE_95_E10("gasoline_95_e10", true),

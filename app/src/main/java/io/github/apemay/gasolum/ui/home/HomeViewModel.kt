@@ -8,6 +8,7 @@ import io.github.apemay.gasolum.core.domain.AppSettings
 import io.github.apemay.gasolum.core.domain.Country
 import io.github.apemay.gasolum.core.domain.FavoriteLocation
 import io.github.apemay.gasolum.core.domain.FuelType
+import io.github.apemay.gasolum.core.domain.VehicleProfile
 import io.github.apemay.gasolum.core.domain.favoriteLocationId
 import io.github.apemay.gasolum.core.domain.GeocodingRepository
 import io.github.apemay.gasolum.core.domain.GeoMath
@@ -75,6 +76,8 @@ data class HomeUiState(
     val sort: StationSort = StationSort.PRICE,
     val favoritesOnly: Boolean = false,
     val openFilter: OpenFilter = OpenFilter.ALL,
+    val vehicles: List<VehicleProfile> = emptyList(),
+    val activeVehicle: VehicleProfile? = null,
 )
 
 @OptIn(ExperimentalTime::class)
@@ -159,6 +162,9 @@ class HomeViewModel(
         viewModelScope.launch {
             settingsRepository.update { settings ->
                 val current = settings.fuels
+                if (fuel in current && current.size > 1 && settings.vehicles.any { it.fuel == fuel }) {
+                    return@update settings
+                }
                 val updated = when {
                     fuel in current && current.size > 1 -> current - fuel
                     fuel !in current -> current + fuel
@@ -452,6 +458,8 @@ class HomeViewModel(
                         favoriteStationNames = settings.favoriteStationNames,
                         favoriteLocations = settings.favoriteLocations,
                         mapStyleUrl = MapStyle.resolve(settings, themeResolver.isSystemDark()),
+                        vehicles = settings.vehicles,
+                        activeVehicle = settings.activeVehicle,
                     )
                 }
                 if (filtersChanged || favoritesChanged) loadList()
@@ -521,7 +529,7 @@ class HomeViewModel(
                         OpenFilter.CLOSED -> stationOpening(station).state == StationOpenState.CLOSED
                     }
                 }
-            val primary = current.fuels.firstOrNull() ?: FuelType.DIESEL_A
+            val primary = current.activeVehicle?.fuel ?: current.fuels.firstOrNull() ?: FuelType.DIESEL_A
             val sorted = when (current.sort) {
                 StationSort.PRICE -> filtered.sortedWith(
                     compareBy(

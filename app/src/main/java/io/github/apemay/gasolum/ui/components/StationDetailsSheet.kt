@@ -25,9 +25,12 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,7 +42,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.apemay.gasolum.R
+import io.github.apemay.gasolum.core.domain.FuelMoney
 import io.github.apemay.gasolum.core.domain.FuelType
+import io.github.apemay.gasolum.core.domain.StationRepository
+import io.github.apemay.gasolum.core.domain.VehicleProfile
+import io.github.apemay.gasolum.core.domain.defaultPriceUnit
 import io.github.apemay.gasolum.core.domain.GeoMath
 import io.github.apemay.gasolum.core.domain.GeoPoint
 import io.github.apemay.gasolum.core.domain.PriceUnit
@@ -52,6 +59,7 @@ import io.github.apemay.gasolum.core.domain.routing.DetourFailure
 import io.github.apemay.gasolum.core.domain.routing.DetourLoadState
 import io.github.apemay.gasolum.core.domain.routing.DetourResult
 import java.time.ZonedDateTime
+import org.koin.core.context.GlobalContext
 import java.util.Locale
 
 @Composable
@@ -68,6 +76,8 @@ fun StationDetailsSheet(
     detourState: DetourLoadState? = null,
     detourFailure: DetourFailure? = null,
     freshnessAgeMinutes: Long? = null,
+    activeVehicle: VehicleProfile? = null,
+    onAddRefuel: (() -> Unit)? = null,
 ) {
     val now = remember { ZonedDateTime.now() }
     val opening = remember(station.openingHours, station.is24h, now.toLocalDate()) {
@@ -285,6 +295,35 @@ fun StationDetailsSheet(
             }
         }
 
+        onAddRefuel?.let { register ->
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = register,
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_local_gas_station),
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = stringResource(R.string.refuel_register),
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+        }
+
+        activeVehicle?.let { vehicle ->
+            Spacer(modifier = Modifier.height(8.dp))
+            SavingsSection(
+                station = station,
+                vehicle = vehicle,
+                detour = detour,
+            )
+        }
+
         Spacer(modifier = Modifier.height(10.dp))
         if (prices.isNotEmpty()) {
             Text(
@@ -373,6 +412,139 @@ private fun OpeningChip(state: StationOpenState) {
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
         )
     }
+}
+
+@Composable
+private fun SavingsSection(
+    station: Station,
+    vehicle: VehicleProfile,
+    detour: DetourResult?,
+) {
+    val price = station.priceOf(vehicle.fuel) ?: return
+    val stationRepository: StationRepository = remember { GlobalContext.get().get() }
+    val reference by produceState<Int?>(
+        initialValue = vehicle.referencePriceMillesimal,
+        station.id,
+        vehicle.id,
+        vehicle.fuel,
+        vehicle.referencePriceMillesimal,
+    ) {
+        value = vehicle.referencePriceMillesimal ?: runCatching {
+            stationRepository.referencePrice(station, vehicle.fuel)
+        }.getOrNull()
+    }
+    val referencePrice = reference ?: return
+    val quantityAmount = vehicle.usualFillAmount ?: vehicle.tankAmount
+    val quantityMilli = quantityAmount?.let { (it * 1000).toLong() }?.takeIf { it > 0 }
+    val estimate = quantityMilli?.let {
+        FuelMoney.savings(
+            priceMillesimal = price.price.value,
+            referenceMillesimal = referencePrice,
+            quantityMilli = it,
+            consumptionPer100Km = vehicle.consumptionPer100Km,
+            detourDistanceMetres = detour?.detourDistanceMetres,
+        )
+    }
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.savings_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            val referenceText = if (vehicle.referencePriceMillesimal != null) {
+                stringResource(R.string.savings_reference_custom, priceText(referencePrice, price.unit))
+            } else {
+                stringResource(R.string.savings_reference_median, priceText(referencePrice, price.unit))
+            }
+            Text(
+                text = referenceText,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            val difference = referencePrice - price.price.value
+            Text(
+                text = stringResource(
+                    R.string.savings_price_difference,
+                    signedPrice(difference),
+                    unitSuffix(price.unit),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            if (estimate != null) {
+                Text(
+                    text = stringResource(
+                        R.string.savings_gross,
+                        signedMoney(estimate.grossCents),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                if (detour != null) {
+                    val detourCost = estimate.detourCostCents
+                    val net = estimate.netCents
+                    if (detourCost != null && net != null) {
+                        Text(
+                            text = stringResource(
+                                R.string.savings_detour_cost,
+                                signedMoney(-detourCost),
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.savings_net,
+                                signedMoney(net),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (net >= 0) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.error
+                            },
+                        )
+                    } else if (vehicle.consumptionPer100Km == null) {
+                        Text(
+                            text = stringResource(R.string.savings_missing_consumption),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            } else {
+                Text(
+                    text = stringResource(R.string.savings_missing_quantity),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+private fun signedPrice(difference: Int): String {
+    val sign = when {
+        difference > 0 -> "+"
+        difference < 0 -> "−"
+        else -> ""
+    }
+    return "$sign${String.format(Locale.getDefault(), "%.3f", kotlin.math.abs(difference) / 1000.0)}"
+}
+
+private fun signedMoney(cents: Long): String {
+    val sign = when {
+        cents > 0 -> "+"
+        cents < 0 -> "−"
+        else -> ""
+    }
+    return "$sign${String.format(Locale.getDefault(), "%.2f", kotlin.math.abs(cents) / 100.0)} €"
 }
 
 private fun priceText(millesimal: Int, unit: PriceUnit): String {

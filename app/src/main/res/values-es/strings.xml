@@ -274,9 +274,9 @@ Solo se permiten URLs https.</string>
     <string name="open_filter_open">Abiertas</string>
     <string name="open_filter_closed">Cerradas</string>
     <string name="settings_backup_create">Crear copia de seguridad</string>
-    <string name="settings_backup_create_summary">Guarda todos los ajustes y favoritos en un archivo JSON.</string>
+    <string name="settings_backup_create_summary">Guarda ajustes, vistas, coches y repostajes en un único archivo JSON.</string>
     <string name="settings_backup_restore">Restaurar copia</string>
-    <string name="settings_backup_restore_summary">Carga ajustes y favoritos desde un archivo JSON.</string>
+    <string name="settings_backup_restore_summary">Carga ajustes, vistas, coches y repostajes desde un único archivo JSON.</string>
     <string name="settings_backup_auto">Copias automáticas</string>
     <string name="settings_backup_auto_summary">Crea una copia al abrir la app si ha pasado el intervalo.</string>
     <string name="settings_backup_interval">Periodicidad de la copia</string>

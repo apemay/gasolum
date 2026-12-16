@@ -87,6 +87,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.apemay.gasolum.R
+import io.github.apemay.gasolum.ui.profile.RefuelDialog
+import io.github.apemay.gasolum.ui.profile.RefuelViewModel
+import io.github.apemay.gasolum.ui.profile.refuelViewModelFactory
 import io.github.apemay.gasolum.core.domain.Country
 import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.core.domain.PriceTiers
@@ -158,6 +161,8 @@ fun RouteScreen(
 ) {
     val viewModel: RouteViewModel = viewModel(factory = routeViewModelFactory())
     val state by viewModel.state.collectAsState()
+    val refuelViewModel: RefuelViewModel = viewModel(factory = refuelViewModelFactory())
+    var refuelStation by remember { mutableStateOf<Station?>(null) }
     val originFavorite = state.origin?.let { point ->
         state.favoriteLocations.any { it.id == favoriteLocationId(point) }
     } == true
@@ -498,10 +503,25 @@ fun RouteScreen(
                 detour = state.rows.firstOrNull { it.station.id == station.id }?.detour,
                 detourState = state.rows.firstOrNull { it.station.id == station.id }?.state,
                 detourFailure = state.rows.firstOrNull { it.station.id == station.id }?.failure,
+                activeVehicle = state.activeVehicle,
                 onNavigate = { viewModel.openStation(station) },
+                onAddRefuel = { refuelStation = station },
                 onDismiss = { selectedStation = null },
             )
         }
+    }
+
+    refuelStation?.let { station ->
+        RefuelDialog(
+            station = station,
+            vehicles = state.vehicles,
+            activeVehicle = state.activeVehicle,
+            onDismiss = { refuelStation = null },
+            onSave = { entry ->
+                refuelViewModel.add(entry)
+                refuelStation = null
+            },
+        )
     }
 
     val activeBounds = when (focusedField) {

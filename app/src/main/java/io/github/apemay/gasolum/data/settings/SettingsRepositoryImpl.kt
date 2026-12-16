@@ -22,6 +22,7 @@ import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.core.domain.MapTheme
 import io.github.apemay.gasolum.core.domain.OpenFilter
 import io.github.apemay.gasolum.core.domain.ThemeMode
+import io.github.apemay.gasolum.core.domain.VehicleProfile
 import io.github.apemay.gasolum.core.domain.SettingsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.encodeToString
@@ -74,10 +75,17 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
             preferences[ROUTE_RADIUS] = updated.routeRadiusKm
             preferences[ROUTE_DETOUR] = updated.routeMaxDetourMinutes
             preferences[HIDE_UNREACHABLE] = updated.hideUnreachableStations
+            preferences[VEHICLES] = Json.encodeToString(updated.vehicles)
+            preferences[ACTIVE_VEHICLE_ID] = updated.activeVehicleId.orEmpty()
         }
     }
 
-    private fun Preferences.toSettings(): AppSettings = AppSettings(
+    private fun Preferences.toSettings(): AppSettings {
+        val vehicles = this[VEHICLES]?.let { raw ->
+            runCatching { Json.decodeFromString<List<VehicleProfile>>(raw) }.getOrNull()
+        } ?: emptyList()
+        val storedActiveId = this[ACTIVE_VEHICLE_ID]?.takeIf { it.isNotBlank() }
+        return AppSettings(
         refreshIntervalMinutes = this[INTERVAL] ?: AppSettings.DEFAULT_INTERVAL_MINUTES,
         wifiOnlyUpdates = this[WIFI_ONLY] ?: false,
         spainUrl = this[SPAIN_URL]?.takeIf { it.isNotBlank() },
@@ -135,7 +143,11 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
             "DARK" -> MapTheme.NIGHT
             else -> MapTheme.entries.firstOrNull { it.name == this[MAP_THEME] } ?: MapTheme.AUTO
         },
+        vehicles = vehicles,
+        activeVehicleId = storedActiveId?.takeIf { id -> vehicles.any { it.id == id } }
+            ?: vehicles.firstOrNull()?.id,
     )
+    }
 
     private companion object {
         val INTERVAL = intPreferencesKey("refresh_interval_minutes")
@@ -172,5 +184,7 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         val ROUTE_RADIUS = intPreferencesKey("route_radius_km")
         val ROUTE_DETOUR = intPreferencesKey("route_max_detour")
         val HIDE_UNREACHABLE = booleanPreferencesKey("hide_unreachable_stations")
+        val VEHICLES = stringPreferencesKey("vehicles")
+        val ACTIVE_VEHICLE_ID = stringPreferencesKey("active_vehicle_id")
     }
 }

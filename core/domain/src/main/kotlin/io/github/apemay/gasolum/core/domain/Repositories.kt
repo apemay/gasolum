@@ -68,6 +68,18 @@ interface StationRepository {
     /** Cut points for the three price tiers of a country and fuel (in thousandths). */
     suspend fun priceTiers(country: Country, fuel: FuelType): PriceTiers?
 
+    /**
+     * Median price of the same fuel around a station, excluding the station
+     * itself. Returns null when fewer than [minStations] comparable stations
+     * exist, so the UI can avoid a misleading reference.
+     */
+    suspend fun referencePrice(
+        station: Station,
+        fuel: FuelType,
+        radiusMetres: Int = 10_000,
+        minStations: Int = 5,
+    ): Int?
+
     /** Deletes all downloaded data. */
     suspend fun deleteAll()
 }

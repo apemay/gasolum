@@ -19,6 +19,10 @@ import io.github.apemay.gasolum.core.domain.SettingsRepository
 import io.github.apemay.gasolum.core.domain.ThemeMode
 import io.github.apemay.gasolum.data.navigation.MapViewMode
 import io.github.apemay.gasolum.data.navigation.MapViewport
+import io.github.apemay.gasolum.data.refuel.RefuelRepository
+import io.github.apemay.gasolum.core.domain.PriceUnit
+import io.github.apemay.gasolum.core.domain.RefuelEntry
+import io.github.apemay.gasolum.core.domain.VehicleProfile
 import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
 import io.github.apemay.gasolum.core.domain.GeoPoint
 import java.time.ZonedDateTime
@@ -31,10 +35,43 @@ import kotlinx.serialization.json.Json
 @Serializable
 data class SettingsBackup(
     val app: String = "gasolum",
-    val version: Int = 2,
+    val version: Int = 3,
     val createdAt: String,
     val settings: SettingsBackupData,
     val navigation: NavigationBackupData? = null,
+    val refuelings: List<BackupRefuel>? = null,
+)
+
+@Serializable
+data class BackupVehicle(
+    val id: String,
+    val name: String,
+    val fuelId: String,
+    val consumptionPer100Km: Double? = null,
+    val tankAmount: Double? = null,
+    val usualFillAmount: Double? = null,
+    val referencePriceMillesimal: Int? = null,
+)
+
+@Serializable
+data class BackupRefuel(
+    val id: Long = 0,
+    val vehicleId: String? = null,
+    val filledAt: Long,
+    val stationKey: String,
+    val stationName: String,
+    val brand: String,
+    val address: String,
+    val city: String,
+    val latitude: Double,
+    val longitude: Double,
+    val fuelId: String,
+    val priceMillesimal: Int,
+    val quantityMilli: Long,
+    val unit: String,
+    val totalCents: Long,
+    val referencePriceMillesimal: Int? = null,
+    val notes: String? = null,
 )
 
 @Serializable
@@ -93,12 +130,16 @@ data class SettingsBackupData(
     val hideUnreachableStations: Boolean = true,
     val autoBackupEnabled: Boolean = false,
     val autoBackupIntervalDays: Int = 7,
+    val vehicles: List<BackupVehicle>? = null,
+    val activeVehicleId: String? = null,
+    val onboardingDone: Boolean? = null,
 )
 
 class BackupManager(
     private val context: Context,
     private val settings: SettingsRepository,
     private val navigation: NavigationStateRepository,
+    private val refuels: RefuelRepository,
 ) {
     private val json = Json {
         prettyPrint = true
@@ -117,6 +158,7 @@ class BackupManager(
                 SettingsBackup(
                     createdAt = java.time.Instant.now().toString(),
                     settings = settings.current().toBackupData(),
+                    refuelings = refuels.all().map { it.toBackupRefuel() },
                     navigation = NavigationBackupData(
                         lastMode = nav.lastMode,
                         homeQuery = nav.homeQuery,
@@ -184,7 +226,16 @@ class BackupManager(
                     autoBackupIntervalDays = data.autoBackupIntervalDays
                         .takeIf { it in AppSettings.BACKUP_INTERVAL_OPTIONS }
                         ?: current.autoBackupIntervalDays,
-                )
+                    vehicles = data.vehicles?.let { vehicles ->
+                        vehicles.mapNotNull { it.toDomainOrNull() }
+                    } ?: current.vehicles,
+                    activeVehicleId = if (data.vehicles != null) data.activeVehicleId else current.activeVehicleId,
+                    onboardingDone = data.onboardingDone ?: current.onboardingDone,
+                ).let { restored ->
+                    val active = restored.activeVehicle
+                    if (active == null) restored else restored.withPrimaryFuel(active.fuel)
+                        .copy(activeVehicleId = active.id)
+                }
             }
             backup.navigation?.let { nav ->
                 navigation.saveHome(nav.homeQuery, nav.homeCenter?.toGeoPoint())
@@ -208,6 +259,9 @@ class BackupManager(
                         nav.routeView?.let { put(MapViewMode.ROUTE, it.toViewport()) }
                     },
                 )
+            }
+            backup.refuelings?.let { rows ->
+                refuels.replaceAll(rows.mapNotNull { it.toDomainOrNull() })
             }
             settings.current()
         }
@@ -281,5 +335,75 @@ class BackupManager(
         hideUnreachableStations = hideUnreachableStations,
         autoBackupEnabled = autoBackupEnabled,
         autoBackupIntervalDays = autoBackupIntervalDays,
+        vehicles = vehicles.map { it.toBackupVehicle() },
+        activeVehicleId = activeVehicleId,
+        onboardingDone = onboardingDone,
+    )
+}
+
+private fun VehicleProfile.toBackupVehicle() = BackupVehicle(
+    id = id,
+    name = name,
+    fuelId = fuel.id,
+    consumptionPer100Km = consumptionPer100Km,
+    tankAmount = tankAmount,
+    usualFillAmount = usualFillAmount,
+    referencePriceMillesimal = referencePriceMillesimal,
+)
+
+private fun BackupVehicle.toDomainOrNull(): VehicleProfile? {
+    val fuel = FuelType.fromId(fuelId) ?: return null
+    return VehicleProfile(
+        id = id,
+        name = name,
+        fuel = fuel,
+        consumptionPer100Km = consumptionPer100Km,
+        tankAmount = tankAmount,
+        usualFillAmount = usualFillAmount,
+        referencePriceMillesimal = referencePriceMillesimal,
+    )
+}
+
+private fun RefuelEntry.toBackupRefuel() = BackupRefuel(
+    id = id,
+    vehicleId = vehicleId,
+    filledAt = filledAt,
+    stationKey = stationKey,
+    stationName = stationName,
+    brand = brand,
+    address = address,
+    city = city,
+    latitude = latitude,
+    longitude = longitude,
+    fuelId = fuel.id,
+    priceMillesimal = priceMillesimal,
+    quantityMilli = quantityMilli,
+    unit = unit.name,
+    totalCents = totalCents,
+    referencePriceMillesimal = referencePriceMillesimal,
+    notes = notes,
+)
+
+private fun BackupRefuel.toDomainOrNull(): RefuelEntry? {
+    val fuel = FuelType.fromId(fuelId) ?: return null
+    val priceUnit = runCatching { PriceUnit.valueOf(unit) }.getOrNull() ?: return null
+    return RefuelEntry(
+        id = id,
+        vehicleId = vehicleId,
+        filledAt = filledAt,
+        stationKey = stationKey,
+        stationName = stationName,
+        brand = brand,
+        address = address,
+        city = city,
+        latitude = latitude,
+        longitude = longitude,
+        fuel = fuel,
+        priceMillesimal = priceMillesimal,
+        quantityMilli = quantityMilli,
+        unit = priceUnit,
+        totalCents = totalCents,
+        referencePriceMillesimal = referencePriceMillesimal,
+        notes = notes,
     )
 }

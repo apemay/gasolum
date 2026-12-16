@@ -274,9 +274,9 @@ Dopušteni su samo HTTPS URL-ovi.</string>
     <string name="open_filter_open">Otvorene</string>
     <string name="open_filter_closed">Zatvorene</string>
     <string name="settings_backup_create">Stvori sigurnosnu kopiju</string>
-    <string name="settings_backup_create_summary">Spremi sve postavke i favorite u JSON datoteku.</string>
+    <string name="settings_backup_create_summary">Sprema sve postavke, prikaze, automobile i zapise o točenju u jednu JSON datoteku.</string>
     <string name="settings_backup_restore">Vrati sigurnosnu kopiju</string>
-    <string name="settings_backup_restore_summary">Učitaj postavke i favorite iz JSON datoteke.</string>
+    <string name="settings_backup_restore_summary">Učitava sve postavke, prikaze, automobile i zapise o točenju iz jedne JSON datoteke.</string>
     <string name="settings_backup_auto">Automatske sigurnosne kopije</string>
     <string name="settings_backup_auto_summary">Stvori kopiju pri otvaranju aplikacije ako je interval prošao.</string>
     <string name="settings_backup_interval">Učestalost sigurnosnih kopija</string>

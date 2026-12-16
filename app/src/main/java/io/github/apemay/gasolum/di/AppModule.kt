@@ -17,8 +17,10 @@ import io.github.apemay.gasolum.core.domain.routing.RoutingEngine
 import io.github.apemay.gasolum.core.parsers.HttpPriceSource
 import io.github.apemay.gasolum.core.parsers.SourceOverrides
 import io.github.apemay.gasolum.data.local.OsmPlaceDao
+import io.github.apemay.gasolum.data.local.RefuelDao
 import io.github.apemay.gasolum.data.local.StationDao
 import io.github.apemay.gasolum.data.local.StationsDatabase
+import io.github.apemay.gasolum.data.local.UserDatabase
 import io.github.apemay.gasolum.data.location.AndroidLocationProvider
 import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
 import io.github.apemay.gasolum.data.network.ConnectivityChecker
@@ -33,6 +35,8 @@ import io.github.apemay.gasolum.data.search.CompositeGeocodingRepository
 import io.github.apemay.gasolum.data.search.PhotonPlaceSearch
 import io.github.apemay.gasolum.data.search.StationPlaceSearch
 import io.github.apemay.gasolum.data.routing.SegmentManager
+import io.github.apemay.gasolum.data.refuel.RefuelRepository
+import io.github.apemay.gasolum.data.refuel.RefuelRepositoryImpl
 import io.github.apemay.gasolum.data.settings.SettingsRepositoryImpl
 import io.github.apemay.gasolum.ui.offline.OfflineViewModel
 import io.github.apemay.gasolum.ui.route.RouteViewModel
@@ -55,6 +59,9 @@ val appModule = module {
     single { StationsDatabase.build(androidContext()) }
     single<StationDao> { get<StationsDatabase>().stationDao() }
     single<OsmPlaceDao> { get<StationsDatabase>().osmPlaceDao() }
+    single { UserDatabase.build(androidContext()) }
+    single<RefuelDao> { get<UserDatabase>().refuelDao() }
+    single<RefuelRepository> { RefuelRepositoryImpl(get()) }
     single<StationRepository> { StationRepositoryImpl(get()) }
     single<SnapshotStore> { RoomSnapshotStore(get()) }
     single { AndroidLocationProvider(androidContext()) }
@@ -108,7 +115,7 @@ val appModule = module {
 
     single { RefreshPricesUseCase(sources = get(), stations = get(), snapshots = get()) }
 
-    single { BackupManager(androidContext(), get(), get()) }
+    single { BackupManager(androidContext(), get(), get(), get()) }
 
     viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { SettingsViewModel(get(), get(), get(), get(), get(), get()) }

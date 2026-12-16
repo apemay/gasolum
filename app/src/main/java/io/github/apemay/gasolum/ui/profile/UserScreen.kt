@@ -62,6 +62,7 @@ import io.github.apemay.gasolum.core.domain.favoriteDisplayName
 import io.github.apemay.gasolum.core.domain.officialName
 import io.github.apemay.gasolum.core.domain.GeoPoint
 import io.github.apemay.gasolum.core.domain.Station
+import io.github.apemay.gasolum.core.domain.RefuelEntry
 import io.github.apemay.gasolum.data.navigation.MapViewMode
 import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
 import io.github.apemay.gasolum.data.routing.NavigatorHandoff
@@ -86,12 +87,17 @@ fun UserScreen(
 ) {
     val viewModel: SettingsViewModel = viewModel(factory = settingsViewModelFactory())
     val state by viewModel.state.collectAsState()
+    val refuelViewModel: RefuelViewModel = viewModel(factory = refuelViewModelFactory())
+    val refuelEntries by refuelViewModel.entries.collectAsState()
     val navigationState = remember { GlobalContext.get().get<NavigationStateRepository>() }
     val navigator = remember { GlobalContext.get().get<NavigatorHandoff>() }
     val scope = rememberCoroutineScope()
     var sectionName by rememberSaveable { mutableStateOf(ProfileSection.Favorites.name) }
     var favoriteSectionName by rememberSaveable { mutableStateOf(FavoriteSection.Stations.name) }
     var selectedStation by remember { mutableStateOf<Station?>(null) }
+    var refuelStation by remember { mutableStateOf<Station?>(null) }
+    var refuelEditing by remember { mutableStateOf<RefuelEntry?>(null) }
+    var refuelDeleting by remember { mutableStateOf<RefuelEntry?>(null) }
     var pendingRemoval by remember { mutableStateOf<(() -> Unit)?>(null) }
     var renameTarget by remember { mutableStateOf<RenameTarget?>(null) }
     var renameText by remember { mutableStateOf("") }
@@ -171,11 +177,11 @@ fun UserScreen(
         }
 
         if (section == ProfileSection.Refuelings) {
-            Text(
-                text = stringResource(R.string.profile_refuelings_soon),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp),
+            RefuelHistoryTab(
+                entries = refuelEntries,
+                vehicles = state.settings.vehicles,
+                onEdit = { refuelEditing = it },
+                onDelete = { refuelDeleting = it },
             )
         } else {
             Row(
@@ -473,6 +479,7 @@ fun UserScreen(
                 fuels = state.settings.fuels,
                 customName = state.settings.favoriteStationNames[key],
                 isFavorite = true,
+                activeVehicle = state.settings.activeVehicle,
                 onToggleFavorite = {
                     viewModel.removeFavoriteStation(key)
                     selectedStation = null
@@ -483,9 +490,58 @@ fun UserScreen(
                         station.officialName(),
                     )
                 },
+                onAddRefuel = { refuelStation = station },
                 onDismiss = { selectedStation = null },
             )
         }
+    }
+    refuelStation?.let { station ->
+        RefuelDialog(
+            station = station,
+            vehicles = state.settings.vehicles,
+            activeVehicle = state.settings.activeVehicle,
+            onDismiss = { refuelStation = null },
+            onSave = { entry ->
+                refuelViewModel.add(entry)
+                refuelStation = null
+            },
+        )
+    }
+
+    refuelEditing?.let { entry ->
+        RefuelDialog(
+            initial = entry,
+            vehicles = state.settings.vehicles,
+            activeVehicle = state.settings.activeVehicle,
+            onDismiss = { refuelEditing = null },
+            onSave = { updated ->
+                refuelViewModel.update(updated)
+                refuelEditing = null
+            },
+        )
+    }
+
+    refuelDeleting?.let { entry ->
+        AlertDialog(
+            onDismissRequest = { refuelDeleting = null },
+            title = { Text(stringResource(R.string.refuel_delete_title)) },
+            text = { Text(stringResource(R.string.refuel_delete_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        refuelViewModel.delete(entry)
+                        refuelDeleting = null
+                    },
+                ) {
+                    Text(stringResource(R.string.refuel_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { refuelDeleting = null }) {
+                    Text(stringResource(R.string.refuel_cancel))
+                }
+            },
+        )
     }
 }
 

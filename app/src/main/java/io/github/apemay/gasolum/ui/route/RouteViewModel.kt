@@ -11,6 +11,7 @@ import io.github.apemay.gasolum.core.domain.Country
 import io.github.apemay.gasolum.core.domain.FavoriteLocation
 import io.github.apemay.gasolum.core.domain.FavoriteRoute
 import io.github.apemay.gasolum.core.domain.FuelType
+import io.github.apemay.gasolum.core.domain.VehicleProfile
 import io.github.apemay.gasolum.core.domain.favoriteLocationId
 import io.github.apemay.gasolum.core.domain.favoriteRouteId
 import io.github.apemay.gasolum.core.domain.GeocodingRepository
@@ -99,6 +100,8 @@ data class RouteUiState(
     val candidatesDone: Int = 0,
     val candidatesTotal: Int = 0,
     val navigationRestored: Boolean = false,
+    val vehicles: List<VehicleProfile> = emptyList(),
+    val activeVehicle: VehicleProfile? = null,
 )
 
 class RouteViewModel(
@@ -133,7 +136,7 @@ class RouteViewModel(
         viewModelScope.launch {
             settingsRepository.settings.collect { settings ->
                 val previous = _state.value
-                val fuel = settings.fuels.firstOrNull() ?: previous.fuel
+                val fuel = settings.primaryFuel
                 val config = Pair(
                     settings.routeRadiusKm,
                     settings.routeMaxDetourMinutes,
@@ -161,6 +164,8 @@ class RouteViewModel(
                         },
                         mapStyleUrl = MapStyle.resolve(settings, themeResolver.isSystemDark()),
                         fuel = fuel,
+                        vehicles = settings.vehicles,
+                        activeVehicle = settings.activeVehicle,
                     )
                 }
                 lastRouteConfig = config

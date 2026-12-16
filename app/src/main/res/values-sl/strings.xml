@@ -274,9 +274,9 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="open_filter_open">Odprte</string>
     <string name="open_filter_closed">Zaprte</string>
     <string name="settings_backup_create">Ustvari varnostno kopijo</string>
-    <string name="settings_backup_create_summary">Shrani vse nastavitve in priljubljene v datoteko JSON.</string>
+    <string name="settings_backup_create_summary">Shrani vse nastavitve, poglede, avtomobile in tankanja v eno datoteko JSON.</string>
     <string name="settings_backup_restore">Obnovi varnostno kopijo</string>
-    <string name="settings_backup_restore_summary">Naloži nastavitve in priljubljene iz datoteke JSON.</string>
+    <string name="settings_backup_restore_summary">Naloži vse nastavitve, poglede, avtomobile in tankanja iz ene datoteke JSON.</string>
     <string name="settings_backup_auto">Samodejne varnostne kopije</string>
     <string name="settings_backup_auto_summary">Ustvari varnostno kopijo ob odprtju aplikacije, če je minil interval.</string>
     <string name="settings_backup_interval">Pogostnost varnostnih kopij</string>

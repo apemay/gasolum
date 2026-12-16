@@ -89,6 +89,7 @@ fun SettingsScreen(
     onOpenAbout: () -> Unit = {},
     onOpenFuels: () -> Unit = {},
     onOpenCountries: () -> Unit = {},
+    onOpenVehicles: () -> Unit = {},
     onOpenModeConditions: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -196,6 +197,14 @@ fun SettingsScreen(
                 title = stringResource(R.string.settings_mode_conditions),
                 summary = stringResource(R.string.settings_mode_conditions_summary),
                 onClick = onOpenModeConditions,
+            )
+        }
+
+        Section(stringResource(R.string.settings_section_vehicle)) {
+            RowItem(
+                title = stringResource(R.string.settings_vehicles),
+                summary = vehicleSummary(state.settings),
+                onClick = onOpenVehicles,
             )
         }
 
@@ -785,6 +794,12 @@ private fun countryLabel(country: Country): String = when (country) {
 private fun countriesSummary(countries: Set<Country>): String {
     val labels = Country.entries.filter { it in countries }.map { countryLabel(it) }
     return labels.joinToString(", ")
+}
+
+@Composable
+private fun vehicleSummary(settings: AppSettings): String {
+    val vehicle = settings.activeVehicle ?: return stringResource(R.string.vehicle_none)
+    return "${vehicle.name} · ${fuelLabel(vehicle.fuel)}"
 }
 
 @Composable

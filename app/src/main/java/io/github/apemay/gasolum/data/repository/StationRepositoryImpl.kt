@@ -91,4 +91,23 @@ class StationRepositoryImpl(
         }
         return PriceTiers(cuts)
     }
+
+    override suspend fun referencePrice(
+        station: Station,
+        fuel: FuelType,
+        radiusMetres: Int,
+        minStations: Int,
+    ): Int? {
+        val prices = nearby(station.location, radiusMetres, fuel)
+            .filter { it.id.country == station.id.country && it.id != station.id }
+            .mapNotNull { it.priceOf(fuel)?.price?.value }
+            .sorted()
+        if (prices.size < minStations.coerceAtLeast(1)) return null
+        val middle = prices.size / 2
+        return if (prices.size % 2 == 0) {
+            (prices[middle - 1] + prices[middle]) / 2
+        } else {
+            prices[middle]
+        }
+    }
 }

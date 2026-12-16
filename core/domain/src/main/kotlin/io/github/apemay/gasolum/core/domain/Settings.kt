@@ -87,7 +87,53 @@ data class AppSettings(
     val hideUnreachableStations: Boolean = true,
     /** Map tiles appearance; AUTO follows the app theme. */
     val mapTheme: MapTheme = MapTheme.AUTO,
+    /** User vehicles. The active one determines the global primary fuel. */
+    val vehicles: List<VehicleProfile> = emptyList(),
+    val activeVehicleId: String? = null,
 ) {
+    val activeVehicle: VehicleProfile?
+        get() = vehicles.firstOrNull { it.id == activeVehicleId } ?: vehicles.firstOrNull()
+
+    /** Fuel used for routes, sorting, prices and savings. */
+    val primaryFuel: FuelType
+        get() = activeVehicle?.fuel ?: fuels.firstOrNull() ?: FuelType.DIESEL_A
+
+    /** Makes [fuel] the global primary fuel, preserving fuels assigned to cars. */
+    fun withPrimaryFuel(fuel: FuelType): AppSettings {
+        val ordered = (listOf(fuel) + fuels.filterNot { it == fuel }).distinct()
+        val protectedFuels = vehicles.map { it.fuel }.toSet() + fuel
+        if (ordered.size <= MAX_FUELS) return copy(fuels = ordered)
+        val protectedOrdered = ordered.filter { it in protectedFuels }
+        val others = ordered.filterNot { it in protectedFuels }
+        val target = maxOf(MAX_FUELS, protectedOrdered.size)
+        return copy(fuels = (protectedOrdered + others).take(target))
+    }
+
+    /** Adds a fuel to the selected list without changing the global primary. */
+    fun withFuelAvailable(fuel: FuelType): AppSettings {
+        if (fuel in fuels) return this
+        val ordered = fuels + fuel
+        if (ordered.size <= MAX_FUELS) return copy(fuels = ordered)
+        val protectedFuels = vehicles.map { it.fuel }.toSet() + fuel
+        val kept = ordered.toMutableList()
+        while (kept.size > MAX_FUELS) {
+            val removable = kept.indexOfLast { it !in protectedFuels && it != fuels.firstOrNull() }
+            if (removable <= 0) break
+            kept.removeAt(removable)
+        }
+        return copy(fuels = kept)
+    }
+
+    /** Activates a vehicle and makes its fuel the global primary fuel. */
+    fun withActiveVehicle(id: String?): AppSettings {
+        val vehicle = vehicles.firstOrNull { it.id == id }
+        return if (vehicle == null) {
+            copy(activeVehicleId = id, vehicles = vehicles)
+        } else {
+            withPrimaryFuel(vehicle.fuel).copy(activeVehicleId = vehicle.id)
+        }
+    }
+
     fun urlFor(country: Country): String? = when (country) {
         Country.ES -> spainUrl
         Country.FR -> franceUrl

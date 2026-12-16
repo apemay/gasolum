@@ -18,6 +18,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -78,15 +81,21 @@ fun FuelScreen(
     val viewModel: SettingsViewModel = viewModel(factory = settingsViewModelFactory())
     val state by viewModel.state.collectAsState()
     val selected = state.settings.fuels
+    var fuelLocked by remember { mutableStateOf(false) }
 
     fun toggle(fuel: FuelType) {
+        fuelLocked = false
+        if (fuel in selected && state.settings.vehicles.any { it.fuel == fuel }) {
+            fuelLocked = true
+            return
+        }
         val next = when {
             fuel in selected && selected.size == 1 -> selected
             fuel in selected -> selected - fuel
             selected.size >= AppSettings.MAX_FUELS -> selected
             else -> selected + fuel
         }
-        if (next != selected) viewModel.setFuels(next)
+        if (next != selected && !viewModel.setFuels(next)) fuelLocked = true
     }
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -104,6 +113,14 @@ fun FuelScreen(
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
+        if (fuelLocked) {
+            Text(
+                text = stringResource(R.string.fuel_vehicle_locked),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
 
         CATEGORIES.forEach { category ->
             Text(
