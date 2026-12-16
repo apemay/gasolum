@@ -9,6 +9,7 @@ package io.github.apemay.gasolum.core.domain
 import kotlinx.datetime.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -21,11 +22,14 @@ class FuelTypeTest {
     }
 
     @Test
-    fun `automotive fuels do not include AdBlue or fuel oil`() {
+    fun `automotive fuels exclude non-road and agricultural fuels`() {
         assertTrue(FuelType.DIESEL_A in FuelType.automotive)
         assertTrue(FuelType.GASOLINE_95_E5 in FuelType.automotive)
+        assertTrue(FuelType.CNG_M3 in FuelType.automotive)
+        assertTrue(FuelType.BIOGAS_CNG in FuelType.automotive)
         assertFalse(FuelType.ADBLUE in FuelType.automotive)
-        assertFalse(FuelType.FUEL_OIL in FuelType.automotive)
+        assertFalse(FuelType.DIESEL_B in FuelType.automotive)
+        assertNull(FuelType.fromId("fuel_oil"))
     }
 
     @Test

@@ -18,6 +18,9 @@ class FuelKeyMappingsTest {
         assertEquals(FuelType.GASOLINE_95_E5, SpainFuelKeys.fuelFor("Precio Gasolina 95 E5"))
         assertEquals(FuelType.LPG, SpainFuelKeys.fuelFor("Precio Gases licuados del petróleo"))
         assertEquals(FuelType.LNG, SpainFuelKeys.fuelFor("Precio Gas Natural Licuado"))
+        assertEquals(FuelType.GASOLINE_95_E25, SpainFuelKeys.fuelFor("Precio Gasolina 95 E25"))
+        assertEquals(FuelType.GASOLINE_98_E10, SpainFuelKeys.fuelFor("Precio Gasolina 98 E10"))
+        assertEquals(FuelType.BIOGAS_CNG, SpainFuelKeys.fuelFor("Precio Biogas Natural Comprimido"))
         assertNull(SpainFuelKeys.fuelFor("Precio Carbón"))
     }
 
@@ -41,7 +44,7 @@ class FuelKeyMappingsTest {
             PortugalFuelNames.fuelFor("GNC (gás natural comprimido) - €/kg"),
         )
         assertEquals(
-            FuelType.CNG to PriceUnit.CUBIC_METRE,
+            FuelType.CNG_M3 to PriceUnit.CUBIC_METRE,
             PortugalFuelNames.fuelFor("GNC (gás natural comprimido) - €/m3"),
         )
         assertNull(PortugalFuelNames.fuelFor("Gasolina de mistura (motores a 2 tempos)"))

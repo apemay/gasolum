@@ -25,6 +25,10 @@ object SpainFuelKeys {
         "Precio Gasolina 95 E5" to FuelType.GASOLINE_95_E5,
         "Precio Gasolina 95 E10" to FuelType.GASOLINE_95_E10,
         "Precio Gasolina 95 E85" to FuelType.GASOLINE_95_E85,
+        "Precio Gasolina 95 E25" to FuelType.GASOLINE_95_E25,
+        "Precio Gasolina 98 E10" to FuelType.GASOLINE_98_E10,
+        "Precio Gasolina Renovable" to FuelType.GASOLINE_RENEWABLE,
+        "Precio Diesel Renovable" to FuelType.DIESEL_RENEWABLE,
         "Precio Gasolina 95 E5 Premium" to FuelType.GASOLINE_95_PREMIUM,
         "Precio Gasolina 98 E5" to FuelType.GASOLINE_98,
         "Precio Gasoleo A" to FuelType.DIESEL_A,
@@ -34,6 +38,8 @@ object SpainFuelKeys {
         "Precio Gases licuados del petróleo" to FuelType.LPG,
         "Precio Gas Natural Comprimido" to FuelType.CNG,
         "Precio Gas Natural Licuado" to FuelType.LNG,
+        "Precio Biogas Natural Comprimido" to FuelType.BIOGAS_CNG,
+        "Precio Biogas Natural Licuado" to FuelType.BIOGAS_LNG,
         "Precio Hidrogeno" to FuelType.HYDROGEN,
         "Precio Adblue" to FuelType.ADBLUE,
         "Precio Biodiesel" to FuelType.BIODIESEL,
@@ -82,7 +88,7 @@ object PortugalFuelNames {
         "gpl auto" to (FuelType.LPG to PriceUnit.LITRE),
         "gnl (gas natural liquefeito) - e/kg" to (FuelType.LNG to PriceUnit.KILOGRAM),
         "gnc (gas natural comprimido) - e/kg" to (FuelType.CNG to PriceUnit.KILOGRAM),
-        "gnc (gas natural comprimido) - e/m3" to (FuelType.CNG to PriceUnit.CUBIC_METRE),
+        "gnc (gas natural comprimido) - e/m3" to (FuelType.CNG_M3 to PriceUnit.CUBIC_METRE),
         "biodiesel b15" to (FuelType.BIODIESEL to PriceUnit.LITRE),
     )
 

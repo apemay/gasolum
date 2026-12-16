@@ -408,18 +408,25 @@ private fun fuelLabel(fuel: FuelType): String = stringResource(
         FuelType.GASOLINE_95_E10 -> R.string.fuel_gasoline_95_e10
         FuelType.GASOLINE_95_PREMIUM -> R.string.fuel_gasoline_95_premium
         FuelType.GASOLINE_95_E85 -> R.string.fuel_e85
+        FuelType.GASOLINE_95_E25 -> R.string.fuel_gasoline_95_e25
         FuelType.GASOLINE_98 -> R.string.fuel_gasoline_98
+        FuelType.GASOLINE_98_E10 -> R.string.fuel_gasoline_98_e10
+        FuelType.GASOLINE_100 -> R.string.fuel_gasoline_100
+        FuelType.GASOLINE_RENEWABLE -> R.string.fuel_gasoline_renewable
         FuelType.DIESEL_A -> R.string.fuel_diesel_a
         FuelType.DIESEL_PREMIUM -> R.string.fuel_diesel_premium
         FuelType.DIESEL_B -> R.string.fuel_diesel_b
         FuelType.DIESEL_C -> R.string.fuel_diesel_c
+        FuelType.DIESEL_RENEWABLE -> R.string.fuel_diesel_renewable
         FuelType.LPG -> R.string.fuel_lpg
         FuelType.CNG -> R.string.fuel_cng
+        FuelType.CNG_M3 -> R.string.fuel_cng_m3
         FuelType.LNG -> R.string.fuel_lng
         FuelType.HYDROGEN -> R.string.fuel_hydrogen
         FuelType.ADBLUE -> R.string.fuel_adblue
         FuelType.BIODIESEL -> R.string.fuel_biodiesel
         FuelType.BIOETHANOL -> R.string.fuel_bioethanol
-        FuelType.FUEL_OIL -> R.string.fuel_oil
+        FuelType.BIOGAS_CNG -> R.string.fuel_biogas_cng
+        FuelType.BIOGAS_LNG -> R.string.fuel_biogas_lng
     },
 )

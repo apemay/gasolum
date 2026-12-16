@@ -42,15 +42,26 @@ private val CATEGORIES = listOf(
             FuelType.GASOLINE_95_PREMIUM,
             FuelType.GASOLINE_98,
             FuelType.GASOLINE_95_E85,
+            FuelType.GASOLINE_95_E25,
+            FuelType.GASOLINE_98_E10,
+            FuelType.GASOLINE_100,
+            FuelType.GASOLINE_RENEWABLE,
         ),
     ),
     FuelCategory(
         R.string.fuel_section_diesel,
-        listOf(FuelType.DIESEL_A, FuelType.DIESEL_PREMIUM, FuelType.DIESEL_B),
+        listOf(FuelType.DIESEL_A, FuelType.DIESEL_PREMIUM, FuelType.DIESEL_RENEWABLE),
     ),
     FuelCategory(
         R.string.fuel_section_gas,
-        listOf(FuelType.LPG, FuelType.CNG, FuelType.LNG),
+        listOf(
+            FuelType.LPG,
+            FuelType.CNG,
+            FuelType.CNG_M3,
+            FuelType.LNG,
+            FuelType.BIOGAS_CNG,
+            FuelType.BIOGAS_LNG,
+        ),
     ),
     FuelCategory(
         R.string.fuel_section_other,
