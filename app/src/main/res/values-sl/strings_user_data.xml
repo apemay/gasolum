@@ -82,4 +82,6 @@
     <string name="osm_facility_water">Voda</string>
     <string name="osm_facility_motorhome">Avtodomi</string>
     <string name="osm_facilities_attribution">OpenStreetMap · ODbL. Podatki so lahko nepopolni.</string>
+    <string name="settings_price_ranking_all">Razvrstitev cen med državami</string>
+    <string name="settings_price_ranking_all_summary">Uporabi isto barvno lestvico za vse izbrane države. Izklopljeno: vsaka država uporablja svojo lestvico.</string>
 </resources>

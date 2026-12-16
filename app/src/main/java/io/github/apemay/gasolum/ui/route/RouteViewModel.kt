@@ -103,6 +103,7 @@ data class RouteUiState(
     val vehicles: List<VehicleProfile> = emptyList(),
     val activeVehicle: VehicleProfile? = null,
     val osmFacilitiesEnabled: Boolean = false,
+    val priceRankingAllCountries: Boolean = false,
 )
 
 class RouteViewModel(
@@ -146,6 +147,7 @@ class RouteViewModel(
                 val fuelChanged = previous.fuel != fuel
                 val countriesChanged = previous.countries != settings.countries
                 val filtersChanged = previous.openFilter != settings.openFilter
+                val rankingChanged = previous.priceRankingAllCountries != settings.priceRankingAllCountries
                 _state.update {
                     it.copy(
                         countries = settings.countries,
@@ -168,10 +170,11 @@ class RouteViewModel(
                         vehicles = settings.vehicles,
                         activeVehicle = settings.activeVehicle,
                         osmFacilitiesEnabled = settings.osmFacilitiesEnabled,
+                        priceRankingAllCountries = settings.priceRankingAllCountries,
                     )
                 }
                 lastRouteConfig = config
-                if ((configChanged || fuelChanged || countriesChanged || filtersChanged) &&
+                if ((configChanged || fuelChanged || countriesChanged || filtersChanged || rankingChanged) &&
                     previous.origin != null && previous.destination != null
                 ) {
                     scheduleRoute()
@@ -497,8 +500,13 @@ class RouteViewModel(
                     OpenFilter.CLOSED -> stationOpening(station).state == StationOpenState.CLOSED
                 }
             }
-        val tiersByCountry = countries.associateWith { country ->
-            runCatching { stations.priceTiers(country, fuel) }.getOrNull()
+        val tiersByCountry = if (settings.priceRankingAllCountries) {
+            val global = runCatching { stations.priceTiers(countries, fuel) }.getOrNull()
+            countries.associateWith { global }
+        } else {
+            countries.associateWith { country ->
+                runCatching { stations.priceTiers(country, fuel) }.getOrNull()
+            }
         }
         _state.update { it.copy(priceTiersByCountry = tiersByCountry) }
 

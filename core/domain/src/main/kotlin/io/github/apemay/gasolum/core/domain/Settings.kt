@@ -89,6 +89,8 @@ data class AppSettings(
     val hideUnreachableStations: Boolean = true,
     /** Map tiles appearance; AUTO follows the app theme. */
     val mapTheme: MapTheme = MapTheme.AUTO,
+    /** Use one price colour scale across all selected countries instead of one per country. */
+    val priceRankingAllCountries: Boolean = false,
     /** User vehicles. The active one determines the global primary fuel. */
     val vehicles: List<VehicleProfile> = emptyList(),
     val activeVehicleId: String? = null,

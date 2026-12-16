@@ -230,6 +230,9 @@ class SettingsViewModel(
 
     fun setOsmFacilities(enabled: Boolean) = save { it.copy(osmFacilitiesEnabled = enabled) }
 
+    fun setPriceRankingAllCountries(enabled: Boolean) =
+        save { it.copy(priceRankingAllCountries = enabled) }
+
     fun suggestedBackupName(): String = backupManager.suggestedName()
 
     fun createBackup(uri: android.net.Uri) {

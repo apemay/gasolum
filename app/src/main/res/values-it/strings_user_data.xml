@@ -82,4 +82,6 @@
     <string name="osm_facility_water">Acqua</string>
     <string name="osm_facility_motorhome">Camper</string>
     <string name="osm_facilities_attribution">OpenStreetMap · ODbL. I dati possono essere incompleti.</string>
+    <string name="settings_price_ranking_all">Classifica dei prezzi tra paesi</string>
+    <string name="settings_price_ranking_all_summary">Usa la stessa scala di colori per tutti i paesi selezionati. Disattivato: ogni paese usa la propria scala.</string>
 </resources>

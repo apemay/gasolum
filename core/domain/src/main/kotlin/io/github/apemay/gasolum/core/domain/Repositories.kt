@@ -68,6 +68,9 @@ interface StationRepository {
     /** Cut points for the three price tiers of a country and fuel (in thousandths). */
     suspend fun priceTiers(country: Country, fuel: FuelType): PriceTiers?
 
+    /** One shared price scale across all selected countries. */
+    suspend fun priceTiers(countries: Set<Country>, fuel: FuelType): PriceTiers?
+
     /**
      * Median price of the same fuel around a station, excluding the station
      * itself. Returns null when fewer than [minStations] comparable stations

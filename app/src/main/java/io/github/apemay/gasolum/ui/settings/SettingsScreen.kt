@@ -290,6 +290,12 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
+            SwitchRow(
+                title = stringResource(R.string.settings_price_ranking_all),
+                summary = stringResource(R.string.settings_price_ranking_all_summary),
+                checked = state.settings.priceRankingAllCountries,
+                onCheckedChange = viewModel::setPriceRankingAllCountries,
+            )
         }
 
         Section(stringResource(R.string.settings_section_backup)) {

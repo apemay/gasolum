@@ -82,4 +82,6 @@
     <string name="osm_facility_water">Voda</string>
     <string name="osm_facility_motorhome">Kamperi</string>
     <string name="osm_facilities_attribution">OpenStreetMap · ODbL. Podaci mogu biti nepotpuni.</string>
+    <string name="settings_price_ranking_all">Rangiranje cijena među državama</string>
+    <string name="settings_price_ranking_all_summary">Koristi istu ljestvicu boja za sve odabrane države. Isključeno: svaka država koristi svoju ljestvicu.</string>
 </resources>

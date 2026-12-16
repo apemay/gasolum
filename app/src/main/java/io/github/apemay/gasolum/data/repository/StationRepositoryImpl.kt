@@ -82,8 +82,16 @@ class StationRepositoryImpl(
         return entities.map { it.toDomain(prices[it.stationKey].orEmpty()) }
     }
 
-    override suspend fun priceTiers(country: Country, fuel: FuelType): PriceTiers? {
-        val prices = dao.pricesForFuel(country.isoCode, fuel.id).sorted()
+    override suspend fun priceTiers(country: Country, fuel: FuelType): PriceTiers? =
+        tiersFrom(dao.pricesForFuel(country.isoCode, fuel.id))
+
+    override suspend fun priceTiers(countries: Set<Country>, fuel: FuelType): PriceTiers? {
+        if (countries.isEmpty()) return null
+        return tiersFrom(dao.pricesForFuelCountries(countries.map { it.isoCode }, fuel.id))
+    }
+
+    private fun tiersFrom(rawPrices: List<Int>): PriceTiers? {
+        val prices = rawPrices.sorted()
         if (prices.isEmpty()) return null
         val last = prices.lastIndex
         val cuts = (1..4).map { part ->

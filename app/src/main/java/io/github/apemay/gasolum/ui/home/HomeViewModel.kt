@@ -79,6 +79,7 @@ data class HomeUiState(
     val vehicles: List<VehicleProfile> = emptyList(),
     val activeVehicle: VehicleProfile? = null,
     val osmFacilitiesEnabled: Boolean = false,
+    val priceRankingAllCountries: Boolean = false,
 )
 
 @OptIn(ExperimentalTime::class)
@@ -441,7 +442,8 @@ class HomeViewModel(
                     previous.radiusKm != settings.radiusKm
                 filtersChanged = filtersChanged ||
                     previous.favoritesOnly != settings.favoritesOnly ||
-                    previous.openFilter != settings.openFilter
+                    previous.openFilter != settings.openFilter ||
+                    previous.priceRankingAllCountries != settings.priceRankingAllCountries
                 val favoritesChanged = previous.favoriteStations != settings.favoriteStations
                 if (settings.favoritesOnly && settings.favoriteStations.isEmpty()) {
                     settingsRepository.update { it.copy(favoritesOnly = false) }
@@ -462,6 +464,7 @@ class HomeViewModel(
                         vehicles = settings.vehicles,
                         activeVehicle = settings.activeVehicle,
                         osmFacilitiesEnabled = settings.osmFacilitiesEnabled,
+                        priceRankingAllCountries = settings.priceRankingAllCountries,
                     )
                 }
                 if (filtersChanged || favoritesChanged) loadList()
@@ -546,8 +549,13 @@ class HomeViewModel(
                     station.brand.ifBlank { station.city }.lowercase()
                 }
             }
-            val tiersByCountry = current.countries.associateWith { country ->
-                runCatching { stations.priceTiers(country, primary) }.getOrNull()
+            val tiersByCountry = if (current.priceRankingAllCountries) {
+                val global = runCatching { stations.priceTiers(current.countries, primary) }.getOrNull()
+                current.countries.associateWith { global }
+            } else {
+                current.countries.associateWith { country ->
+                    runCatching { stations.priceTiers(country, primary) }.getOrNull()
+                }
             }
             val snapshot = current.countries.mapNotNull { snapshots.get(it) }
                 .maxByOrNull { it.officialUpdatedAt ?: it.fetchedAt }
