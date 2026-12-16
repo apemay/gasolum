@@ -13,18 +13,6 @@ import org.junit.jupiter.api.Test
 class FuelKeyMappingsTest {
 
     @Test
-    fun `maps MITECO fields`() {
-        assertEquals(FuelType.DIESEL_A, SpainFuelKeys.fuelFor("Precio Gasoleo A"))
-        assertEquals(FuelType.GASOLINE_95_E5, SpainFuelKeys.fuelFor("Precio Gasolina 95 E5"))
-        assertEquals(FuelType.LPG, SpainFuelKeys.fuelFor("Precio Gases licuados del petróleo"))
-        assertEquals(FuelType.LNG, SpainFuelKeys.fuelFor("Precio Gas Natural Licuado"))
-        assertEquals(FuelType.GASOLINE_95_E25, SpainFuelKeys.fuelFor("Precio Gasolina 95 E25"))
-        assertEquals(FuelType.GASOLINE_98_E10, SpainFuelKeys.fuelFor("Precio Gasolina 98 E10"))
-        assertEquals(FuelType.BIOGAS_CNG, SpainFuelKeys.fuelFor("Precio Biogas Natural Comprimido"))
-        assertNull(SpainFuelKeys.fuelFor("Precio Carbón"))
-    }
-
-    @Test
     fun `maps Roulez-Eco ids`() {
         assertEquals(FuelType.DIESEL_A, FranceFuelIds.fuelFor(1))
         assertEquals(FuelType.GASOLINE_98, FranceFuelIds.fuelFor(6))

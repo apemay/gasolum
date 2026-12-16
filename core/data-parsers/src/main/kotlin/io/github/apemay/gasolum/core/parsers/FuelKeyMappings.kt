@@ -19,36 +19,6 @@ internal fun normalizeKey(raw: String): String {
         .trim()
 }
 
-/** Spain: `Precio ...` fields of the MITECO JSON. */
-object SpainFuelKeys {
-    private val byField: Map<String, FuelType> = mapOf(
-        "Precio Gasolina 95 E5" to FuelType.GASOLINE_95_E5,
-        "Precio Gasolina 95 E10" to FuelType.GASOLINE_95_E10,
-        "Precio Gasolina 95 E85" to FuelType.GASOLINE_95_E85,
-        "Precio Gasolina 95 E25" to FuelType.GASOLINE_95_E25,
-        "Precio Gasolina 98 E10" to FuelType.GASOLINE_98_E10,
-        "Precio Gasolina Renovable" to FuelType.GASOLINE_RENEWABLE,
-        "Precio Diesel Renovable" to FuelType.DIESEL_RENEWABLE,
-        "Precio Gasolina 95 E5 Premium" to FuelType.GASOLINE_95_PREMIUM,
-        "Precio Gasolina 98 E5" to FuelType.GASOLINE_98,
-        "Precio Gasoleo A" to FuelType.DIESEL_A,
-        "Precio Gasoleo Premium" to FuelType.DIESEL_PREMIUM,
-        "Precio Gasoleo B" to FuelType.DIESEL_B,
-        "Precio Gasoleo C" to FuelType.DIESEL_C,
-        "Precio Gases licuados del petróleo" to FuelType.LPG,
-        "Precio Gas Natural Comprimido" to FuelType.CNG,
-        "Precio Gas Natural Licuado" to FuelType.LNG,
-        "Precio Biogas Natural Comprimido" to FuelType.BIOGAS_CNG,
-        "Precio Biogas Natural Licuado" to FuelType.BIOGAS_LNG,
-        "Precio Hidrogeno" to FuelType.HYDROGEN,
-        "Precio Adblue" to FuelType.ADBLUE,
-        "Precio Biodiesel" to FuelType.BIODIESEL,
-        "Precio Bioetanol" to FuelType.BIOETHANOL,
-    ).mapKeys { (key, _) -> normalizeKey(key) }
-
-    fun fuelFor(jsonField: String): FuelType? = byField[normalizeKey(jsonField)]
-}
-
 /** France: `id` (and `nom`) attribute of `<prix>` in the Roulez-Éco XML. */
 object FranceFuelIds {
     private val byId: Map<Int, FuelType> = mapOf(
