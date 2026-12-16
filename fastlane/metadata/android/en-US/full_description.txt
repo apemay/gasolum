@@ -1,11 +1,14 @@
-Gasolum shows the official fuel prices of Spain (MITECO), France (Roulez-Éco) and Portugal (DGEG) and finds the cheapest stations near you or along your route, computing the real detour on your device.
+Gasolum shows the official fuel prices of Spain (MITECO), France (Roulez-Éco), Portugal (DGEG), Italy (MIMIT), Slovenia (Goriva.si) and Croatia (MZOE), and finds the cheapest stations near you or along your route, computing the real detour on your device.
 
 • Official prices, downloaded straight from the public sources. No accounts, no ads, no trackers, no analytics.
 • Nearby stations sorted by price or distance, with a configurable radius.
 • Route mode: pick origin and destination and get the stations along the way with the real extra time and distance for each stop, not a straight-line guess.
 • Works with the navigation app you already use: OsmAnd, Organic Maps, Google Maps, Waze... including routes with a stop.
+• Multiple vehicles, refuelling history and estimated savings, with a JSON backup of all user data.
+• Optional OpenStreetMap station services (toilets, shop, car wash, air, water, motorhome access).
+• Price colour scales per country or across selected countries.
 • MapLibre map with free OpenStreetMap-based styles.
 • Offline address search: download a region once and search streets and towns without internet.
-• English, Spanish, Portuguese and French.
+• English, Spanish, Portuguese, French, Italian, Slovenian and Croatian.
 
 Gasolum is free software (GPLv3). Its source code is public and there is no server of its own: every download goes from the official source to your phone.

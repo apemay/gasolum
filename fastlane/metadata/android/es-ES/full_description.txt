@@ -1,11 +1,14 @@
-Gasolum muestra los precios oficiales de carburante de España (MITECO), Francia (Roulez-Éco) y Portugal (DGEG) y encuentra las gasolineras más baratas cerca de ti o en tu ruta, calculando el desvío real en el propio móvil.
+Gasolum muestra los precios oficiales de carburante de España (MITECO), Francia (Roulez-Éco), Portugal (DGEG), Italia (MIMIT), Eslovenia (Goriva.si) y Croacia (MZOE), y encuentra las gasolineras más baratas cerca de ti o en tu ruta, calculando el desvío real en el propio móvil.
 
 • Precios oficiales descargados directamente de las fuentes públicas. Sin cuentas, sin anuncios, sin rastreadores ni analíticas.
 • Gasolineras cercanas ordenadas por precio o distancia, con radio configurable.
 • Modo ruta: eliges origen y destino y ves las gasolineras del trayecto con el tiempo y la distancia extra reales de cada parada, no una estimación en línea recta.
 • Compatible con el navegador que ya usas: OsmAnd, Organic Maps, Google Maps, Waze…, incluida la ruta con parada.
+• Varios vehículos, historial de repostajes y ahorro estimado, con copia JSON de todos los datos de usuario.
+• Servicios opcionales de OpenStreetMap en las estaciones (aseos, tienda, lavado, aire, agua, acceso para autocaravanas).
+• Escalas de color por país o entre los países seleccionados.
 • Mapa MapLibre con estilos libres basados en OpenStreetMap.
 • Búsqueda de direcciones offline: descarga una región y busca calles y municipios sin internet.
-• Inglés, español, portugués y francés.
+• Inglés, español, portugués, francés, italiano, esloveno y croata.
 
 Gasolum es software libre (GPLv3). Su código es público y no tiene servidores propios: cada descarga va de la fuente oficial a tu teléfono.

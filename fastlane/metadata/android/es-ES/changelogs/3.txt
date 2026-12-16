@@ -1,0 +1,10 @@
+Versión 0.3.0
+
+• Nuevas fuentes oficiales: Italia, Eslovenia y Croacia.
+• Lista de carburantes ampliada y varios vehículos.
+• Historial de repostajes y ahorro estimado.
+• Servicios opcionales de OpenStreetMap en la ficha.
+• Colores de precios por país o entre países seleccionados.
+• Copia JSON completa de todos los datos de usuario.
+• Procesado de precios y cálculo de rutas más rápidos.
+• Inglés, español, portugués, francés, italiano, esloveno y croata.
