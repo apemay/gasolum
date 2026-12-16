@@ -2,6 +2,7 @@
 package io.github.apemay.gasolum.ui.fuels
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,11 +10,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -77,9 +78,12 @@ fun FuelScreen(
         if (next != selected) viewModel.setFuels(next)
     }
 
-    Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
-    ) {
+    Column(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+        ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 8.dp, top = 4.dp)) {
             BackButton(onBack)
             Text(text = stringResource(R.string.fuel_screen_title), style = MaterialTheme.typography.headlineSmall)
@@ -125,8 +129,15 @@ fun FuelScreen(
             HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
         }
 
-        TextButton(onClick = onBack, modifier = Modifier.padding(16.dp)) {
-            Text(stringResource(R.string.fuels_done))
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Button(onClick = onBack) {
+                Text(stringResource(R.string.fuels_done))
+            }
         }
     }
 }
