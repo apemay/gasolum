@@ -246,6 +246,12 @@ fun SettingsScreen(
                 checked = state.settings.onlineSearch,
                 onCheckedChange = viewModel::setOnlineSearch,
             )
+            SwitchRow(
+                title = stringResource(R.string.settings_osm_facilities),
+                summary = stringResource(R.string.settings_osm_facilities_summary),
+                checked = state.settings.osmFacilitiesEnabled,
+                onCheckedChange = viewModel::setOsmFacilities,
+            )
             RowItem(
                 title = stringResource(R.string.settings_clear_data),
                 summary = stringResource(R.string.settings_clear_data_summary),

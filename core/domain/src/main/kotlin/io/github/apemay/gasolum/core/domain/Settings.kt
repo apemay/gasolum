@@ -75,6 +75,8 @@ data class AppSettings(
     val languageTag: String? = null,
     /** Photon fallback for addresses outside the offline index. */
     val onlineSearch: Boolean = true,
+    /** Optional OpenStreetMap facility lookup through Overpass. */
+    val osmFacilitiesEnabled: Boolean = false,
     /** False until the welcome flow has been completed. */
     val onboardingDone: Boolean = false,
     /** Material You colours when the system supports them. */

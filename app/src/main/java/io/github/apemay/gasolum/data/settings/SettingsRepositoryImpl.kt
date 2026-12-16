@@ -75,6 +75,7 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
             preferences[ROUTE_RADIUS] = updated.routeRadiusKm
             preferences[ROUTE_DETOUR] = updated.routeMaxDetourMinutes
             preferences[HIDE_UNREACHABLE] = updated.hideUnreachableStations
+            preferences[OSM_FACILITIES] = updated.osmFacilitiesEnabled
             preferences[VEHICLES] = Json.encodeToString(updated.vehicles)
             preferences[ACTIVE_VEHICLE_ID] = updated.activeVehicleId.orEmpty()
         }
@@ -133,6 +134,7 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         themeMode = ThemeMode.entries.firstOrNull { it.name == this[THEME] } ?: ThemeMode.SYSTEM,
         languageTag = this[LANGUAGE]?.takeIf { it.isNotBlank() },
         onlineSearch = this[ONLINE_SEARCH] ?: true,
+        osmFacilitiesEnabled = this[OSM_FACILITIES] ?: false,
         onboardingDone = this[ONBOARDING] ?: false,
         useDynamicColor = this[DYNAMIC_COLOR] ?: false,
         routeRadiusKm = this[ROUTE_RADIUS] ?: 5,
@@ -184,6 +186,7 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         val ROUTE_RADIUS = intPreferencesKey("route_radius_km")
         val ROUTE_DETOUR = intPreferencesKey("route_max_detour")
         val HIDE_UNREACHABLE = booleanPreferencesKey("hide_unreachable_stations")
+        val OSM_FACILITIES = booleanPreferencesKey("osm_facilities_enabled")
         val VEHICLES = stringPreferencesKey("vehicles")
         val ACTIVE_VEHICLE_ID = stringPreferencesKey("active_vehicle_id")
     }

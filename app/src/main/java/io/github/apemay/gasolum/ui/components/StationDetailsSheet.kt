@@ -45,6 +45,7 @@ import io.github.apemay.gasolum.R
 import io.github.apemay.gasolum.core.domain.FuelMoney
 import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.core.domain.StationRepository
+import io.github.apemay.gasolum.core.domain.OsmStationFacilities
 import io.github.apemay.gasolum.core.domain.VehicleProfile
 import io.github.apemay.gasolum.core.domain.defaultPriceUnit
 import io.github.apemay.gasolum.core.domain.GeoMath
@@ -58,6 +59,7 @@ import io.github.apemay.gasolum.core.domain.stationOpening
 import io.github.apemay.gasolum.core.domain.routing.DetourFailure
 import io.github.apemay.gasolum.core.domain.routing.DetourLoadState
 import io.github.apemay.gasolum.core.domain.routing.DetourResult
+import io.github.apemay.gasolum.data.osm.OsmFacilitiesRepository
 import java.time.ZonedDateTime
 import org.koin.core.context.GlobalContext
 import java.util.Locale
@@ -78,6 +80,7 @@ fun StationDetailsSheet(
     freshnessAgeMinutes: Long? = null,
     activeVehicle: VehicleProfile? = null,
     onAddRefuel: (() -> Unit)? = null,
+    osmDetailsEnabled: Boolean = false,
 ) {
     val now = remember { ZonedDateTime.now() }
     val opening = remember(station.openingHours, station.is24h, now.toLocalDate()) {
@@ -383,6 +386,68 @@ fun StationDetailsSheet(
                 if (index != prices.chunked(2).lastIndex) Spacer(modifier = Modifier.height(6.dp))
             }
         }
+
+        if (osmDetailsEnabled) {
+            Spacer(modifier = Modifier.height(10.dp))
+            OsmFacilitiesSection(station)
+        }
+    }
+}
+
+@Composable
+private fun OsmFacilitiesSection(station: Station) {
+    val repository: OsmFacilitiesRepository = remember { GlobalContext.get().get() }
+    val facilities by produceState<OsmStationFacilities?>(
+        initialValue = null,
+        station.id,
+    ) {
+        value = runCatching { repository.facilitiesFor(station) }.getOrNull()
+    }
+    val toiletsLabel = stringResource(R.string.osm_facility_toilets)
+    val shopLabel = stringResource(R.string.osm_facility_shop)
+    val carWashLabel = stringResource(R.string.osm_facility_car_wash)
+    val airLabel = stringResource(R.string.osm_facility_air)
+    val waterLabel = stringResource(R.string.osm_facility_water)
+    val motorhomeLabel = stringResource(R.string.osm_facility_motorhome)
+    val f = facilities ?: return
+    val labels = buildList {
+        if (f.toilets) add(toiletsLabel)
+        if (f.shop) add(shopLabel)
+        if (f.carWash) add(carWashLabel)
+        if (f.compressedAir) add(airLabel)
+        if (f.drinkingWater) add(waterLabel)
+        if (f.motorhome) add(motorhomeLabel)
+    }
+    if (labels.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = stringResource(R.string.osm_facilities_title),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        labels.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach { label -> OsmFacilityChip(label) }
+            }
+        }
+        Text(
+            text = stringResource(R.string.osm_facilities_attribution),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun OsmFacilityChip(label: String) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+        shape = RoundedCornerShape(50),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+        )
     }
 }
 

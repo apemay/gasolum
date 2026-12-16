@@ -228,6 +228,8 @@ class SettingsViewModel(
 
     fun setOnlineSearch(enabled: Boolean) = save { it.copy(onlineSearch = enabled) }
 
+    fun setOsmFacilities(enabled: Boolean) = save { it.copy(osmFacilitiesEnabled = enabled) }
+
     fun suggestedBackupName(): String = backupManager.suggestedName()
 
     fun createBackup(uri: android.net.Uri) {

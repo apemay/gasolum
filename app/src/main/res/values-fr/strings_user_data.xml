@@ -72,4 +72,14 @@
     <string name="savings_net">Économie nette estimée : %1$s</string>
     <string name="savings_missing_consumption">Définissez la consommation dans Ma voiture pour calculer le coût du détour.</string>
     <string name="savings_missing_quantity">Définissez la quantité par ravitaillement dans Ma voiture pour estimer l’économie.</string>
+    <string name="settings_osm_facilities">Données des équipements OpenStreetMap</string>
+    <string name="settings_osm_facilities_summary">À l’ouverture d’une station, interroge Overpass pour afficher toilettes, boutique, lavage, air, eau et accès camping-car. Cela envoie la position de la station à des services externes.</string>
+    <string name="osm_facilities_title">Données OpenStreetMap</string>
+    <string name="osm_facility_toilets">Toilettes</string>
+    <string name="osm_facility_shop">Boutique</string>
+    <string name="osm_facility_car_wash">Lavage</string>
+    <string name="osm_facility_air">Air</string>
+    <string name="osm_facility_water">Eau</string>
+    <string name="osm_facility_motorhome">Camping-cars</string>
+    <string name="osm_facilities_attribution">OpenStreetMap · ODbL. Les données peuvent être incomplètes.</string>
 </resources>

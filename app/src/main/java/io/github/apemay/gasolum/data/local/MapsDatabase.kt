@@ -19,12 +19,15 @@ import androidx.room.RoomDatabase
         OsmPlaceEntity::class,
         OsmPlaceFts::class,
         OfflineRegionEntity::class,
+        OsmStationFacilitiesEntity::class,
     ],
     version = 1,
     exportSchema = false,
 )
 abstract class MapsDatabase : RoomDatabase() {
     abstract fun osmPlaceDao(): OsmPlaceDao
+
+    abstract fun osmFacilitiesDao(): OsmFacilitiesDao
 
     companion object {
         private const val NAME = "maps.db"

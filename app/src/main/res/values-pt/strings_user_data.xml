@@ -72,4 +72,14 @@
     <string name="savings_net">Poupança líquida estimada: %1$s</string>
     <string name="savings_missing_consumption">Defina o consumo em O meu carro para calcular o custo do desvio.</string>
     <string name="savings_missing_quantity">Defina a quantidade por abastecimento em O meu carro para estimar a poupança.</string>
+    <string name="settings_osm_facilities">Dados de instalações do OpenStreetMap</string>
+    <string name="settings_osm_facilities_summary">Ao abrir um posto, consulta o Overpass para mostrar casas de banho, loja, lavagem, ar, água e acesso para autocaravanas. Isto envia a localização do posto para serviços externos.</string>
+    <string name="osm_facilities_title">Dados do OpenStreetMap</string>
+    <string name="osm_facility_toilets">WC</string>
+    <string name="osm_facility_shop">Loja</string>
+    <string name="osm_facility_car_wash">Lavagem</string>
+    <string name="osm_facility_air">Ar</string>
+    <string name="osm_facility_water">Água</string>
+    <string name="osm_facility_motorhome">Autocaravanas</string>
+    <string name="osm_facilities_attribution">OpenStreetMap · ODbL. Os dados podem estar incompletos.</string>
 </resources>

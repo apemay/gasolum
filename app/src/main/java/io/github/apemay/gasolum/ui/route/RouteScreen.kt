@@ -504,6 +504,7 @@ fun RouteScreen(
                 detourState = state.rows.firstOrNull { it.station.id == station.id }?.state,
                 detourFailure = state.rows.firstOrNull { it.station.id == station.id }?.failure,
                 activeVehicle = state.activeVehicle,
+                osmDetailsEnabled = state.osmFacilitiesEnabled,
                 onNavigate = { viewModel.openStation(station) },
                 onAddRefuel = { refuelStation = station },
                 onDismiss = { selectedStation = null },

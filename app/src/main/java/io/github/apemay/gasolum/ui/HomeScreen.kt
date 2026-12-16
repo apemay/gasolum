@@ -493,6 +493,7 @@ fun HomeScreen(
                 center = state.center ?: state.userLocation,
                 freshnessAgeMinutes = state.freshnessAgeMinutes,
                 activeVehicle = state.activeVehicle,
+                osmDetailsEnabled = state.osmFacilitiesEnabled,
                 onNavigate = { viewModel.openStation(station) },
                 onAddRefuel = { refuelStation = station },
                 onDismiss = { selected = null },

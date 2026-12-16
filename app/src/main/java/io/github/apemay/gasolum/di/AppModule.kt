@@ -18,6 +18,7 @@ import io.github.apemay.gasolum.core.parsers.HttpPriceSource
 import io.github.apemay.gasolum.core.parsers.SourceOverrides
 import io.github.apemay.gasolum.data.local.OsmPlaceDao
 import io.github.apemay.gasolum.data.local.RefuelDao
+import io.github.apemay.gasolum.data.local.OsmFacilitiesDao
 import io.github.apemay.gasolum.data.local.StationDao
 import io.github.apemay.gasolum.data.local.StationsDatabase
 import io.github.apemay.gasolum.data.local.UserDatabase
@@ -32,6 +33,7 @@ import io.github.apemay.gasolum.data.routing.BrouterRoutingEngine
 import io.github.apemay.gasolum.data.routing.NavigatorHandoff
 import io.github.apemay.gasolum.data.backup.BackupManager
 import io.github.apemay.gasolum.data.osm.OsmRegionInstaller
+import io.github.apemay.gasolum.data.osm.OsmFacilitiesRepository
 import io.github.apemay.gasolum.data.search.CompositeGeocodingRepository
 import io.github.apemay.gasolum.data.search.PhotonPlaceSearch
 import io.github.apemay.gasolum.data.search.StationPlaceSearch
@@ -61,6 +63,7 @@ val appModule = module {
     single<StationDao> { get<StationsDatabase>().stationDao() }
     single { MapsDatabase.build(androidContext()) }
     single<OsmPlaceDao> { get<MapsDatabase>().osmPlaceDao() }
+    single<OsmFacilitiesDao> { get<MapsDatabase>().osmFacilitiesDao() }
     single { UserDatabase.build(androidContext()) }
     single<RefuelDao> { get<UserDatabase>().refuelDao() }
     single<RefuelRepository> { RefuelRepositoryImpl(get()) }
@@ -78,6 +81,7 @@ val appModule = module {
     single { NavigatorHandoff(androidContext()) }
     single { WorkManager.getInstance(androidContext()) }
     single { OsmRegionInstaller(androidContext(), get()) }
+    single { OsmFacilitiesRepository(get(), get(), get()) }
     single { StationPlaceSearch(get()) }
     single { PhotonPlaceSearch(get()) }
     single<GeocodingRepository> { CompositeGeocodingRepository(get(), get(), get(), get()) }

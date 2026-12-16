@@ -480,6 +480,7 @@ fun UserScreen(
                 customName = state.settings.favoriteStationNames[key],
                 isFavorite = true,
                 activeVehicle = state.settings.activeVehicle,
+                osmDetailsEnabled = state.settings.osmFacilitiesEnabled,
                 onToggleFavorite = {
                     viewModel.removeFavoriteStation(key)
                     selectedStation = null

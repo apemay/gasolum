@@ -78,6 +78,7 @@ data class HomeUiState(
     val openFilter: OpenFilter = OpenFilter.ALL,
     val vehicles: List<VehicleProfile> = emptyList(),
     val activeVehicle: VehicleProfile? = null,
+    val osmFacilitiesEnabled: Boolean = false,
 )
 
 @OptIn(ExperimentalTime::class)
@@ -460,6 +461,7 @@ class HomeViewModel(
                         mapStyleUrl = MapStyle.resolve(settings, themeResolver.isSystemDark()),
                         vehicles = settings.vehicles,
                         activeVehicle = settings.activeVehicle,
+                        osmFacilitiesEnabled = settings.osmFacilitiesEnabled,
                     )
                 }
                 if (filtersChanged || favoritesChanged) loadList()

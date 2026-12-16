@@ -102,6 +102,7 @@ data class RouteUiState(
     val navigationRestored: Boolean = false,
     val vehicles: List<VehicleProfile> = emptyList(),
     val activeVehicle: VehicleProfile? = null,
+    val osmFacilitiesEnabled: Boolean = false,
 )
 
 class RouteViewModel(
@@ -166,6 +167,7 @@ class RouteViewModel(
                         fuel = fuel,
                         vehicles = settings.vehicles,
                         activeVehicle = settings.activeVehicle,
+                        osmFacilitiesEnabled = settings.osmFacilitiesEnabled,
                     )
                 }
                 lastRouteConfig = config
