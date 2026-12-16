@@ -14,18 +14,13 @@ import androidx.room.RoomDatabase
         StationEntity::class,
         PriceEntity::class,
         SourceSnapshotEntity::class,
-        OsmPlaceEntity::class,
-        OsmPlaceFts::class,
-        OfflineRegionEntity::class,
     ],
-    version = 2,
+    version = 1,
     exportSchema = false,
 )
 abstract class StationsDatabase : RoomDatabase() {
 
     abstract fun stationDao(): StationDao
-
-    abstract fun osmPlaceDao(): OsmPlaceDao
 
     companion object {
         private const val NAME = "gasolum.db"

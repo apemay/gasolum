@@ -21,6 +21,7 @@ import io.github.apemay.gasolum.data.local.RefuelDao
 import io.github.apemay.gasolum.data.local.StationDao
 import io.github.apemay.gasolum.data.local.StationsDatabase
 import io.github.apemay.gasolum.data.local.UserDatabase
+import io.github.apemay.gasolum.data.local.MapsDatabase
 import io.github.apemay.gasolum.data.location.AndroidLocationProvider
 import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
 import io.github.apemay.gasolum.data.network.ConnectivityChecker
@@ -58,7 +59,8 @@ import org.koin.dsl.module
 val appModule = module {
     single { StationsDatabase.build(androidContext()) }
     single<StationDao> { get<StationsDatabase>().stationDao() }
-    single<OsmPlaceDao> { get<StationsDatabase>().osmPlaceDao() }
+    single { MapsDatabase.build(androidContext()) }
+    single<OsmPlaceDao> { get<MapsDatabase>().osmPlaceDao() }
     single { UserDatabase.build(androidContext()) }
     single<RefuelDao> { get<UserDatabase>().refuelDao() }
     single<RefuelRepository> { RefuelRepositoryImpl(get()) }
