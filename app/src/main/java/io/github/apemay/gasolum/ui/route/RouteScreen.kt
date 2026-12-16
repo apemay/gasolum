@@ -250,8 +250,11 @@ fun RouteScreen(
         }
 
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp)
+                .padding(top = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             PlaceField(
                 value = state.originQuery,
