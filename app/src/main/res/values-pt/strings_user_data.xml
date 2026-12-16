@@ -74,8 +74,8 @@
     <string name="osm_facility_water">Água</string>
     <string name="osm_facility_motorhome">Autocaravanas</string>
     <string name="osm_facilities_attribution">OpenStreetMap · ODbL. Os dados podem estar incompletos.</string>
-    <string name="settings_price_ranking_all">Ranking de preços entre países</string>
-    <string name="settings_price_ranking_all_summary">Usa a mesma escala de cor para todos os países selecionados. Desativado: cada país usa a sua própria escala.</string>
+    <string name="settings_price_ranking_all">Cores dos postos</string>
+    <string name="settings_price_ranking_all_summary">Por país: cada país usa a sua própria escala. Todos os países: uma única escala para comparar os selecionados.</string>
     <string name="vehicles_label">Veículos</string>
     <string name="osm_facilities_loading">A procurar instalações no OpenStreetMap…</string>
     <string name="osm_facilities_empty">O OpenStreetMap não tem dados de instalações para esta estação.</string>
@@ -85,6 +85,8 @@
     <string name="refuel_amount_hint">Escolha o valor que introduz; o outro é calculado automaticamente.</string>
     <string name="refuel_total">Total (€)</string>
     <string name="refuel_total_invalid">Introduza um total válido.</string>
+    <string name="settings_price_ranking_per_country">Por país</string>
+    <string name="settings_price_ranking_all_countries">Todos os países</string>
     <string name="vehicles_title">Os meus veículos</string>
     <string name="vehicles_hint">O veículo ativo define o combustível principal da app e é usado nos cálculos de rota e poupança.</string>
     <string name="vehicles_manage">Gerir</string>

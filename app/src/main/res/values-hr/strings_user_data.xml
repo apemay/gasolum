@@ -74,8 +74,8 @@
     <string name="osm_facility_water">Voda</string>
     <string name="osm_facility_motorhome">Kamperi</string>
     <string name="osm_facilities_attribution">OpenStreetMap · ODbL. Podaci mogu biti nepotpuni.</string>
-    <string name="settings_price_ranking_all">Rangiranje cijena među državama</string>
-    <string name="settings_price_ranking_all_summary">Koristi istu ljestvicu boja za sve odabrane države. Isključeno: svaka država koristi svoju ljestvicu.</string>
+    <string name="settings_price_ranking_all">Boje benzinskih postaja</string>
+    <string name="settings_price_ranking_all_summary">Po zemljama: svaka zemlja koristi svoju ljestvicu. Sve zemlje: jedna ljestvica za usporedbu odabranih zemalja.</string>
     <string name="vehicles_label">Vozila</string>
     <string name="osm_facilities_loading">Traženje sadržaja OpenStreetMap…</string>
     <string name="osm_facilities_empty">OpenStreetMap nema podataka o sadržajima za ovu postaju.</string>
@@ -85,6 +85,8 @@
     <string name="refuel_amount_hint">Odaberi vrijednost koju unosiš; druga se izračunava automatski.</string>
     <string name="refuel_total">Ukupno (€)</string>
     <string name="refuel_total_invalid">Unesi ispravan ukupan iznos.</string>
+    <string name="settings_price_ranking_per_country">Po zemljama</string>
+    <string name="settings_price_ranking_all_countries">Sve zemlje</string>
     <string name="vehicles_title">Moja vozila</string>
     <string name="vehicles_hint">Aktivno vozilo određuje glavno gorivo aplikacije i koristi se za izračun ruta i ušteda.</string>
     <string name="vehicles_manage">Upravljaj</string>

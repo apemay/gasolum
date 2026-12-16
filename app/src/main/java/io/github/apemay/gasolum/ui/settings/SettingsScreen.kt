@@ -263,6 +263,22 @@ fun SettingsScreen(
                 summary = stringResource(R.string.settings_offline_maps_summary),
                 onClick = onOpenOffline,
             )
+            RowLabel(stringResource(R.string.settings_price_ranking_all))
+            SegmentedRow(
+                options = listOf(
+                    "COUNTRY" to stringResource(R.string.settings_price_ranking_per_country),
+                    "ALL" to stringResource(R.string.settings_price_ranking_all_countries),
+                ),
+                selected = if (state.settings.priceRankingAllCountries) "ALL" else "COUNTRY",
+                onSelect = { value ->
+                    viewModel.setPriceRankingAllCountries(value == "ALL")
+                },
+            )
+            Text(
+                text = stringResource(R.string.settings_price_ranking_all_summary),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
             RowLabel(stringResource(R.string.settings_map_theme))
             SegmentedRow(
                 options = listOf(
@@ -280,12 +296,6 @@ fun SettingsScreen(
                 text = stringResource(R.string.settings_map_theme_hint),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(horizontal = 16.dp),
-            )
-            SwitchRow(
-                title = stringResource(R.string.settings_price_ranking_all),
-                summary = stringResource(R.string.settings_price_ranking_all_summary),
-                checked = state.settings.priceRankingAllCountries,
-                onCheckedChange = viewModel::setPriceRankingAllCountries,
             )
         }
 

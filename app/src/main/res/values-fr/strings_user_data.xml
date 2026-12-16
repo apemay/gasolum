@@ -74,8 +74,8 @@
     <string name="osm_facility_water">Eau</string>
     <string name="osm_facility_motorhome">Camping-cars</string>
     <string name="osm_facilities_attribution">OpenStreetMap · ODbL. Les données peuvent être incomplètes.</string>
-    <string name="settings_price_ranking_all">Classement des prix entre pays</string>
-    <string name="settings_price_ranking_all_summary">Utilise la même échelle de couleur pour tous les pays sélectionnés. Désactivé : chaque pays utilise sa propre échelle.</string>
+    <string name="settings_price_ranking_all">Couleurs des stations</string>
+    <string name="settings_price_ranking_all_summary">Par pays : chaque pays utilise sa propre échelle. Tous les pays : une seule échelle pour comparer les pays sélectionnés.</string>
     <string name="vehicles_label">Véhicules</string>
     <string name="osm_facilities_loading">Recherche des équipements OpenStreetMap…</string>
     <string name="osm_facilities_empty">OpenStreetMap n’a pas de données d’équipements pour cette station.</string>
@@ -85,6 +85,8 @@
     <string name="refuel_amount_hint">Choisissez la valeur que vous saisissez ; l’autre est calculée automatiquement.</string>
     <string name="refuel_total">Total (€)</string>
     <string name="refuel_total_invalid">Saisissez un total valide.</string>
+    <string name="settings_price_ranking_per_country">Par pays</string>
+    <string name="settings_price_ranking_all_countries">Tous les pays</string>
     <string name="vehicles_title">Mes véhicules</string>
     <string name="vehicles_hint">Le véhicule actif définit le carburant principal de l’application et sert aux calculs d’itinéraire et d’économies.</string>
     <string name="vehicles_manage">Gérer</string>

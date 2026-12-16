@@ -74,8 +74,8 @@
     <string name="osm_facility_water">Voda</string>
     <string name="osm_facility_motorhome">Avtodomi</string>
     <string name="osm_facilities_attribution">OpenStreetMap · ODbL. Podatki so lahko nepopolni.</string>
-    <string name="settings_price_ranking_all">Razvrstitev cen med državami</string>
-    <string name="settings_price_ranking_all_summary">Uporabi isto barvno lestvico za vse izbrane države. Izklopljeno: vsaka država uporablja svojo lestvico.</string>
+    <string name="settings_price_ranking_all">Barve bencinskih črpalk</string>
+    <string name="settings_price_ranking_all_summary">Po državah: vsaka država uporablja svojo lestvico. Vse države: ena lestvica za primerjavo izbranih držav.</string>
     <string name="vehicles_label">Vozila</string>
     <string name="osm_facilities_loading">Iskanje objektov OpenStreetMap…</string>
     <string name="osm_facilities_empty">OpenStreetMap nima podatkov o objektih za to postajo.</string>
@@ -85,6 +85,8 @@
     <string name="refuel_amount_hint">Izberi, katero vrednost vneseš; druga se izračuna samodejno.</string>
     <string name="refuel_total">Skupaj (€)</string>
     <string name="refuel_total_invalid">Vnesi veljaven znesek.</string>
+    <string name="settings_price_ranking_per_country">Po državah</string>
+    <string name="settings_price_ranking_all_countries">Vse države</string>
     <string name="vehicles_title">Moja vozila</string>
     <string name="vehicles_hint">Aktivno vozilo določa glavno gorivo aplikacije in se uporablja za izračune poti in prihrankov.</string>
     <string name="vehicles_manage">Upravljaj</string>
