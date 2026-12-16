@@ -364,6 +364,8 @@ private fun updateStations(
             "${station.id.country.isoCode}:${station.id.sourceId}",
         )
         feature.addNumberProperty(PROPERTY_TIER, tier)
+        feature.addNumberProperty(PROPERTY_CLUSTER_TIER, if (tier >= 0) tier else 0)
+        feature.addNumberProperty(PROPERTY_CLUSTER_PRICED, if (tier >= 0) 1 else 0)
         feature
     }
     val collection = FeatureCollection.fromFeatures(features)
@@ -375,17 +377,44 @@ private fun updateStations(
     val options = GeoJsonOptions()
         .withCluster(true)
         .withClusterRadius(50)
-        .withClusterMaxZoom(10)
+        .withClusterMaxZoom(9)
+        .withClusterProperty(
+            PROPERTY_CLUSTER_TIER_SUM,
+            Expression.literal("+"),
+            Expression.get(PROPERTY_CLUSTER_TIER),
+        )
+        .withClusterProperty(
+            PROPERTY_CLUSTER_PRICED_COUNT,
+            Expression.literal("+"),
+            Expression.get(PROPERTY_CLUSTER_PRICED),
+        )
     style.addSource(GeoJsonSource(SOURCE_ID, collection, options))
+    val averageTier = Expression.division(
+        Expression.get(PROPERTY_CLUSTER_TIER_SUM),
+        Expression.max(Expression.get(PROPERTY_CLUSTER_PRICED_COUNT), Expression.literal(1)),
+    )
+    val clusterColor = Expression.switchCase(
+        Expression.lte(Expression.get(PROPERTY_CLUSTER_PRICED_COUNT), Expression.literal(0)),
+        Expression.literal(CLUSTER_COLOR_NEUTRAL),
+        Expression.lt(averageTier, Expression.literal(0.5)),
+        Expression.literal(CLUSTER_COLOR_VERY_CHEAP),
+        Expression.lt(averageTier, Expression.literal(1.5)),
+        Expression.literal(CLUSTER_COLOR_CHEAP),
+        Expression.lt(averageTier, Expression.literal(2.5)),
+        Expression.literal(CLUSTER_COLOR_MID),
+        Expression.lt(averageTier, Expression.literal(3.5)),
+        Expression.literal(CLUSTER_COLOR_EXPENSIVE),
+        Expression.literal(CLUSTER_COLOR_VERY_EXPENSIVE),
+    )
     style.addLayer(
         CircleLayer(CLUSTER_LAYER, SOURCE_ID)
             .withFilter(Expression.has(PROPERTY_CLUSTER_COUNT))
             .withProperties(
                 PropertyFactory.circleRadius(16f),
-                PropertyFactory.circleColor(primary),
+                PropertyFactory.circleColor(clusterColor),
                 PropertyFactory.circleOpacity(0.9f),
                 PropertyFactory.circleStrokeWidth(2f),
-                PropertyFactory.circleStrokeColor(onPrimary),
+                PropertyFactory.circleStrokeColor(android.graphics.Color.WHITE),
             ),
     )
     style.addLayer(
@@ -395,7 +424,9 @@ private fun updateStations(
                 PropertyFactory.textField(Expression.get(PROPERTY_CLUSTER_COUNT)),
                 PropertyFactory.textFont(arrayOf("Noto Sans Regular")),
                 PropertyFactory.textSize(12f),
-                PropertyFactory.textColor(onPrimary),
+                PropertyFactory.textColor(android.graphics.Color.WHITE),
+                PropertyFactory.textHaloColor(0xCC000000.toInt()),
+                PropertyFactory.textHaloWidth(1f),
                 PropertyFactory.textAllowOverlap(true),
                 PropertyFactory.textIgnorePlacement(true),
             ),
@@ -586,6 +617,16 @@ private const val CLUSTER_COUNT_LAYER = "stations-cluster-count"
 private const val STATION_LAYER = "stations-points"
 private const val PROPERTY_STATION_ID = "stationId"
 private const val PROPERTY_TIER = "tier"
+private const val PROPERTY_CLUSTER_TIER = "clusterTier"
+private const val PROPERTY_CLUSTER_PRICED = "clusterPriced"
+private const val PROPERTY_CLUSTER_TIER_SUM = "tierSum"
+private const val PROPERTY_CLUSTER_PRICED_COUNT = "pricedCount"
+private const val CLUSTER_COLOR_VERY_CHEAP = "#1B5E20"
+private const val CLUSTER_COLOR_CHEAP = "#43A047"
+private const val CLUSTER_COLOR_MID = "#F9A825"
+private const val CLUSTER_COLOR_EXPENSIVE = "#EF6C00"
+private const val CLUSTER_COLOR_VERY_EXPENSIVE = "#C62828"
+private const val CLUSTER_COLOR_NEUTRAL = "#607D8B"
 internal const val PIN_VERY_CHEAP = "pin-very-cheap"
 internal const val PIN_CHEAP = "pin-cheap"
 internal const val PIN_MID = "pin-mid"
