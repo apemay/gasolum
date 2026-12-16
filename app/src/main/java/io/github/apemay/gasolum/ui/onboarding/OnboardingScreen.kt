@@ -87,6 +87,8 @@ fun OnboardingScreen() {
         LinearProgressIndicator(
             progress = { (state.step.ordinal + 1) / OnboardingStep.entries.size.toFloat() },
             modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
         )
         Spacer(modifier = Modifier.height(28.dp))
 
@@ -523,12 +525,16 @@ private fun DownloadStep(state: OnboardingUiState) {
                 LinearProgressIndicator(
                     progress = { processingDone.toFloat() / processingTotal.toFloat() },
                     modifier = Modifier.width(220.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 )
             } else if (totalBytes != null && totalBytes > 0) {
                 Spacer(modifier = Modifier.height(8.dp))
                 LinearProgressIndicator(
                     progress = { (state.downloadBytes ?: 0L).toFloat() / totalBytes.toFloat() },
                     modifier = Modifier.width(220.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 )
             }
         } else if (state.downloadError) {
