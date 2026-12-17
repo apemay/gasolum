@@ -65,8 +65,8 @@
     <string name="savings_net">Risparmio netto stimato: %1$s</string>
     <string name="savings_missing_consumption">Imposta il consumo in «Il mio veicolo» per calcolare il costo della deviazione.</string>
     <string name="savings_missing_quantity">Imposta la quantità per rifornimento in «Il mio veicolo» per stimare il risparmio.</string>
-    <string name="settings_osm_facilities">Dati servizi OpenStreetMap</string>
-    <string name="settings_osm_facilities_summary">All’apertura di un distributore, interroga Overpass per mostrare bagni, negozio, lavaggio, aria, acqua e accesso per camper. Questo invia la posizione del distributore a servizi esterni.</string>
+    <string name="settings_osm_facilities">Consulta i servizi all’apertura della scheda</string>
+    <string name="settings_osm_facilities_summary">Invia le coordinate della stazione a server esterni all’apertura della scheda.</string>
     <string name="osm_facilities_title">Dati OpenStreetMap</string>
     <string name="osm_facility_toilets">Bagni</string>
     <string name="osm_facility_shop">Negozio</string>

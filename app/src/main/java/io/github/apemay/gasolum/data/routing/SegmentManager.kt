@@ -62,6 +62,15 @@ class SegmentManager(
             ?.sorted()
             .orEmpty()
 
+    fun installedBytes(): Long =
+        installedTiles().sumOf { File(segmentsDir, "$it.rd5").length() }
+
+    fun clearInstalled() {
+        segmentsDir.listFiles { file ->
+            file.name.endsWith(".rd5") || file.name.endsWith(".rd5.part")
+        }?.forEach { it.delete() }
+    }
+
     suspend fun download(tile: String, onProgress: (downloaded: Long, total: Long) -> Unit = { _, _ -> }): Result<Unit> =
         withContext(Dispatchers.IO) {
             runCatching {

@@ -65,8 +65,8 @@
     <string name="savings_net">Estimated net saving: %1$s</string>
     <string name="savings_missing_consumption">Set consumption in My vehicle to calculate the detour cost.</string>
     <string name="savings_missing_quantity">Set the amount per refuel in My vehicle to estimate the saving.</string>
-    <string name="settings_osm_facilities">OpenStreetMap facility data</string>
-    <string name="settings_osm_facilities_summary">On opening a station, query Overpass for toilets, shop, car wash, air, water and motorhome access. This sends the station’s location to external services.</string>
+    <string name="settings_osm_facilities">Check facilities when opening a station</string>
+    <string name="settings_osm_facilities_summary">Sends the station coordinates to external servers when opening its sheet.</string>
     <string name="osm_facilities_title">OpenStreetMap data</string>
     <string name="osm_facility_toilets">Toilets</string>
     <string name="osm_facility_shop">Shop</string>

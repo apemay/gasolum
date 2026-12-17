@@ -65,8 +65,8 @@
     <string name="savings_net">Ahorro neto estimado: %1$s</string>
     <string name="savings_missing_consumption">Configura el consumo en Mi vehículo para calcular el coste del desvío.</string>
     <string name="savings_missing_quantity">Configura la cantidad por repostaje en Mi vehículo para estimar el ahorro.</string>
-    <string name="settings_osm_facilities">Datos de OpenStreetMap</string>
-    <string name="settings_osm_facilities_summary">Al abrir una ficha, consulta Overpass para mostrar aseos, tienda, lavado, aire, agua y acceso para autocaravanas. Esto envía la ubicación de la gasolinera a servicios externos.</string>
+    <string name="settings_osm_facilities">Consultar servicios al abrir ficha</string>
+    <string name="settings_osm_facilities_summary">Envía las coordenadas de la estación a servidores externos al abrir su ficha.</string>
     <string name="osm_facilities_title">Datos de OpenStreetMap</string>
     <string name="osm_facility_toilets">Aseos</string>
     <string name="osm_facility_shop">Tienda</string>

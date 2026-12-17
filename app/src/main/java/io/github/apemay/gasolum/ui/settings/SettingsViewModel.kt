@@ -4,12 +4,14 @@
  */
 package io.github.apemay.gasolum.ui.settings
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.apemay.gasolum.core.domain.AppSettings
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import io.github.apemay.gasolum.core.domain.Country
+import io.github.apemay.gasolum.core.domain.GeocodingRepository
 import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.core.domain.MapTheme
 import io.github.apemay.gasolum.core.domain.ThemeMode
@@ -23,13 +25,20 @@ import io.github.apemay.gasolum.core.domain.StationId
 import io.github.apemay.gasolum.core.domain.Station
 import io.github.apemay.gasolum.core.parsers.PriceEndpoints
 import io.github.apemay.gasolum.data.backup.BackupManager
+import io.github.apemay.gasolum.data.local.MapsDatabase
+import io.github.apemay.gasolum.data.local.StationsDatabase
+import io.github.apemay.gasolum.data.routing.SegmentManager
+import io.github.apemay.gasolum.data.osm.OsmFacilitiesRepository
 import io.github.apemay.gasolum.core.domain.OpenFilter
 import io.github.apemay.gasolum.work.PriceRefreshScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
+import java.io.File
 
 data class SettingsUiState(
     val settings: AppSettings = AppSettings(),
@@ -40,14 +49,19 @@ data class SettingsUiState(
     val mapStyleError: Boolean = false,
     val italyStationsError: Boolean = false,
     val saved: Boolean = false,
-    val cleared: Boolean = false,
     val updating: Boolean = false,
     val updateMessage: String? = null,
     val backupMessage: String? = null,
     val backupBusy: Boolean = false,
     val favoriteStationDetails: List<Station> = emptyList(),
+    val lastPriceUpdateAt: Long? = null,
+    val priceBytes: Long = 0,
+    val searchIndexBytes: Long = 0,
+    val servicesBytes: Long = 0,
+    val routeSegmentBytes: Long = 0,
 )
 
+@OptIn(kotlin.time.ExperimentalTime::class)
 class SettingsViewModel(
     private val repository: SettingsRepository,
     private val stations: StationRepository,
@@ -55,12 +69,19 @@ class SettingsViewModel(
     private val scheduler: PriceRefreshScheduler,
     private val refreshPrices: RefreshPricesUseCase,
     private val backupManager: BackupManager,
+    private val routeSegments: SegmentManager,
+    private val osmFacilities: OsmFacilitiesRepository,
+    private val context: Context,
+    private val geocoding: GeocodingRepository,
+    private val stationsDatabase: StationsDatabase,
+    private val mapsDatabase: MapsDatabase,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SettingsUiState())
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
 
     init {
+        viewModelScope.launch { refreshDownloadedDataInfo() }
         viewModelScope.launch {
             repository.settings.collect { settings ->
                 val ids = settings.favoriteStations.mapNotNull { key ->
@@ -81,8 +102,45 @@ class SettingsViewModel(
                         favoriteStationDetails = details,
                     )
                 }
+                refreshLastPriceUpdate(settings)
             }
         }
+    }
+
+    private suspend fun refreshDownloadedDataInfo() {
+        val mapsBytes = databaseBytes("maps.db")
+        val servicesCount = runCatching { osmFacilities.cacheCount() }.getOrDefault(0)
+        val servicesBytes = servicesCount * SERVICE_CACHE_BYTES_PER_ROW
+        _state.update {
+            it.copy(
+                priceBytes = databaseBytes("gasolum.db"),
+                searchIndexBytes = (mapsBytes - servicesBytes).coerceAtLeast(0L),
+                servicesBytes = servicesBytes,
+                routeSegmentBytes = routeSegments.installedBytes(),
+            )
+        }
+    }
+
+    private suspend fun vacuum(database: androidx.room.RoomDatabase) {
+        withContext(Dispatchers.IO) {
+            runCatching { database.openHelper.writableDatabase.execSQL("VACUUM") }
+        }
+    }
+
+    private fun databaseBytes(name: String): Long {
+        val base = context.getDatabasePath(name)
+        return listOf(
+            base,
+            File("${base.path}-wal"),
+            File("${base.path}-shm"),
+        ).sumOf { file -> if (file.exists()) file.length() else 0L }
+    }
+
+    private suspend fun refreshLastPriceUpdate(settings: AppSettings) {
+        val latest = settings.countries.mapNotNull { country ->
+            runCatching { snapshots.get(country) }.getOrNull()
+        }.maxOfOrNull { (it.officialUpdatedAt ?: it.fetchedAt).toEpochMilliseconds() }
+        _state.update { it.copy(lastPriceUpdateAt = latest) }
     }
 
     fun updateMapStyleDraft(value: String) {
@@ -336,6 +394,7 @@ class SettingsViewModel(
                 else -> "CURRENT"
             }
             _state.update { it.copy(updating = false, updateMessage = message) }
+            refreshLastPriceUpdate(settings)
         }
     }
 
@@ -343,8 +402,37 @@ class SettingsViewModel(
         viewModelScope.launch {
             stations.deleteAll()
             snapshots.clear()
-            _state.update { it.copy(cleared = true) }
+            vacuum(stationsDatabase)
+            _state.update { it.copy(updateMessage = null, lastPriceUpdateAt = null) }
+            refreshDownloadedDataInfo()
         }
+    }
+
+    fun clearSearchIndex() {
+        viewModelScope.launch {
+            runCatching { geocoding.clear() }
+            vacuum(mapsDatabase)
+            refreshDownloadedDataInfo()
+        }
+    }
+
+    fun clearOsmFacilities() {
+        viewModelScope.launch {
+            runCatching { osmFacilities.clearCache() }
+            vacuum(mapsDatabase)
+            refreshDownloadedDataInfo()
+        }
+    }
+
+    fun clearRouteSegments() {
+        viewModelScope.launch {
+            routeSegments.clearInstalled()
+            refreshDownloadedDataInfo()
+        }
+    }
+
+    private companion object {
+        const val SERVICE_CACHE_BYTES_PER_ROW = 256L
     }
 
     private fun save(markSaved: Boolean = false, transform: (AppSettings) -> AppSettings) {

@@ -65,8 +65,8 @@
     <string name="savings_net">Procijenjena neto ušteda: %1$s</string>
     <string name="savings_missing_consumption">Postavi potrošnju u podacima vozila za izračun troška obilaska.</string>
     <string name="savings_missing_quantity">Postavi količinu po tankanju u podacima vozila za procjenu uštede.</string>
-    <string name="settings_osm_facilities">Podaci o sadržajima OpenStreetMap</string>
-    <string name="settings_osm_facilities_summary">Pri otvaranju postaje upituje Overpass za prikaz toaleta, trgovine, pranja, zraka, vode i pristupa za kampere. Time se lokacija postaje šalje vanjskim uslugama.</string>
+    <string name="settings_osm_facilities">Provjeri usluge pri otvaranju postaje</string>
+    <string name="settings_osm_facilities_summary">Pri otvaranju kartice šalje koordinate postaje vanjskim poslužiteljima.</string>
     <string name="osm_facilities_title">Podaci OpenStreetMap</string>
     <string name="osm_facility_toilets">Toaleti</string>
     <string name="osm_facility_shop">Trgovina</string>

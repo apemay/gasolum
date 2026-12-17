@@ -40,6 +40,10 @@ class OsmFacilitiesRepository(
 ) {
     private val mutex = Mutex()
 
+    suspend fun clearCache() = dao.clear()
+
+    suspend fun cacheCount(): Int = dao.count()
+
     suspend fun facilitiesFor(station: Station): OsmStationFacilities? {
         val key = cacheKey(station)
         val now = System.currentTimeMillis()

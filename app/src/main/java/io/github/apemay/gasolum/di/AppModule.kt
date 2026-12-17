@@ -124,7 +124,7 @@ val appModule = module {
     single { BackupManager(androidContext(), get(), get(), get()) }
 
     viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
-    viewModel { SettingsViewModel(get(), get(), get(), get(), get(), get()) }
+    viewModel { SettingsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { RouteViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { OfflineViewModel(get(), get()) }
 }

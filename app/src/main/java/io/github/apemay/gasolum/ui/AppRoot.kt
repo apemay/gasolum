@@ -21,11 +21,12 @@ import io.github.apemay.gasolum.ui.settings.CountriesScreen
 import io.github.apemay.gasolum.ui.settings.ModeConditionsScreen
 import io.github.apemay.gasolum.ui.profile.UserScreen
 import io.github.apemay.gasolum.ui.offline.OfflineScreen
+import io.github.apemay.gasolum.ui.settings.DownloadedDataScreen
 import io.github.apemay.gasolum.ui.settings.SettingsScreen
 import io.github.apemay.gasolum.ui.settings.VehiclesScreen
 import io.github.apemay.gasolum.data.backup.BackupManager
 
-private enum class Screen { Home, Fuels, Countries, ModeConditions, Settings, Offline, About, User, Vehicles }
+private enum class Screen { Home, Fuels, Countries, ModeConditions, Settings, DownloadedData, Offline, About, User, Vehicles }
 
 @Composable
 fun AppRoot() {
@@ -53,6 +54,7 @@ fun AppRoot() {
         Screen.Countries -> { screen = countriesReturn; true }
         Screen.ModeConditions -> { screen = Screen.Settings; true }
         Screen.Settings, Screen.User -> { screen = Screen.Home; true }
+        Screen.DownloadedData -> { screen = Screen.Settings; true }
         Screen.Offline, Screen.About -> { screen = Screen.Settings; true }
         Screen.Vehicles -> { screen = Screen.User; true }
     }
@@ -87,6 +89,11 @@ fun AppRoot() {
             onOpenFuels = { fuelsReturn = Screen.Settings; screen = Screen.Fuels },
             onOpenCountries = { countriesReturn = Screen.Settings; screen = Screen.Countries },
             onOpenModeConditions = { screen = Screen.ModeConditions },
+            onOpenDownloadedData = { screen = Screen.DownloadedData },
+            modifier = Modifier.safeDrawingPadding(),
+        )
+        Screen.DownloadedData -> DownloadedDataScreen(
+            onBack = { back() },
             modifier = Modifier.safeDrawingPadding(),
         )
         Screen.Offline -> OfflineScreen(

@@ -50,16 +50,33 @@ fun OfflineScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         )
 
         state.installed.forEach { installed ->
+            val region = state.regions.firstOrNull { it.id == installed.regionId }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = stringResource(R.string.offline_installed, installed.name, installed.placeCount),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f),
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.offline_installed, installed.name, installed.placeCount),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.offline_installed_date,
+                            formatDate(installed.installedAt.toEpochMilliseconds()),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (region != null) {
+                    TextButton(
+                        onClick = { viewModel.install(region) },
+                        enabled = state.installingRegionId == null,
+                    ) {
+                        Text(stringResource(R.string.offline_update))
+                    }
+                }
                 TextButton(onClick = { viewModel.delete(installed) }) {
                     Text(stringResource(R.string.offline_delete))
                 }
@@ -137,6 +154,11 @@ fun OfflineScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
 private fun formatSize(bytes: Long): String =
     android.text.format.Formatter.formatFileSize(androidx.compose.ui.platform.LocalContext.current, bytes)
 
+private fun formatDate(epochMillis: Long): String =
+    java.time.Instant.ofEpochMilli(epochMillis)
+        .atZone(java.time.ZoneId.systemDefault())
+        .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+
 @Composable
 private fun RegionRow(
     region: OfflineRegion,
@@ -166,7 +188,14 @@ private fun RegionRow(
                 ),
                 style = MaterialTheme.typography.labelMedium,
             )
-            installed -> TextButton(onClick = onDelete) { Text(stringResource(R.string.offline_delete)) }
+            installed -> Row {
+                TextButton(onClick = onInstall) {
+                    Text(stringResource(R.string.offline_update))
+                }
+                TextButton(onClick = onDelete) {
+                    Text(stringResource(R.string.offline_delete))
+                }
+            }
             else -> TextButton(onClick = onInstall) { Text(stringResource(R.string.offline_download)) }
         }
     }
