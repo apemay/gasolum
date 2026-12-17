@@ -368,6 +368,7 @@ fun StationDetailsSheet(
                     OutlinedButton(
                         onClick = register,
                         modifier = Modifier.weight(1f).height(34.dp),
+                        shape = RoundedCornerShape(10.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     ) {
                         Icon(
