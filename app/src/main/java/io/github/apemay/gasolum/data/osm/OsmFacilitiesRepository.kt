@@ -37,6 +37,7 @@ class OsmFacilitiesRepository(
     private val dao: OsmFacilitiesDao,
     private val client: HttpClient,
     private val connectivity: ConnectivityChecker,
+    private val userAgent: String,
 ) {
     private val mutex = Mutex()
 
@@ -71,7 +72,7 @@ class OsmFacilitiesRepository(
         for (url in OVERPASS_URLS) {
             val response = withTimeoutOrNull(REQUEST_TIMEOUT_MS) {
                 client.get(url) {
-                    header(HttpHeaders.UserAgent, USER_AGENT)
+                    header(HttpHeaders.UserAgent, userAgent)
                     parameter("data", query)
                 }
             } ?: continue
@@ -229,7 +230,6 @@ class OsmFacilitiesRepository(
             "https://overpass.maprva.org/api/interpreter",
         )
         const val CACHE_KEY_VERSION = "v2"
-        const val USER_AGENT = "Gasolum/0.2 (+https://github.com/apemay/gasolum)"
         const val MAX_RADIUS_METRES = 50
         const val REQUEST_TIMEOUT_MS = 10_000L
         const val TTL_MS = 30L * 24L * 60L * 60L * 1000L

@@ -25,6 +25,7 @@ import kotlin.time.Instant
 class HttpPriceSourceTest {
 
     private val fixedNow = Instant.parse("2026-12-12T15:30:00Z")
+    private val testUserAgent = "Gasolum/9.9.9 (+https://github.com/apemay/gasolum)"
 
     private fun fixture(name: String): ByteArray =
         requireNotNull(javaClass.getResourceAsStream(name)).readBytes()
@@ -42,7 +43,7 @@ class HttpPriceSourceTest {
                 headers = headersOf(HttpHeaders.ContentType, "application/json"),
             )
         }
-        val source = HttpPriceSource(Country.ES, clientWith(engine), clock = { fixedNow })
+        val source = HttpPriceSource(Country.ES, clientWith(engine), userAgent = testUserAgent, clock = { fixedNow })
 
         val result = source.fetch(PriceRequest(regions = listOf("28")))
 
@@ -61,7 +62,7 @@ class HttpPriceSourceTest {
             urls += request.url.toString()
             respond(fixture("/fixtures/es_provincia.json"), HttpStatusCode.OK)
         }
-        val source = HttpPriceSource(Country.ES, clientWith(engine), clock = { fixedNow })
+        val source = HttpPriceSource(Country.ES, clientWith(engine), userAgent = testUserAgent, clock = { fixedNow })
 
         source.fetch(PriceRequest())
 
@@ -80,7 +81,7 @@ class HttpPriceSourceTest {
                 respond("""{"ListaEESSPrecio":[]}""", HttpStatusCode.OK)
             }
         }
-        val source = HttpPriceSource(Country.ES, clientWith(engine), clock = { fixedNow })
+        val source = HttpPriceSource(Country.ES, clientWith(engine), userAgent = testUserAgent, clock = { fixedNow })
 
         val result = source.fetch(PriceRequest())
 
@@ -98,23 +99,25 @@ class HttpPriceSourceTest {
             userAgent = request.headers[HttpHeaders.UserAgent]
             respond(fixture("/fixtures/es_provincia.json"), HttpStatusCode.OK)
         }
-        val source = HttpPriceSource(Country.ES, clientWith(engine), clock = { fixedNow })
+        val source = HttpPriceSource(Country.ES, clientWith(engine), userAgent = testUserAgent, clock = { fixedNow })
 
         source.fetch(PriceRequest(regions = listOf("28")))
 
-        assertTrue(userAgent?.startsWith("Gasolum/") == true, userAgent.orEmpty())
+        assertEquals(testUserAgent, userAgent)
     }
 
     @Test
     fun `France sends validators and handles 304`() = runBlocking {
         var sentLastModified: String? = null
         var sentEtag: String? = null
+        var sentUserAgent: String? = null
         val engine = MockEngine {
             sentLastModified = it.headers[HttpHeaders.IfModifiedSince]
             sentEtag = it.headers["If-None-Match"]
+            sentUserAgent = it.headers[HttpHeaders.UserAgent]
             respond("", HttpStatusCode.NotModified)
         }
-        val source = HttpPriceSource(Country.FR, clientWith(engine), clock = { fixedNow })
+        val source = HttpPriceSource(Country.FR, clientWith(engine), userAgent = testUserAgent, clock = { fixedNow })
 
         val result = source.fetch(
             PriceRequest(
@@ -126,6 +129,7 @@ class HttpPriceSourceTest {
         assertEquals(FetchOutcome.NotModified, result)
         assertEquals("Sat, 12 Dec 2026 08:15:00 GMT", sentLastModified)
         assertEquals("\"abc123\"", sentEtag)
+        assertEquals(testUserAgent, sentUserAgent)
     }
 
     @Test
@@ -138,7 +142,7 @@ class HttpPriceSourceTest {
                 headers = headersOf(HttpHeaders.LastModified, "Sat, 12 Dec 2026 08:15:00 GMT"),
             )
         }
-        val source = HttpPriceSource(Country.FR, clientWith(engine), clock = { fixedNow })
+        val source = HttpPriceSource(Country.FR, clientWith(engine), userAgent = testUserAgent, clock = { fixedNow })
 
         val result = source.fetch(PriceRequest())
 
@@ -171,7 +175,7 @@ class HttpPriceSourceTest {
                 )
             }
         }
-        val source = HttpPriceSource(Country.PT, clientWith(engine), clock = { fixedNow })
+        val source = HttpPriceSource(Country.PT, clientWith(engine), userAgent = testUserAgent, clock = { fixedNow })
 
         val result = source.fetch(PriceRequest())
 
@@ -184,7 +188,7 @@ class HttpPriceSourceTest {
     @Test
     fun `an HTTP error becomes Failed`() = runBlocking {
         val engine = MockEngine { respond("nope", HttpStatusCode.ServiceUnavailable) }
-        val source = HttpPriceSource(Country.FR, clientWith(engine), clock = { fixedNow })
+        val source = HttpPriceSource(Country.FR, clientWith(engine), userAgent = testUserAgent, clock = { fixedNow })
 
         val result = source.fetch(PriceRequest())
 
@@ -201,6 +205,7 @@ class HttpPriceSourceTest {
         val source = HttpPriceSource(
             Country.ES,
             clientWith(engine),
+            userAgent = testUserAgent,
             overridesProvider = { SourceOverrides(spain = "https://mi.espejo.example/{provinceId}.json") },
             clock = { fixedNow },
         )

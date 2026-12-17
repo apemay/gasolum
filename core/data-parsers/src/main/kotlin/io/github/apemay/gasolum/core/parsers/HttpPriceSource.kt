@@ -48,8 +48,8 @@ data class SourceOverrides(
 class HttpPriceSource(
     override val country: Country,
     private val client: HttpClient,
+    private val userAgent: String,
     private val overridesProvider: suspend () -> SourceOverrides = { SourceOverrides() },
-    private val userAgent: String = DEFAULT_USER_AGENT,
     private val clock: () -> Instant = { Clock.System.now() },
 ) : PriceSource {
 
@@ -350,7 +350,6 @@ class HttpPriceSource(
     }.getOrNull()
 
     companion object {
-        const val DEFAULT_USER_AGENT = "Gasolum/0.2.0 (+https://github.com/apemay/gasolum)"
         const val SPAIN_NATIONAL =
             "https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/" +
                 "PreciosCarburantes/EstacionesTerrestres/"

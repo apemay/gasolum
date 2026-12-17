@@ -22,6 +22,7 @@ import kotlin.math.floor
  */
 class SegmentManager(
     private val context: Context,
+    private val userAgent: String,
     private val endpoint: String = DEFAULT_ENDPOINT,
 ) {
     val segmentsDir: File
@@ -78,7 +79,7 @@ class SegmentManager(
                     connectTimeout = 30_000
                     readTimeout = 60_000
                     instanceFollowRedirects = true
-                    setRequestProperty("User-Agent", "Gasolum/0.1 (+https://github.com/apemay/gasolum)")
+                    setRequestProperty("User-Agent", userAgent)
                 }
                 try {
                     val code = connection.responseCode

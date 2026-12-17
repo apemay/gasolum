@@ -25,6 +25,7 @@ import io.github.apemay.gasolum.data.local.UserDatabase
 import io.github.apemay.gasolum.data.local.MapsDatabase
 import io.github.apemay.gasolum.data.location.AndroidLocationProvider
 import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
+import io.github.apemay.gasolum.data.network.AppUserAgent
 import io.github.apemay.gasolum.data.network.ConnectivityChecker
 import io.github.apemay.gasolum.data.theme.SystemThemeResolver
 import io.github.apemay.gasolum.data.repository.RoomSnapshotStore
@@ -48,6 +49,7 @@ import io.github.apemay.gasolum.work.PriceRefreshScheduler
 import io.github.apemay.gasolum.ui.home.HomeViewModel
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.UserAgent
 import io.ktor.client.plugins.HttpTimeoutConfig
 import androidx.work.WorkManager
 import io.ktor.client.engine.cio.CIO
@@ -75,20 +77,23 @@ val appModule = module {
     single { SystemThemeResolver(androidContext()) }
     single<SettingsRepository> { SettingsRepositoryImpl(androidContext()) }
     single { PriceRefreshScheduler(androidContext()) }
-    single { SegmentManager(androidContext()) }
+    single { SegmentManager(androidContext(), AppUserAgent.value) }
     single<RoutingEngine> { BrouterRoutingEngine(androidContext(), get()) }
     single { CalculateDetoursUseCase(get()) }
     single { NavigatorHandoff(androidContext()) }
     single { WorkManager.getInstance(androidContext()) }
-    single { OsmRegionInstaller(androidContext(), get()) }
-    single { OsmFacilitiesRepository(get(), get(), get()) }
+    single { OsmRegionInstaller(androidContext(), get(), AppUserAgent.value) }
+    single { OsmFacilitiesRepository(get(), get(), get(), AppUserAgent.value) }
     single { StationPlaceSearch(get()) }
-    single { PhotonPlaceSearch(get()) }
+    single { PhotonPlaceSearch(get(), AppUserAgent.value) }
     single<GeocodingRepository> { CompositeGeocodingRepository(get(), get(), get(), get()) }
     single<OfflineRegionStore> { get<OsmRegionInstaller>() }
 
     single {
         HttpClient(CIO) {
+            install(UserAgent) {
+                agent = AppUserAgent.value
+            }
             install(HttpTimeout) {
                 connectTimeoutMillis = 30_000
                 socketTimeoutMillis = 60_000
@@ -103,6 +108,7 @@ val appModule = module {
             HttpPriceSource(
                 country = country,
                 client = get(),
+                userAgent = AppUserAgent.value,
                 overridesProvider = {
                     val current = settings.current()
                     SourceOverrides(
