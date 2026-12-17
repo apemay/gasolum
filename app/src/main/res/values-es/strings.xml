@@ -460,4 +460,12 @@ Solo se permiten URLs https.</string>
     <string name="source_mimit">MIMIT (Italia) · datos abiertos oficiales</string>
     <string name="source_goriva">Goriva.si / Ministerio de Medio Ambiente (Eslovenia) · datos abiertos oficiales</string>
     <string name="source_mzoe">MZOE (Croacia) · datos abiertos oficiales</string>
+    <string name="legend_title">Leyenda de precios</string>
+    <string name="legend_band_very_cheap">20% más barato</string>
+    <string name="legend_band_cheap">20–40%</string>
+    <string name="legend_band_mid">40–60%</string>
+    <string name="legend_band_expensive">60–80%</string>
+    <string name="legend_band_very_expensive">20% más caro</string>
+    <string name="legend_price_hint">Cada color agrupa un 20% de las gasolineras del mismo combustible, de más barata a más cara. Si falta tu carburante principal, se usa el siguiente disponible y se colorea con la escala de ese combustible.</string>
+    <string name="legend_no_fuel">Gris: sin ninguno de los carburantes seleccionados</string>
 </resources>

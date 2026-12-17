@@ -144,6 +144,8 @@ import io.github.apemay.gasolum.ui.components.PlaceDropdown
 import io.github.apemay.gasolum.ui.components.PlaceField
 import io.github.apemay.gasolum.ui.components.MapControl
 import io.github.apemay.gasolum.ui.components.MapAttribution
+import io.github.apemay.gasolum.ui.components.PriceLegendButton
+import io.github.apemay.gasolum.ui.components.PriceLegendSheet
 import io.github.apemay.gasolum.ui.map.CountryMask
 import io.github.apemay.gasolum.ui.map.COLOR_VERY_CHEAP
 import io.github.apemay.gasolum.ui.map.COLOR_CHEAP
@@ -198,6 +200,7 @@ fun RouteScreen(
     var mapZoom by remember { mutableStateOf<Double?>(null) }
     var routeViewport by remember { mutableStateOf<MapViewport?>(null) }
     var routeViewportLoaded by remember { mutableStateOf(false) }
+    var showLegend by remember { mutableStateOf(false) }
     fun showStationOnMap(station: Station) {
         routeViewport = MapViewport(center = station.location, zoom = 15.0)
         onShowRouteMap?.invoke()
@@ -496,9 +499,14 @@ fun RouteScreen(
                 },
                 onConfirm = { mapCenter?.let(viewModel::confirmMapPick) },
                 onCancel = viewModel::cancelMapPick,
+                onOpenLegend = { showLegend = true },
                 modifier = Modifier.fillMaxWidth().weight(1f),
             )
         }
+    }
+
+    if (showLegend) {
+        PriceLegendSheet(onDismiss = { showLegend = false })
     }
 
     selectedStation?.let { station ->
@@ -888,7 +896,7 @@ private fun PickMap(
     overLimitStations: Set<String> = emptySet(),
     countries: Set<Country>,
     fuel: FuelType,
-    priceTiersByCountry: Map<Country, PriceTiers?>,
+    priceTiersByCountry: Map<Country, Map<FuelType, PriceTiers?>>,
     onSelectStation: (Station) -> Unit,
     onTap: (GeoPoint) -> Unit,
     myLocation: GeoPoint?,
@@ -902,6 +910,7 @@ private fun PickMap(
     onCameraChanged: (GeoPoint, Double) -> Unit = { _, _ -> },
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
+    onOpenLegend: () -> Unit,
     modifier: Modifier,
 ) {
     val context = LocalContext.current
@@ -1036,6 +1045,10 @@ private fun PickMap(
 
     Box(modifier = modifier) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
+        PriceLegendButton(
+            onClick = onOpenLegend,
+            modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
+        )
         if (picking) {
             MapPickOverlay(
                 iconRes = if (pickTarget == PickMode.Origin) {
@@ -1150,7 +1163,7 @@ private fun updatePoints(
     overLimitStations: Set<String>,
     countries: Set<Country>,
     fuel: FuelType,
-    priceTiersByCountry: Map<Country, PriceTiers?>,
+    priceTiersByCountry: Map<Country, Map<FuelType, PriceTiers?>>,
     satellite: Boolean,
     primary: Int,
     onPrimary: Int,
@@ -1211,7 +1224,7 @@ private fun updateStationPins(
     style: Style,
     stations: List<Station>,
     fuel: FuelType,
-    priceTiersByCountry: Map<Country, PriceTiers?>,
+    priceTiersByCountry: Map<Country, Map<FuelType, PriceTiers?>>,
     overLimitStations: Set<String> = emptySet(),
 ) {
     val images = listOf(
@@ -1228,7 +1241,7 @@ private fun updateStationPins(
     }
     val features = stations.distinctBy { "${it.id.country.isoCode}:${it.id.sourceId}" }.map { station ->
         val price = station.priceOf(fuel)?.price?.value
-        val tiers = priceTiersByCountry[station.id.country]
+        val tiers = priceTiersByCountry[station.id.country]?.get(fuel)
         val tier = if (price == null || tiers == null) -1 else tiers.tierFor(price)
         Feature.fromGeometry(
             Point.fromLngLat(station.location.longitude, station.location.latitude),

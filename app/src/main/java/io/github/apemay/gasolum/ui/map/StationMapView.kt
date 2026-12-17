@@ -86,8 +86,8 @@ fun StationMapView(
     stations: List<Station>,
     styleUrl: String,
     center: GeoPoint?,
-    fuel: FuelType?,
-    priceTiersByCountry: Map<Country, PriceTiers?>,
+    fuels: List<FuelType>,
+    priceTiersByCountry: Map<Country, Map<FuelType, PriceTiers?>>,
     countries: Set<Country>,
     radiusMetres: Int?,
     onSelectStation: (Station) -> Unit,
@@ -199,13 +199,13 @@ fun StationMapView(
     }
 
     LaunchedEffect(
-        loadedStyle, stations, fuel, priceTiersByCountry, countries, center, radiusMetres,
+        loadedStyle, stations, fuels, priceTiersByCountry, countries, center, radiusMetres,
         satellite, primary, onPrimary, radiusColor, radiusHaloColor,
     ) {
         val style = loadedStyle ?: return@LaunchedEffect
         runCatching {
             updateStations(
-                context, style, stations, fuel, priceTiersByCountry, countries,
+                context, style, stations, fuels, priceTiersByCountry, countries,
                 center, radiusMetres, satellite, primary, onPrimary, radiusColor, radiusHaloColor,
             )
         }
@@ -362,8 +362,8 @@ private fun updateStations(
     context: Context,
     style: Style,
     stations: List<Station>,
-    fuel: FuelType?,
-    priceTiersByCountry: Map<Country, PriceTiers?>,
+    fuels: List<FuelType>,
+    priceTiersByCountry: Map<Country, Map<FuelType, PriceTiers?>>,
     countries: Set<Country>,
     center: GeoPoint?,
     radiusMetres: Int?,
@@ -379,8 +379,9 @@ private fun updateStations(
     updateRadius(style, center, radiusMetres, radiusColor, radiusHaloColor)
     updateCenterMarker(context, style, center)
     val features = stations.take(MAX_MARKERS).map { station ->
-        val price = fuel?.let { station.priceOf(it)?.price?.value }
-        val tiers = priceTiersByCountry[station.id.country]
+        val priceFuel = fuels.firstOrNull { station.priceOf(it) != null }
+        val price = priceFuel?.let { station.priceOf(it)?.price?.value }
+        val tiers = priceFuel?.let { priceTiersByCountry[station.id.country]?.get(it) }
         val tier = if (price == null || tiers == null) -1 else tiers.tierFor(price)
         val feature = Feature.fromGeometry(
             Point.fromLngLat(station.location.longitude, station.location.latitude),

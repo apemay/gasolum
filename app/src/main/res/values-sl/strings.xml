@@ -461,4 +461,12 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="source_mimit">MIMIT (Italija) · uradni odprti podatki</string>
     <string name="source_goriva">Goriva.si / Ministrstvo za okolje (Slovenija) · uradni odprti podatki</string>
     <string name="source_mzoe">MZOE (Hrvaška) · uradni odprti podatki</string>
+    <string name="legend_title">Legenda cen</string>
+    <string name="legend_band_very_cheap">20% najcenejših</string>
+    <string name="legend_band_cheap">20–40%</string>
+    <string name="legend_band_mid">40–60%</string>
+    <string name="legend_band_expensive">60–80%</string>
+    <string name="legend_band_very_expensive">20% najdražjih</string>
+    <string name="legend_price_hint">Vsaka barva združi 20 % črpalk z istim gorivom, od najcenejše do najdražje. Če glavnega goriva ni, se uporabi naslednje razpoložljivo in obarva po lestvici tega goriva.</string>
+    <string name="legend_no_fuel">Sivo: nobenega od izbranih goriv</string>
 </resources>

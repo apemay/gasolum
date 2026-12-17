@@ -119,6 +119,8 @@ import io.github.apemay.gasolum.ui.home.HomeUiState
 import io.github.apemay.gasolum.ui.home.HomeViewModel
 import io.github.apemay.gasolum.ui.home.StationSort
 import io.github.apemay.gasolum.ui.components.FieldIcon
+import io.github.apemay.gasolum.ui.components.PriceLegendButton
+import io.github.apemay.gasolum.ui.components.PriceLegendSheet
 import io.github.apemay.gasolum.ui.components.MapPickOverlay
 import io.github.apemay.gasolum.ui.components.StationDetailsSheet
 import io.github.apemay.gasolum.ui.components.DetourCountSelector
@@ -158,6 +160,7 @@ fun HomeScreen(
     var showMap by rememberSaveable { mutableStateOf(true) }
     var showRouteList by rememberSaveable { mutableStateOf(false) }
     var filtersOpen by rememberSaveable { mutableStateOf(false) }
+    var showLegend by remember { mutableStateOf(false) }
     val navigationState: NavigationStateRepository = remember { GlobalContext.get().get() }
     val scope = rememberCoroutineScope()
     var mode by rememberSaveable { mutableStateOf(HomeMode.NEARBY) }
@@ -375,7 +378,8 @@ fun HomeScreen(
                             stations = state.stations,
                             styleUrl = state.mapStyleUrl,
                             center = state.center,
-                            fuel = state.activeVehicle?.fuel ?: state.fuels.firstOrNull(),
+                            fuels = listOfNotNull(state.activeVehicle?.fuel) +
+                                state.fuels.filterNot { it == state.activeVehicle?.fuel },
                             priceTiersByCountry = state.priceTiersByCountry,
                             countries = state.countries,
                             radiusMetres = state.center?.let { state.radiusKm * 1000 },
@@ -400,6 +404,10 @@ fun HomeScreen(
                                 }
                             },
                             modifier = Modifier.fillMaxSize(),
+                        )
+                        PriceLegendButton(
+                            onClick = { showLegend = true },
+                            modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
                         )
                         if (pickingOnMap) {
                             MapPickOverlay(
@@ -607,6 +615,10 @@ fun HomeScreen(
             },
             text = { Text(stringResource(R.string.home_no_location_permission)) },
         )
+    }
+
+    if (showLegend) {
+        PriceLegendSheet(onDismiss = { showLegend = false })
     }
 
     FavoriteRemovalDialog(favoriteRemoval)

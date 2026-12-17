@@ -459,4 +459,12 @@ Only HTTPS URLs are allowed.</string>
     <string name="source_mimit">MIMIT (Italy) · official open data</string>
     <string name="source_goriva">Goriva.si / Ministry of the Environment (Slovenia) · official open data</string>
     <string name="source_mzoe">MZOE (Croatia) · official open data</string>
+    <string name="legend_title">Price legend</string>
+    <string name="legend_band_very_cheap">Cheapest 20%</string>
+    <string name="legend_band_cheap">20–40%</string>
+    <string name="legend_band_mid">40–60%</string>
+    <string name="legend_band_expensive">60–80%</string>
+    <string name="legend_band_very_expensive">Most expensive 20%</string>
+    <string name="legend_price_hint">Each colour groups 20% of the stations offering the same fuel, from cheapest to most expensive. If your primary fuel is missing, the next available one is used and coloured on that fuel’s scale.</string>
+    <string name="legend_no_fuel">Grey: none of the selected fuels</string>
 </resources>

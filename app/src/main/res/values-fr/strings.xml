@@ -460,4 +460,12 @@ Seules les URL https sont autorisées.</string>
     <string name="source_mimit">MIMIT (Italie) · données ouvertes officielles</string>
     <string name="source_goriva">Goriva.si / Ministère de l’Environnement (Slovénie) · données ouvertes officielles</string>
     <string name="source_mzoe">MZOE (Croatie) · données ouvertes officielles</string>
+    <string name="legend_title">Légende des prix</string>
+    <string name="legend_band_very_cheap">20 % les moins chers</string>
+    <string name="legend_band_cheap">20–40 %</string>
+    <string name="legend_band_mid">40–60 %</string>
+    <string name="legend_band_expensive">60–80 %</string>
+    <string name="legend_band_very_expensive">20 % les plus chers</string>
+    <string name="legend_price_hint">Chaque couleur regroupe 20 % des stations du même carburant, de la moins chère à la plus chère. Si votre carburant principal manque, le suivant disponible est utilisé et coloré selon l’échelle de ce carburant.</string>
+    <string name="legend_no_fuel">Gris : aucun des carburants sélectionnés</string>
 </resources>

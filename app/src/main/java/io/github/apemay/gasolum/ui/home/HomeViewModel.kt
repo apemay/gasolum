@@ -57,7 +57,7 @@ data class HomeUiState(
     val userLocation: GeoPoint? = null,
     val hasLocationPermission: Boolean = false,
     val stations: List<Station> = emptyList(),
-    val priceTiersByCountry: Map<Country, PriceTiers?> = emptyMap(),
+    val priceTiersByCountry: Map<Country, Map<FuelType, PriceTiers?>> = emptyMap(),
     val status: HomeStatus = HomeStatus.Idle,
     val updatedStations: Int = 0,
     val updatedPrices: Int = 0,
@@ -576,12 +576,18 @@ class HomeViewModel(
                     ),
                 )
             }
+            val priceFuels = listOfNotNull(current.activeVehicle?.fuel) +
+                current.fuels.filterNot { it == current.activeVehicle?.fuel }
             val tiersByCountry = if (current.priceRankingAllCountries) {
-                val global = runCatching { stations.priceTiers(current.countries, primary) }.getOrNull()
+                val global = priceFuels.associateWith { fuel ->
+                    runCatching { stations.priceTiers(current.countries, fuel) }.getOrNull()
+                }
                 current.countries.associateWith { global }
             } else {
                 current.countries.associateWith { country ->
-                    runCatching { stations.priceTiers(country, primary) }.getOrNull()
+                    priceFuels.associateWith { fuel ->
+                        runCatching { stations.priceTiers(country, fuel) }.getOrNull()
+                    }
                 }
             }
             val snapshot = current.countries.mapNotNull { snapshots.get(it) }

@@ -460,4 +460,12 @@ Dopušteni su samo HTTPS URL-ovi.</string>
     <string name="source_mimit">MIMIT (Italija) · službeni otvoreni podaci</string>
     <string name="source_goriva">Goriva.si / Ministarstvo okoliša (Slovenija) · službeni otvoreni podaci</string>
     <string name="source_mzoe">MZOE (Hrvatska) · službeni otvoreni podaci</string>
+    <string name="legend_title">Legenda cijena</string>
+    <string name="legend_band_very_cheap">20% najjeftinijih</string>
+    <string name="legend_band_cheap">20–40%</string>
+    <string name="legend_band_mid">40–60%</string>
+    <string name="legend_band_expensive">60–80%</string>
+    <string name="legend_band_very_expensive">20% najskupljih</string>
+    <string name="legend_price_hint">Svaka boja okuplja 20 % postaja s istim gorivom, od najjeftinije do najskuplje. Ako nema glavnog goriva, koristi se sljedeće dostupno i boji se prema ljestvici tog goriva.</string>
+    <string name="legend_no_fuel">Sivo: nijedno od odabranih goriva</string>
 </resources>

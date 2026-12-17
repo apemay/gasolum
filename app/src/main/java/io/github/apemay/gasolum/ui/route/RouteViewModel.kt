@@ -88,7 +88,7 @@ data class RouteUiState(
     val rows: List<RouteStation> = emptyList(),
     val hideUnreachable: Boolean = true,
     val hideOverLimit: Boolean = false,
-    val priceTiersByCountry: Map<Country, PriceTiers?> = emptyMap(),
+    val priceTiersByCountry: Map<Country, Map<FuelType, PriceTiers?>> = emptyMap(),
     val favoriteStations: Set<String> = emptySet(),
     val favoriteStationNames: Map<String, String> = emptyMap(),
     val favoriteLocations: List<FavoriteLocation> = emptyList(),
@@ -524,11 +524,11 @@ class RouteViewModel(
                 }
             }
         val tiersByCountry = if (settings.priceRankingAllCountries) {
-            val global = runCatching { stations.priceTiers(countries, fuel) }.getOrNull()
+            val global = mapOf(fuel to runCatching { stations.priceTiers(countries, fuel) }.getOrNull())
             countries.associateWith { global }
         } else {
             countries.associateWith { country ->
-                runCatching { stations.priceTiers(country, fuel) }.getOrNull()
+                mapOf(fuel to runCatching { stations.priceTiers(country, fuel) }.getOrNull())
             }
         }
         _state.update { it.copy(priceTiersByCountry = tiersByCountry) }
