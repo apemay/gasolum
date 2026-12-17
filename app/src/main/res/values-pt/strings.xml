@@ -251,8 +251,8 @@ Só são permitidos URLs https.</string>
     <string name="station_fuels_title">Combustíveis disponíveis</string>
     <string name="station_distance_from_you">A %1$s em linha reta</string>
     <string name="station_detour_summary">Desvio +%1$s · +%2$d min</string>
-    <string name="station_changed_ago">Há %1$s</string>
-    <string name="station_updated_ago">Há %1$s</string>
+    <string name="station_changed_ago">há %1$s</string>
+    <string name="station_updated_ago">há %1$s</string>
     <string name="station_price_date_unknown">Data do preço indisponível</string>
     <string name="station_favorite_add">Adicionar aos favoritos</string>
     <string name="station_favorite_remove">Remover dos favoritos</string>

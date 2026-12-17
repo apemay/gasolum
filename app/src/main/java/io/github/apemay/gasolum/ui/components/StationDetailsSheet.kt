@@ -94,18 +94,6 @@ fun StationDetailsSheet(
     val primaryPrice = primaryFuel?.let(station::priceOf)
     val selectedFuel = fuels.firstOrNull { station.priceOf(it) != null } ?: primaryFuel
     val prices = station.prices.sortedBy { it.fuel.ordinal }
-    val updated = prices.mapNotNull { it.officialUpdatedAt }.maxOrNull()
-    val updateText = when {
-        updated != null -> stringResource(
-            R.string.station_changed_ago,
-            relativeAge(System.currentTimeMillis() - updated.toEpochMilliseconds()),
-        )
-        freshnessAgeMinutes != null -> stringResource(
-            R.string.station_updated_ago,
-            relativeAge(freshnessAgeMinutes * 60_000),
-        )
-        else -> stringResource(R.string.station_price_date_unknown)
-    }
     val tripColor = if (detourFailure == DetourFailure.OVER_LIMIT) {
         MaterialTheme.colorScheme.error
     } else {
@@ -227,10 +215,9 @@ fun StationDetailsSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                     )
-                    Text(
-                        text = updateText,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    StationPriceAge(
+                        station = station,
+                        freshnessAgeMinutes = freshnessAgeMinutes,
                         maxLines = 2,
                     )
                 }
@@ -261,6 +248,7 @@ fun StationDetailsSheet(
             }
             Row(
                 modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
             val showDetourState = detourState == DetourLoadState.CALCULATING ||
@@ -295,7 +283,7 @@ fun StationDetailsSheet(
                     color = tripColor,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Start,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.padding(start = 6.dp),
                 )
             } else {
@@ -312,7 +300,7 @@ fun StationDetailsSheet(
                         color = tripColor,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Start,
+                        textAlign = TextAlign.Center,
                         modifier = Modifier.padding(start = 6.dp),
                     )
                 }
@@ -693,16 +681,6 @@ private fun unitSuffix(unit: PriceUnit): String = when (unit) {
     PriceUnit.KILOGRAM -> "kg"
     PriceUnit.CUBIC_METRE -> "m³"
     PriceUnit.KILOWATT_HOUR -> "kWh"
-}
-
-private fun relativeAge(millis: Long): String {
-    val minutes = (millis / 60_000).coerceAtLeast(0)
-    return when {
-        minutes < 1 -> "menos de 1 min"
-        minutes < 60 -> "$minutes min"
-        minutes < 48 * 60 -> "${minutes / 60} h"
-        else -> "${minutes / (24 * 60)} d"
-    }
 }
 
 private fun distanceLabel(metres: Double): String =

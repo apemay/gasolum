@@ -459,6 +459,7 @@ fun RouteScreen(
                 onNavigate = viewModel::openStation,
                 onShowOnMap = { showStationOnMap(it) },
                 onToggleFavorite = { toggleStationFavorite(it) },
+                freshnessAgeMinutes = freshnessAgeMinutes,
                 onSort = viewModel::setSort,
                 onVisibleRows = { viewModel.startListDetours(it) },
                 modifier = Modifier.fillMaxWidth().weight(1f),
@@ -638,6 +639,7 @@ private fun RouteStationList(
     onNavigate: (Station) -> Unit,
     onShowOnMap: (Station) -> Unit,
     onToggleFavorite: (Station) -> Unit,
+    freshnessAgeMinutes: Long? = null,
     onSort: (StationSort) -> Unit,
     onVisibleRows: (Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -731,6 +733,7 @@ private fun RouteStationList(
                         onNavigate = onNavigate,
                         onShowOnMap = onShowOnMap,
                         onToggleFavorite = onToggleFavorite,
+                        freshnessAgeMinutes = freshnessAgeMinutes,
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
@@ -753,6 +756,7 @@ private fun RouteStationRow(
     onNavigate: (Station) -> Unit,
     onShowOnMap: (Station) -> Unit,
     onToggleFavorite: (Station) -> Unit,
+    freshnessAgeMinutes: Long? = null,
 ) {
     val key = "${row.station.id.country.isoCode}:${row.station.id.sourceId}"
     StationRow(
@@ -765,6 +769,7 @@ private fun RouteStationRow(
         onShowOnMap = { onShowOnMap(row.station) },
         isFavorite = key in state.favoriteStations,
         onToggleFavorite = { onToggleFavorite(row.station) },
+        freshnessAgeMinutes = freshnessAgeMinutes,
         striped = row.failure == DetourFailure.OVER_LIMIT,
         extraInfo = { RouteDetourLine(row) },
     )

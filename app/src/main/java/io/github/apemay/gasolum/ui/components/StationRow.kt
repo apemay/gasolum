@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,6 +49,7 @@ internal fun StationRow(
     onShowOnMap: () -> Unit,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
+    freshnessAgeMinutes: Long? = null,
     modifier: Modifier = Modifier,
     extraInfo: (@Composable () -> Unit)? = null,
     striped: Boolean = false,
@@ -162,7 +164,10 @@ internal fun StationRow(
                 extraInfo?.invoke()
             }
             Spacer(modifier = Modifier.width(8.dp))
-            Column(horizontalAlignment = Alignment.End) {
+            Column(
+                horizontalAlignment = Alignment.End,
+                modifier = Modifier.widthIn(max = 140.dp),
+            ) {
                 Text(
                     text = price?.let {
                         "${formatPrice(it.price.value)} €/${unitSuffix(it.unit)}"
@@ -178,6 +183,12 @@ internal fun StationRow(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                    StationPriceAge(
+                        station = station,
+                        freshnessAgeMinutes = freshnessAgeMinutes,
+                        maxLines = 2,
                         modifier = Modifier.padding(top = 2.dp),
                     )
                 }

@@ -1024,6 +1024,7 @@ private fun StationList(
                 onNavigate = { onNavigate(station) },
                 onShowOnMap = { onShowOnMap(station) },
                 isFavorite = "${station.id.country.isoCode}:${station.id.sourceId}" in state.favoriteStations,
+                freshnessAgeMinutes = state.freshnessAgeMinutes,
                 onToggleFavorite = { onToggleFavorite(station) },
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
