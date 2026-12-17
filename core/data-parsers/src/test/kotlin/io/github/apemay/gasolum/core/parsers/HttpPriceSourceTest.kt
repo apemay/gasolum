@@ -69,6 +69,29 @@ class HttpPriceSourceTest {
     }
 
     @Test
+    fun `Spain falls back to the official history when the current dump is empty`() = runBlocking {
+        val urls = mutableListOf<String>()
+        val engine = MockEngine { request ->
+            val url = request.url.toString()
+            urls += url
+            if (url.contains("EstacionesTerrestresHist")) {
+                respond(fixture("/fixtures/es_provincia.json"), HttpStatusCode.OK)
+            } else {
+                respond("""{"ListaEESSPrecio":[]}""", HttpStatusCode.OK)
+            }
+        }
+        val source = HttpPriceSource(Country.ES, clientWith(engine), clock = { fixedNow })
+
+        val result = source.fetch(PriceRequest())
+
+        assertTrue(result is FetchOutcome.Fetched)
+        assertEquals(2, (result as FetchOutcome.Fetched).stations.size)
+        assertEquals(2, urls.size)
+        assertTrue(urls.first().endsWith("/EstacionesTerrestres/"))
+        assertTrue(urls.last().contains("/EstacionesTerrestresHist/"))
+    }
+
+    @Test
     fun `Spain sends an identifying User-Agent`() = runBlocking {
         var userAgent: String? = null
         val engine = MockEngine { request ->

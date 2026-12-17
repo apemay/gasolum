@@ -492,7 +492,10 @@ class HomeViewModel(
             val snapshot = snapshots.get(country)
             val timestamp = snapshot?.officialUpdatedAt ?: snapshot?.fetchedAt
             val ageMinutes = timestamp?.let { (now - it).inWholeMinutes }
-            ageMinutes == null || ageMinutes >= settings.refreshIntervalMinutes
+            // A zero-station snapshot comes from a bad upstream response and
+            // must never prevent the next automatic retry.
+            snapshot == null || snapshot.stationCount == 0 ||
+                ageMinutes == null || ageMinutes >= settings.refreshIntervalMinutes
         }
         if (!stale) return
         refresh()

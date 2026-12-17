@@ -41,12 +41,18 @@ object SloveniaPriceParser {
         "lng" to FuelType.LNG,
     )
 
-    fun parsePage(payload: ByteArray, fetchedAt: Instant): SloveniaPage {
+    fun parsePage(
+        payload: ByteArray,
+        fetchedAt: Instant,
+        onProgress: (processed: Int, total: Int) -> Unit = { _, _ -> },
+    ): SloveniaPage {
         val response = json.decodeFromString<GorivaResponse>(payload.decodeToString())
-        val stations = response.results.mapNotNull { station ->
+        val total = response.results.size
+        val stations = response.results.mapIndexedNotNull { index, station ->
+            if ((index + 1) % 500 == 0 || index == total - 1) onProgress(index + 1, total)
             val lat = station.lat
             val lon = station.lng
-            if (lat !in 45.4..46.9 || lon !in 13.3..16.7) return@mapNotNull null
+            if (lat !in 45.4..46.9 || lon !in 13.3..16.7) return@mapIndexedNotNull null
             val prices = station.prices.mapNotNull { (key, value) ->
                 val fuel = fuelKeys[key] ?: return@mapNotNull null
                 val price = value?.takeIf { it > 0.0 } ?: return@mapNotNull null

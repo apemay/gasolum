@@ -80,7 +80,7 @@ class HttpPriceSource(
             val response = get(url)
             if (!response.status.isSuccess()) return failure(response, url)
             val bytes = response.readBodyWithProgress(request)
-            stations += SpainPriceParser.parse(bytes, fetchedAt) { processed, total ->
+            var parsed = SpainPriceParser.parse(bytes, fetchedAt) { processed, total ->
                 request.onProgress(
                     PriceProgress(
                         bytesRead = bytes.size.toLong(),
@@ -90,12 +90,50 @@ class HttpPriceSource(
                         totalItems = total,
                     ),
                 )
-            }.stations
+            }
+            // MITECO sometimes answers with HTTP 200 but an empty
+            // ListaEESSPrecio. Fall back to the official yesterday dump instead
+            // of treating that as a successful, empty country download.
+            if (parsed.stations.isEmpty() && overrides.spain == null) {
+                parsed = fetchSpainHistory(province, request, fetchedAt) ?: parsed
+            }
+            stations += parsed.stations
         }
         return FetchOutcome.Fetched(
             stations = stations,
             freshness = DataFreshness(fetchedAt = fetchedAt, officialUpdatedAt = null),
         )
+    }
+
+    private suspend fun fetchSpainHistory(
+        province: String?,
+        request: PriceRequest,
+        fetchedAt: Instant,
+    ): ParsedPrices? {
+        val today = java.time.Instant.ofEpochMilli(fetchedAt.toEpochMilliseconds())
+            .atZone(java.time.ZoneId.systemDefault())
+            .toLocalDate()
+        val formatter = java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy")
+        for (daysBack in 1..MAX_HISTORY_DAYS) {
+            val date = today.minusDays(daysBack.toLong()).format(formatter)
+            val url = PriceEndpoints.spainHistory(date, province)
+            val response = get(url)
+            if (!response.status.isSuccess()) continue
+            val bytes = response.readBodyWithProgress(request)
+            val parsed = SpainPriceParser.parse(bytes, fetchedAt) { processed, total ->
+                request.onProgress(
+                    PriceProgress(
+                        bytesRead = bytes.size.toLong(),
+                        totalBytes = bytes.size.toLong(),
+                        processing = true,
+                        processedItems = processed,
+                        totalItems = total,
+                    ),
+                )
+            }
+            if (parsed.stations.isNotEmpty()) return parsed
+        }
+        return null
     }
 
     private suspend fun fetchFrance(request: PriceRequest): FetchOutcome {
@@ -205,7 +243,17 @@ class HttpPriceSource(
             val response = get(url)
             if (!response.status.isSuccess()) return failure(response, url)
             val payload = response.readBodyWithProgress(request)
-            val parsed = SloveniaPriceParser.parsePage(payload, fetchedAt)
+            val parsed = SloveniaPriceParser.parsePage(payload, fetchedAt) { processed, total ->
+                request.onProgress(
+                    PriceProgress(
+                        bytesRead = payload.size.toLong(),
+                        totalBytes = payload.size.toLong(),
+                        processing = true,
+                        processedItems = processed,
+                        totalItems = total,
+                    ),
+                )
+            }
             for (station in parsed.stations) {
                 stations[station.id.sourceId] = station
             }
@@ -234,7 +282,17 @@ class HttpPriceSource(
         val response = get(url)
         if (!response.status.isSuccess()) return failure(response, url)
         val payload = response.readBodyWithProgress(request)
-        val parsed = CroatiaPriceParser.parse(payload, fetchedAt)
+        val parsed = CroatiaPriceParser.parse(payload, fetchedAt) { processed, total ->
+            request.onProgress(
+                PriceProgress(
+                    bytesRead = payload.size.toLong(),
+                    totalBytes = payload.size.toLong(),
+                    processing = true,
+                    processedItems = processed,
+                    totalItems = total,
+                ),
+            )
+        }
         return FetchOutcome.Fetched(stations = parsed.stations, freshness = parsed.freshness)
     }
 
@@ -245,19 +303,27 @@ class HttpPriceSource(
     /** Reads the body in chunks so callers receive progress while bytes arrive. */
     private suspend fun HttpResponse.readBodyWithProgress(request: PriceRequest): ByteArray {
         val total = headers[HttpHeaders.ContentLength]?.toLongOrNull()
+        if (total != null) {
+            request.onProgress(PriceProgress(bytesRead = 0, totalBytes = total))
+        }
         val channel = bodyAsChannel()
         val output = ByteArrayOutputStream()
         val buffer = ByteArray(64 * 1024)
         var bytesRead = 0L
         var lastReported = 0L
+        var lastReportedAt = System.nanoTime()
         while (true) {
             val read = channel.readAvailable(buffer, 0, buffer.size)
             if (read == -1) break
             if (read == 0) continue
             output.write(buffer, 0, read)
             bytesRead += read
-            if (bytesRead - lastReported >= 262_144 || (total != null && bytesRead >= total)) {
+            val now = System.nanoTime()
+            val enoughBytes = bytesRead - lastReported >= 262_144
+            val finished = total != null && bytesRead >= total
+            if (finished || (enoughBytes && now - lastReportedAt >= 100_000_000L)) {
                 lastReported = bytesRead
+                lastReportedAt = now
                 request.onProgress(PriceProgress(bytesRead, total))
             }
         }
@@ -290,5 +356,6 @@ class HttpPriceSource(
                 "PreciosCarburantes/EstacionesTerrestres/"
         private const val PAGE_SIZE = 20_000
         private const val MAX_PAGES = 100
+        private const val MAX_HISTORY_DAYS = 7
     }
 }

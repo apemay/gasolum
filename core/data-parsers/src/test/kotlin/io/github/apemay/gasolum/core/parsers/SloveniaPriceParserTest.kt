@@ -19,7 +19,10 @@ class SloveniaPriceParserTest {
               "prices":{"95":1.532,"dizel":1.678,"100":1.844,"hvo":1.7,"cng":null}
             }]}
         """.trimIndent().toByteArray()
-        val page = SloveniaPriceParser.parsePage(payload, Instant.parse("2026-12-16T10:00:00Z"))
+        var progress = 0
+        val page = SloveniaPriceParser.parsePage(payload, Instant.parse("2026-12-16T10:00:00Z")) { processed, _ ->
+            progress = processed
+        }
         assertEquals("https://goriva.si/api/v1/search/?page=2", page.next)
         val station = page.stations.single()
         assertEquals(Country.SI, station.id.country)
