@@ -168,7 +168,11 @@ class SettingsViewModel(
 
     fun setRouteMaxDetour(minutes: Int) = save { it.copy(routeMaxDetourMinutes = minutes) }
 
+    fun setRouteDetourCount(count: Int) = save { it.copy(routeDetourCount = count) }
+
     fun setHideUnreachable(enabled: Boolean) = save { it.copy(hideUnreachableStations = enabled) }
+
+    fun setHideOverLimit(enabled: Boolean) = save { it.copy(hideOverLimitStations = enabled) }
 
     fun setFuels(fuels: List<FuelType>): Boolean {
         if (fuels.isEmpty()) return false

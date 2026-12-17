@@ -223,7 +223,7 @@ Solo se permiten URLs https.</string>
     <string name="settings_section_route">Ruta</string>
     <string name="settings_route_radius">Radio de búsqueda alrededor de la ruta (km)</string>
     <string name="settings_route_detour">Desvío máximo</string>
-    <string name="settings_route_all">Todos</string>
+    <string name="settings_route_all">∞</string>
     <string name="settings_route_hint">El radio solo pre-filtra gasolineras; el desvío real se calcula en local con las carreteras de OpenStreetMap.</string>
     <string name="route_osm_notice">Rutas basadas en OpenStreetMap. Puede no reflejar cortes u obras temporales.</string>
     <string name="route_calculating_progress">Calculando %1$d/%2$d…</string>
@@ -262,10 +262,15 @@ Solo se permiten URLs https.</string>
     <string name="sort_price">Precio</string>
     <string name="sort_distance">Distancia</string>
     <string name="sort_name">Nombre</string>
+    <string name="sort_detour">Desvío</string>
     <string name="station_favorites_filter">Mostrar solo favoritos</string>
     <string name="station_favorites_empty">Todavía no has guardado ninguna gasolinera favorita.</string>
     <string name="station_open_filter">Mostrar solo abiertas</string>
     <string name="settings_route_detour_minutes">Desvío máximo (min)</string>
+    <string name="settings_route_detour_count">Número de desvíos a calcular</string>
+    <string name="settings_route_detour_count_summary">Limita las rutas de desvío a gasolineras calculadas</string>
+    <string name="settings_route_detour_none">Ninguno</string>
+    <string name="settings_route_detour_all">Todos</string>
     <string name="sort_by">Ordenar por:</string>
     <string name="station_open_female">Abierta</string>
     <string name="station_closed_female">Cerrada</string>
@@ -335,6 +340,8 @@ Solo se permiten URLs https.</string>
     <string name="route_detour_failed">Desvío no disponible</string>
     <string name="settings_hide_unreachable">Ocultar gasolineras sin acceso</string>
     <string name="settings_hide_unreachable_summary">Descarta las que no tienen ruta por carretera, como otra isla. Solo se detectan al calcular su desvío.</string>
+    <string name="settings_hide_over_limit">Ocultar gasolineras fuera del desvío máx.</string>
+    <string name="settings_hide_over_limit_summary">Las oculta en el mapa y listado en lugar de tacharlas</string>
     <string name="route_detour_unreachable">No se puede llegar</string>
     <string name="route_detour_over_limit">Fuera del desvío máximo</string>
     <string name="route_no_accessible">No hay gasolineras accesibles</string>
@@ -404,4 +411,9 @@ Solo se permiten URLs https.</string>
     <string name="country_croatia">Croacia</string>
     <string name="settings_url_italy_stations">URL de estaciones de Italia</string>
     <string name="onboarding_download_countries">Preparando datos de %1$d países…</string>
+    <plurals name="route_hidden_over_limit">
+        <item quantity="one">%d oculta por desvío máx.</item>
+        <item quantity="other">%d ocultas por desvío máx.</item>
+        <item quantity="many">%d ocultas por desvío máx.</item>
+    </plurals>
 </resources>

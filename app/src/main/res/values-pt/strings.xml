@@ -223,7 +223,7 @@ Só são permitidos URLs https.</string>
     <string name="settings_section_route">Rota</string>
     <string name="settings_route_radius">Raio de pesquisa em torno da rota (km)</string>
     <string name="settings_route_detour">Desvio máximo</string>
-    <string name="settings_route_all">Todos</string>
+    <string name="settings_route_all">∞</string>
     <string name="settings_route_hint">O raio apenas pré-filtra postos; o desvio real é calculado localmente com as estradas do OpenStreetMap.</string>
     <string name="route_osm_notice">Rotas baseadas no OpenStreetMap. Pode não refletir cortes ou obras temporárias.</string>
     <string name="route_calculating_progress">A calcular %1$d/%2$d…</string>
@@ -262,10 +262,15 @@ Só são permitidos URLs https.</string>
     <string name="sort_price">Preço</string>
     <string name="sort_distance">Distância</string>
     <string name="sort_name">Nome</string>
+    <string name="sort_detour">Desvio</string>
     <string name="station_favorites_filter">Mostrar apenas favoritos</string>
     <string name="station_favorites_empty">Ainda não guardou nenhum posto favorito.</string>
     <string name="station_open_filter">Mostrar apenas abertos</string>
     <string name="settings_route_detour_minutes">Desvio máximo (min)</string>
+    <string name="settings_route_detour_count">Número de desvios a calcular</string>
+    <string name="settings_route_detour_count_summary">Limita as rotas de desvio aos postos calculadas</string>
+    <string name="settings_route_detour_none">Nenhum</string>
+    <string name="settings_route_detour_all">Todos</string>
     <string name="sort_by">Ordenar por:</string>
     <string name="station_open_female">Aberto</string>
     <string name="station_closed_female">Fechado</string>
@@ -335,6 +340,8 @@ Só são permitidos URLs https.</string>
     <string name="route_detour_failed">Desvio não disponível</string>
     <string name="settings_hide_unreachable">Ocultar postos inacessíveis</string>
     <string name="settings_hide_unreachable_summary">Descarta os que não têm rota por estrada, como outra ilha. Só são detetados ao calcular o desvio.</string>
+    <string name="settings_hide_over_limit">Ocultar postos fora do desvio máx.</string>
+    <string name="settings_hide_over_limit_summary">Oculta-os no mapa e na lista em vez de os riscar.</string>
     <string name="route_detour_unreachable">Sem acesso por estrada</string>
     <string name="route_detour_over_limit">Acima do desvio máximo</string>
     <string name="route_no_accessible">Não há postos acessíveis</string>
@@ -404,4 +411,9 @@ Só são permitidos URLs https.</string>
     <string name="country_croatia">Croácia</string>
     <string name="settings_url_italy_stations">URL de postos de Itália</string>
     <string name="onboarding_download_countries">A preparar dados de %1$d países…</string>
+    <plurals name="route_hidden_over_limit">
+        <item quantity="one">%d oculto por desvio máx.</item>
+        <item quantity="other">%d ocultos por desvio máx.</item>
+        <item quantity="many">%d ocultos por desvio máx.</item>
+    </plurals>
 </resources>

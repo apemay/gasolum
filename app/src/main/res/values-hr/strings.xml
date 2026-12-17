@@ -223,7 +223,7 @@ Dopušteni su samo HTTPS URL-ovi.</string>
     <string name="settings_section_route">Ruta</string>
     <string name="settings_route_radius">Radijus pretrage oko rute (km)</string>
     <string name="settings_route_detour">Maksimalni obilazak</string>
-    <string name="settings_route_all">Sve</string>
+    <string name="settings_route_all">∞</string>
     <string name="settings_route_hint">Radijus samo unaprijed filtrira postaje; stvarni obilazak izračunava se lokalno s cestama iz OpenStreetMapa.</string>
     <string name="route_osm_notice">Rute se temelje na OpenStreetMapu. Ne moraju odražavati privremena zatvaranja ni radove na cesti.</string>
     <string name="route_calculating_progress">Izračunava se %1$d/%2$d…</string>
@@ -262,10 +262,15 @@ Dopušteni su samo HTTPS URL-ovi.</string>
     <string name="sort_price">Cijena</string>
     <string name="sort_distance">Udaljenost</string>
     <string name="sort_name">Naziv</string>
+    <string name="sort_detour">Obilazak</string>
     <string name="station_favorites_filter">Prikaži samo favorite</string>
     <string name="station_favorites_empty">Još nisi spremio nijednu omiljenu postaju.</string>
     <string name="station_open_filter">Prikaži samo otvorene postaje</string>
     <string name="settings_route_detour_minutes">Maksimalni obilazak (min)</string>
+    <string name="settings_route_detour_count">Broj obilazaka za izračun</string>
+    <string name="settings_route_detour_count_summary">Ograničava izračunate obilazne rute do postaja</string>
+    <string name="settings_route_detour_none">Nijedan</string>
+    <string name="settings_route_detour_all">Svi</string>
     <string name="sort_by">Sortiraj po:</string>
     <string name="station_open_female">Otvorena</string>
     <string name="station_closed_female">Zatvorena</string>
@@ -335,6 +340,8 @@ Dopušteni su samo HTTPS URL-ovi.</string>
     <string name="route_detour_failed">Obilazak nije dostupan</string>
     <string name="settings_hide_unreachable">Sakrij nedostupne postaje</string>
     <string name="settings_hide_unreachable_summary">Odbaci postaje bez cestovne rute, primjerice na drugom otoku. Otkrivaju se tek pri izračunu njihova obilaska.</string>
+    <string name="settings_hide_over_limit">Sakrij postaje iznad najvećeg obilaska</string>
+    <string name="settings_hide_over_limit_summary">Skriva ih na karti i popisu umjesto prekrižavanja.</string>
     <string name="route_detour_unreachable">Nema cestovnog pristupa</string>
     <string name="route_detour_over_limit">Izvan maksimalnog obilaska</string>
     <string name="route_no_accessible">Nema dostupnih postaja</string>
@@ -404,4 +411,9 @@ Dopušteni su samo HTTPS URL-ovi.</string>
     <string name="country_croatia">Hrvatska</string>
     <string name="settings_url_italy_stations">URL talijanskih postaja</string>
     <string name="onboarding_download_countries">Priprema podataka za %1$d država…</string>
+    <plurals name="route_hidden_over_limit">
+        <item quantity="one">%d skrivena zbog obilaska max.</item>
+        <item quantity="other">%d skrivene zbog obilaska max.</item>
+        <item quantity="few">%d skrivene zbog obilaska max.</item>
+    </plurals>
 </resources>

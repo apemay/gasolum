@@ -129,7 +129,9 @@ data class SettingsBackupData(
     val favoritesOnly: Boolean = false,
     val routeRadiusKm: Int = 5,
     val routeMaxDetourMinutes: Int = 5,
+    val routeDetourCount: Int = 10,
     val hideUnreachableStations: Boolean = true,
+    val hideOverLimitStations: Boolean = false,
     val autoBackupEnabled: Boolean = false,
     val autoBackupIntervalDays: Int = 7,
     val autoBackupFolderUri: String? = null,
@@ -227,7 +229,11 @@ class BackupManager(
                     favoritesOnly = data.favoritesOnly && data.favoriteStations.isNotEmpty(),
                     routeRadiusKm = data.routeRadiusKm.takeIf { it > 0 } ?: current.routeRadiusKm,
                     routeMaxDetourMinutes = data.routeMaxDetourMinutes.coerceAtLeast(0),
+                    routeDetourCount = data.routeDetourCount
+                        .takeIf { it in AppSettings.ROUTE_DETOUR_COUNT_OPTIONS }
+                        ?: current.routeDetourCount,
                     hideUnreachableStations = data.hideUnreachableStations,
+                    hideOverLimitStations = data.hideOverLimitStations,
                     autoBackupEnabled = data.autoBackupEnabled,
                     autoBackupIntervalDays = data.autoBackupIntervalDays
                         .takeIf { it in AppSettings.BACKUP_INTERVAL_OPTIONS }
@@ -358,7 +364,9 @@ class BackupManager(
         favoritesOnly = favoritesOnly,
         routeRadiusKm = routeRadiusKm,
         routeMaxDetourMinutes = routeMaxDetourMinutes,
+        routeDetourCount = routeDetourCount,
         hideUnreachableStations = hideUnreachableStations,
+        hideOverLimitStations = hideOverLimitStations,
         autoBackupEnabled = autoBackupEnabled,
         autoBackupIntervalDays = autoBackupIntervalDays,
         autoBackupFolderUri = autoBackupFolderUri,

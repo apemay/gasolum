@@ -46,7 +46,7 @@ import kotlin.time.ExperimentalTime
 
 enum class HomeStatus { Idle, Loading, Updated, NotModified, Error }
 
-enum class StationSort { PRICE, DISTANCE, NAME }
+enum class StationSort { PRICE, DISTANCE, NAME, DETOUR }
 
 data class HomeUiState(
     val countries: Set<Country> = setOf(Country.ES),
@@ -70,6 +70,8 @@ data class HomeUiState(
     val wifiWarning: Boolean = false,
     val routeRadiusKm: Int = 5,
     val routeMaxDetourMinutes: Int = 5,
+    val routeDetourCount: Int = 10,
+    val hideOverLimitStations: Boolean = false,
     val favoriteStations: Set<String> = emptySet(),
     val favoriteStationNames: Map<String, String> = emptyMap(),
     val favoriteLocations: List<FavoriteLocation> = emptyList(),
@@ -198,6 +200,14 @@ class HomeViewModel(
 
     fun setRouteMaxDetour(minutes: Int) {
         viewModelScope.launch { settingsRepository.update { it.copy(routeMaxDetourMinutes = minutes) } }
+    }
+
+    fun setRouteDetourCount(count: Int) {
+        viewModelScope.launch { settingsRepository.update { it.copy(routeDetourCount = count) } }
+    }
+
+    fun setHideOverLimit(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.update { it.copy(hideOverLimitStations = enabled) } }
     }
 
     fun toggleFavoriteLocation(point: GeoPoint, name: String) {
@@ -463,6 +473,8 @@ class HomeViewModel(
                         openFilter = settings.openFilter,
                         routeRadiusKm = settings.routeRadiusKm,
                         routeMaxDetourMinutes = settings.routeMaxDetourMinutes,
+                        routeDetourCount = settings.routeDetourCount,
+                        hideOverLimitStations = settings.hideOverLimitStations,
                         favoriteStations = settings.favoriteStations,
                         favoriteStationNames = settings.favoriteStationNames,
                         favoriteLocations = settings.favoriteLocations,
@@ -557,6 +569,12 @@ class HomeViewModel(
                 StationSort.NAME -> filtered.sortedBy { station ->
                     station.brand.ifBlank { station.city }.lowercase()
                 }
+                StationSort.DETOUR -> filtered.sortedWith(
+                    compareBy(
+                        { station: Station -> station.priceOf(primary)?.price?.value ?: Int.MAX_VALUE },
+                        { station: Station -> station.brand.ifBlank { station.city } },
+                    ),
+                )
             }
             val tiersByCountry = if (current.priceRankingAllCountries) {
                 val global = runCatching { stations.priceTiers(current.countries, primary) }.getOrNull()

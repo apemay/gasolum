@@ -223,7 +223,7 @@ Sono consentiti solo URL https.</string>
     <string name="settings_section_route">Percorso</string>
     <string name="settings_route_radius">Raggio di ricerca lungo il percorso (km)</string>
     <string name="settings_route_detour">Deviazione massima</string>
-    <string name="settings_route_all">Tutte</string>
+    <string name="settings_route_all">∞</string>
     <string name="settings_route_hint">Il raggio serve solo a pre-filtrare i distributori; la deviazione reale viene calcolata in locale con le strade di OpenStreetMap.</string>
     <string name="route_osm_notice">Percorsi basati su OpenStreetMap. Potrebbero non riflettere chiusure temporanee o lavori in corso.</string>
     <string name="route_calculating_progress">Calcolo %1$d/%2$d…</string>
@@ -262,10 +262,15 @@ Sono consentiti solo URL https.</string>
     <string name="sort_price">Prezzo</string>
     <string name="sort_distance">Distanza</string>
     <string name="sort_name">Nome</string>
+    <string name="sort_detour">Deviazione</string>
     <string name="station_favorites_filter">Mostra solo preferiti</string>
     <string name="station_favorites_empty">Non hai ancora salvato nessun distributore preferito.</string>
     <string name="station_open_filter">Mostra solo aperti</string>
     <string name="settings_route_detour_minutes">Deviazione massima (min)</string>
+    <string name="settings_route_detour_count">Numero di deviazioni da calcolare</string>
+    <string name="settings_route_detour_count_summary">Limita le deviazioni verso i distributori calcolate</string>
+    <string name="settings_route_detour_none">Nessuno</string>
+    <string name="settings_route_detour_all">Tutti</string>
     <string name="sort_by">Ordina per:</string>
     <string name="station_open_female">Aperto</string>
     <string name="station_closed_female">Chiuso</string>
@@ -335,6 +340,8 @@ Sono consentiti solo URL https.</string>
     <string name="route_detour_failed">Deviazione non disponibile</string>
     <string name="settings_hide_unreachable">Nascondi distributori irraggiungibili</string>
     <string name="settings_hide_unreachable_summary">Scarta quelli senza un percorso stradale, come su un’altra isola. Vengono rilevati solo quando se ne calcola la deviazione.</string>
+    <string name="settings_hide_over_limit">Nascondi i distributori oltre la deviazione max.</string>
+    <string name="settings_hide_over_limit_summary">Li nasconde sulla mappa e nell’elenco invece di barrarli.</string>
     <string name="route_detour_unreachable">Nessun accesso stradale</string>
     <string name="route_detour_over_limit">Oltre la deviazione massima</string>
     <string name="route_no_accessible">Nessun distributore raggiungibile</string>
@@ -404,4 +411,9 @@ Sono consentiti solo URL https.</string>
     <string name="country_croatia">Croazia</string>
     <string name="settings_url_italy_stations">URL dei distributori in Italia</string>
     <string name="onboarding_download_countries">Preparazione dei dati di %1$d paesi…</string>
+    <plurals name="route_hidden_over_limit">
+        <item quantity="one">%d nascosto per deviazione max.</item>
+        <item quantity="other">%d nascosti per deviazione max.</item>
+        <item quantity="many">%d nascosti per deviazione max.</item>
+    </plurals>
 </resources>

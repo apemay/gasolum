@@ -22,6 +22,7 @@ import io.github.apemay.gasolum.R
 import io.github.apemay.gasolum.core.domain.AppSettings
 import io.github.apemay.gasolum.core.domain.OpenFilter
 import io.github.apemay.gasolum.ui.components.BackButton
+import io.github.apemay.gasolum.ui.components.DetourCountSelector
 
 /**
  * The same filters and route options as each mode's Conditions button. They are
@@ -100,13 +101,14 @@ fun ModeConditionsScreen(
         SectionTitle(stringResource(R.string.mode_conditions_route))
         RowLabel(stringResource(R.string.settings_route_radius))
         SegmentedRow(
-            options = listOf("1", "3", "5", "10").map { it to it },
+            options = listOf("1", "3", "5", "10", "25").map { it to it },
             selected = settings.routeRadiusKm.toString(),
             onSelect = { viewModel.setRouteRadius(it.toInt()) },
         )
         RowLabel(stringResource(R.string.settings_route_detour_minutes))
         SegmentedRow(
             options = listOf(
+                "1" to "1",
                 "3" to "3",
                 "5" to "5",
                 "10" to "10",
@@ -114,6 +116,16 @@ fun ModeConditionsScreen(
             ),
             selected = settings.routeMaxDetourMinutes.toString(),
             onSelect = { viewModel.setRouteMaxDetour(it.toInt()) },
+        )
+        DetourCountSelector(
+            selected = settings.routeDetourCount,
+            onSelect = viewModel::setRouteDetourCount,
+        )
+        SwitchRow(
+            title = stringResource(R.string.settings_hide_over_limit),
+            summary = stringResource(R.string.settings_hide_over_limit_summary),
+            checked = settings.hideOverLimitStations,
+            onCheckedChange = viewModel::setHideOverLimit,
         )
         SwitchRow(
             title = stringResource(R.string.settings_hide_unreachable),

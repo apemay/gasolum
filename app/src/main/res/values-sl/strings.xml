@@ -223,7 +223,7 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="settings_section_route">Pot</string>
     <string name="settings_route_radius">Polmer iskanja ob poti (km)</string>
     <string name="settings_route_detour">Največji obvoz</string>
-    <string name="settings_route_all">Vsi</string>
+    <string name="settings_route_all">∞</string>
     <string name="settings_route_hint">Polmer postaje samo predhodno filtrira; dejanski obvoz se izračuna na napravi po cestah OpenStreetMap.</string>
     <string name="route_osm_notice">Poti temeljijo na OpenStreetMap. Morda ne odražajo začasnih zapor ali del na cesti.</string>
     <string name="route_calculating_progress">Izračunavanje %1$d/%2$d…</string>
@@ -262,10 +262,15 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="sort_price">Cena</string>
     <string name="sort_distance">Razdalja</string>
     <string name="sort_name">Ime</string>
+    <string name="sort_detour">Obvoz</string>
     <string name="station_favorites_filter">Prikaži samo priljubljene</string>
     <string name="station_favorites_empty">Še nisi shranil nobene priljubljene postaje.</string>
     <string name="station_open_filter">Prikaži samo odprte postaje</string>
     <string name="settings_route_detour_minutes">Največji obvoz (min)</string>
+    <string name="settings_route_detour_count">Število obvozov za izračun</string>
+    <string name="settings_route_detour_count_summary">Omeji izračunane obvozne poti do postaj</string>
+    <string name="settings_route_detour_none">Noben</string>
+    <string name="settings_route_detour_all">Vsi</string>
     <string name="sort_by">Razvrsti po:</string>
     <string name="station_open_female">Odprta</string>
     <string name="station_closed_female">Zaprta</string>
@@ -335,6 +340,8 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="route_detour_failed">Obvoz ni na voljo</string>
     <string name="settings_hide_unreachable">Skrij nedosegljive postaje</string>
     <string name="settings_hide_unreachable_summary">Zavrže postaje brez cestne poti, na primer na drugem otoku. Prepoznajo se šele ob izračunu njihovega obvoza.</string>
+    <string name="settings_hide_over_limit">Skrij postaje nad največjim obvozom</string>
+    <string name="settings_hide_over_limit_summary">Skrije jih na zemljevidu in seznamu namesto prečrtanja.</string>
     <string name="route_detour_unreachable">Ni cestnega dostopa</string>
     <string name="route_detour_over_limit">Izven največjega obvoza</string>
     <string name="route_no_accessible">Ni dosegljivih postaj</string>
@@ -404,4 +411,10 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="country_croatia">Hrvaška</string>
     <string name="settings_url_italy_stations">URL italijanskih postaj</string>
     <string name="onboarding_download_countries">Priprava podatkov za %1$d držav…</string>
+    <plurals name="route_hidden_over_limit">
+        <item quantity="one">%d skrita zaradi obvoza max.</item>
+        <item quantity="other">%d skrite zaradi obvoza max.</item>
+        <item quantity="two">%d skriti zaradi obvoza max.</item>
+        <item quantity="few">%d skrite zaradi obvoza max.</item>
+    </plurals>
 </resources>

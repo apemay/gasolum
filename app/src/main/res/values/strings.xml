@@ -223,7 +223,7 @@ Only HTTPS URLs are allowed.</string>
     <string name="settings_section_route">Route</string>
     <string name="settings_route_radius">Search radius around the route (km)</string>
     <string name="settings_route_detour">Maximum detour</string>
-    <string name="settings_route_all">All</string>
+    <string name="settings_route_all">∞</string>
     <string name="settings_route_hint">The radius only pre-filters stations; the real detour is computed locally with OpenStreetMap roads.</string>
     <string name="route_osm_notice">Routes based on OpenStreetMap. May not reflect temporary closures or roadworks.</string>
     <string name="route_calculating_progress">Calculating %1$d/%2$d…</string>
@@ -262,10 +262,15 @@ Only HTTPS URLs are allowed.</string>
     <string name="sort_price">Price</string>
     <string name="sort_distance">Distance</string>
     <string name="sort_name">Name</string>
+    <string name="sort_detour">Detour</string>
     <string name="station_favorites_filter">Show only favourites</string>
     <string name="station_favorites_empty">You have not saved any favourite station yet.</string>
     <string name="station_open_filter">Show only open stations</string>
     <string name="settings_route_detour_minutes">Maximum detour (min)</string>
+    <string name="settings_route_detour_count">Number of detours to calculate</string>
+    <string name="settings_route_detour_count_summary">Limits the station detour routes calculated</string>
+    <string name="settings_route_detour_none">None</string>
+    <string name="settings_route_detour_all">All</string>
     <string name="sort_by">Sort by:</string>
     <string name="station_open_female">Open</string>
     <string name="station_closed_female">Closed</string>
@@ -335,6 +340,8 @@ Only HTTPS URLs are allowed.</string>
     <string name="route_detour_failed">No detour available</string>
     <string name="settings_hide_unreachable">Hide unreachable stations</string>
     <string name="settings_hide_unreachable_summary">Discard stations with no road route, such as another island. They are only detected when their detour is calculated.</string>
+    <string name="settings_hide_over_limit">Hide stations beyond max detour</string>
+    <string name="settings_hide_over_limit_summary">Hides them from the map and list instead of striking them through.</string>
     <string name="route_detour_unreachable">No road access</string>
     <string name="route_detour_over_limit">Beyond the maximum detour</string>
     <string name="route_no_accessible">No reachable stations</string>
@@ -404,4 +411,8 @@ Only HTTPS URLs are allowed.</string>
     <string name="country_croatia">Croatia</string>
     <string name="settings_url_italy_stations">Italy stations URL</string>
     <string name="onboarding_download_countries">Preparing data for %1$d countries…</string>
+    <plurals name="route_hidden_over_limit">
+        <item quantity="one">%d hidden over max detour</item>
+        <item quantity="other">%d hidden over max detour</item>
+    </plurals>
 </resources>

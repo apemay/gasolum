@@ -74,7 +74,9 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
             preferences[DYNAMIC_COLOR] = updated.useDynamicColor
             preferences[ROUTE_RADIUS] = updated.routeRadiusKm
             preferences[ROUTE_DETOUR] = updated.routeMaxDetourMinutes
+            preferences[ROUTE_DETOUR_COUNT] = updated.routeDetourCount
             preferences[HIDE_UNREACHABLE] = updated.hideUnreachableStations
+            preferences[HIDE_OVER_LIMIT] = updated.hideOverLimitStations
             preferences[OSM_FACILITIES] = updated.osmFacilitiesEnabled
             preferences[PRICE_RANKING_ALL_COUNTRIES] = updated.priceRankingAllCountries
             preferences[VEHICLES] = Json.encodeToString(updated.vehicles)
@@ -141,7 +143,10 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         useDynamicColor = this[DYNAMIC_COLOR] ?: false,
         routeRadiusKm = this[ROUTE_RADIUS] ?: 5,
         routeMaxDetourMinutes = this[ROUTE_DETOUR] ?: 5,
+        routeDetourCount = this[ROUTE_DETOUR_COUNT]
+            ?.takeIf { it in AppSettings.ROUTE_DETOUR_COUNT_OPTIONS } ?: 10,
         hideUnreachableStations = this[HIDE_UNREACHABLE] ?: true,
+        hideOverLimitStations = this[HIDE_OVER_LIMIT] ?: false,
         mapTheme = when (this[MAP_THEME]) {
             "LIGHT" -> MapTheme.DAY
             "DARK" -> MapTheme.NIGHT
@@ -187,7 +192,9 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val ROUTE_RADIUS = intPreferencesKey("route_radius_km")
         val ROUTE_DETOUR = intPreferencesKey("route_max_detour")
+        val ROUTE_DETOUR_COUNT = intPreferencesKey("route_detour_count")
         val HIDE_UNREACHABLE = booleanPreferencesKey("hide_unreachable_stations")
+        val HIDE_OVER_LIMIT = booleanPreferencesKey("hide_over_limit_stations")
         val OSM_FACILITIES = booleanPreferencesKey("osm_facilities_enabled")
         val PRICE_RANKING_ALL_COUNTRIES = booleanPreferencesKey("price_ranking_all_countries")
         val VEHICLES = stringPreferencesKey("vehicles")
