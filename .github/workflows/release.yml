@@ -28,12 +28,16 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Check tag matches versionName
+        id: version_check
         shell: bash
         run: |
           tag="${GITHUB_REF_NAME#v}"
           version="$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts | head -1)"
-          echo "Tag: $tag / versionName: $version"
+          version_code="$(sed -n 's/.*versionCode = \([0-9][0-9]*\).*/\1/p' app/build.gradle.kts | head -1)"
+          echo "Tag: $tag / versionName: $version / versionCode: $version_code"
           test "$tag" = "$version"
+          test -n "$version_code"
+          echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
 
       - name: Decode release keystore
         shell: bash
@@ -59,6 +63,20 @@ jobs:
       - name: Test, lint and build release
         run: ./gradlew test lint :app:assembleRelease --console=plain
 
+      - name: Resolve Fastlane release notes
+        id: release_notes
+        shell: bash
+        run: |
+          version_code="${{ steps.version_check.outputs.version_code }}"
+          notes_file="fastlane/metadata/android/en-US/changelogs/${version_code}.txt"
+          if [ -n "$version_code" ] && [ -s "$notes_file" ]; then
+            echo "Using $notes_file as release body."
+            echo "body_path=$notes_file" >> "$GITHUB_OUTPUT"
+          else
+            echo "No changelog found for versionCode ${version_code:-unknown}; GitHub will generate release notes."
+            echo "body_path=" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Prepare release assets
         shell: bash
         run: |
@@ -73,7 +91,8 @@ jobs:
         with:
           name: Gasolum ${{ github.ref_name }}
           tag_name: ${{ github.ref_name }}
-          generate_release_notes: true
+          body_path: ${{ steps.release_notes.outputs.body_path }}
+          generate_release_notes: ${{ steps.release_notes.outputs.body_path == '' }}
           fail_on_unmatched_files: true
           files: |
             release-assets/*.apk

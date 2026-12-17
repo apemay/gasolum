@@ -1,7 +1,9 @@
 # GitHub Actions release setup
 
-The release workflow runs when a tag like `v0.1.0` is pushed. It builds,
-tests, lints, signs and attaches the APK to a GitHub Release.
+The release workflow runs when a tag like `v1.0.0` is pushed. It builds,
+tests, lints, signs and attaches the APK to a GitHub Release. The release body
+is read from `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`;
+when that file is missing it falls back to GitHub's generated release notes.
 
 Before pushing the first release tag, add these repository secrets
 (**Settings → Secrets and variables → Actions**):
