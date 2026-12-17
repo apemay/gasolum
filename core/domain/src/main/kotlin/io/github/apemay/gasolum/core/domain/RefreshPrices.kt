@@ -107,6 +107,11 @@ class RefreshPricesUseCase(
             FetchOutcome.NotModified -> RefreshReport.NotModified
             is FetchOutcome.Failed -> RefreshReport.Failed(outcome.reason)
             is FetchOutcome.Fetched -> {
+                if (outcome.stations.isEmpty()) {
+                    // Never turn a buggy/empty upstream response into an empty
+                    // country: existing stations must remain usable.
+                    return@withContext RefreshReport.Failed("Empty station list")
+                }
                 if (regions.isEmpty()) {
                     stations.replaceCountry(country, outcome.stations)
                 } else {

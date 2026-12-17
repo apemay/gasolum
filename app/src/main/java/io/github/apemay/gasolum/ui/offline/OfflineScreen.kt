@@ -28,6 +28,7 @@ import io.github.apemay.gasolum.R
 import io.github.apemay.gasolum.core.domain.OfflineRegion
 import io.github.apemay.gasolum.ui.components.BackButton
 import org.koin.core.context.GlobalContext
+import io.github.apemay.gasolum.ui.formatDate
 
 @Composable
 fun OfflineScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
@@ -50,16 +51,33 @@ fun OfflineScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         )
 
         state.installed.forEach { installed ->
+            val region = state.regions.firstOrNull { it.id == installed.regionId }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = stringResource(R.string.offline_installed, installed.name, installed.placeCount),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f),
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.offline_installed, installed.name, installed.placeCount),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.offline_installed_date,
+                            formatDate(installed.installedAt.toEpochMilliseconds()),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (region != null) {
+                    TextButton(
+                        onClick = { viewModel.install(region) },
+                        enabled = state.installingRegionId == null,
+                    ) {
+                        Text(stringResource(R.string.offline_update))
+                    }
+                }
                 TextButton(onClick = { viewModel.delete(installed) }) {
                     Text(stringResource(R.string.offline_delete))
                 }
@@ -166,7 +184,14 @@ private fun RegionRow(
                 ),
                 style = MaterialTheme.typography.labelMedium,
             )
-            installed -> TextButton(onClick = onDelete) { Text(stringResource(R.string.offline_delete)) }
+            installed -> Row {
+                TextButton(onClick = onInstall) {
+                    Text(stringResource(R.string.offline_update))
+                }
+                TextButton(onClick = onDelete) {
+                    Text(stringResource(R.string.offline_delete))
+                }
+            }
             else -> TextButton(onClick = onInstall) { Text(stringResource(R.string.offline_download)) }
         }
     }

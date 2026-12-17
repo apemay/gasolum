@@ -22,4 +22,7 @@ interface OsmFacilitiesDao {
 
     @Query("DELETE FROM osm_station_facilities")
     suspend fun clear()
+
+    @Query("SELECT COUNT(*) FROM osm_station_facilities")
+    suspend fun count(): Int
 }

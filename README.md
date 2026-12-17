@@ -4,9 +4,9 @@
 
 # Gasolum
 
-**Official fuel prices and real on-device detours for Spain, France, Portugal, Italy, Slovenia and Croatia.**
+**Official fuel prices and real on-device detours across Southern Europe.**
 
-Native Android · free software (GPLv3) · no ads, no trackers, no backend servers.
+Native Android · open-source (GPLv3) · no ads, no trackers, no backend servers.
 
 **English** · [**Español**](README.es.md)
 
@@ -27,10 +27,10 @@ There are dozens of fuel price apps on Android. Most of them share the same prob
 
 **Gasolum was built to fix that:**
 
-- **Real detours, not straight-line lies.** A station 300 metres away across a highway median can cost you 10 minutes. Gasolum calculates the *actual* extra driving time and distance to leave your route, refuel, and get back on track — directly on your phone and 100% offline.
+- **Real detours, not straight-line lies.** A station 300 metres away across a highway median can cost you 10 minutes. Gasolum calculates the *actual* extra driving time and distance to leave your route, refuel, and get back on track directly on your phone. Routes are calculated locally with BRouter, so once the necessary road segments are cached, route and detour calculations work offline.
 - **No ads, no accounts, no tracking.** Open the app, check the price, and drive. Zero telemetry, zero analytics, and no backend servers collecting your routes or location.
 - **Built for cross-border road trips.** One unified map with official government prices across **Spain, France, Portugal, Italy, Slovenia, and Croatia** — no need to install a different local app every time you cross a border.
-- **Optional offline use.** Download regional map data to search addresses and calculate routes or detours without mobile data or signal.
+- **Offline routing, with local calculation.** Routes and detours are calculated locally with BRouter once the necessary road segments are cached on the device. Town and station searches work offline; street search needs the optional offline street index. Map tiles and fresh official prices still require a connection.
 - **Native, fast, and open source.** Written from scratch in Kotlin & Jetpack Compose (Material 3) with MapLibre. Licensed under **GPLv3**.
 
 ## Supported countries
@@ -60,6 +60,9 @@ Live fuel prices downloaded directly from official government sources — no mid
 ## More built in
 
 - **Vehicles & refuelling:** Manage multiple vehicles (with custom consumption, tank size, and usual fill), log refuellings, and see your estimated savings against local prices.
+- **Custom fuel discounts:** Create local rules by brand or by a specific station. Use fixed €/L or percentage discounts, all fuels or a selection, and a per-station override or exclusion. Final prices are used across the map, list, route and refuelling calculations.
+- **Guided first-run tour:** A short four-step tour explains the main controls on first launch; replay it from **Settings → Advanced → Quick tour**.
+- **Data and privacy in one place:** Settings brings together permissions, online and offline data controls, OpenStreetMap lookups, map and route downloads, backups and cache management.
 - **Smart price colours:** Highlight cheap and expensive stations using either each country's local price scale or one unified scale across borders.
 - **Optional OpenStreetMap facilities:** Check if a station has toilets, a shop, car wash, air, water, or motorhome access (disabled by default; details in [Privacy](#privacy)).
 
@@ -68,10 +71,10 @@ Live fuel prices downloaded directly from official government sources — no mid
 <div align="center">
 <table>
 <tr>
-<td><img src="fastlane/metadata/android/es-ES/images/phoneScreenshots/1_mapa.png" alt="Map and nearby stations" width="240" /></td>
-<td><img src="fastlane/metadata/android/es-ES/images/phoneScreenshots/2_lista.png" alt="Station list" width="240" /></td>
-<td><img src="fastlane/metadata/android/es-ES/images/phoneScreenshots/3_ficha.png" alt="Station details" width="240" /></td>
-<td><img src="fastlane/metadata/android/es-ES/images/phoneScreenshots/4_ruta.png" alt="Route detours" width="240" /></td>
+<td><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_mapa.png" alt="Map and nearby stations" width="240" /></td>
+<td><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_lista.png" alt="Station list" width="240" /></td>
+<td><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_ficha.png" alt="Station details" width="240" /></td>
+<td><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_ruta.png" alt="Route detours" width="240" /></td>
 </tr>
 </table>
 </div>
@@ -83,7 +86,7 @@ Gasolum has no accounts, ads, trackers, or backend servers. Everything stays on 
 - **Location:** Used only to centre the map and find nearby stations; never sent anywhere.
 - **Routes & detours:** Calculated 100% locally via **BRouter** once routing segments are downloaded. Your routes never leave the phone.
 - **Network:** Used strictly to fetch official fuel prices, map tiles (OpenFreeMap / Esri satellite), optional address searches via Photon, and — only if enabled — OpenStreetMap facility lookups via Overpass. These services receive your IP and, for Overpass, the station coordinates; the optional lookups can be disabled in Settings.
-- **Backups:** Plain JSON files exported and imported locally through Android's file picker. They include settings, favourites, navigation state, vehicles and refuelling history; downloaded station prices and map data are not included.
+- **Backups:** Plain JSON files exported and imported locally through Android's file picker. They include settings, favourites, navigation state, vehicles, refuelling history and discount rules.
 
 
 ## Installation
@@ -107,7 +110,7 @@ Contributions and feedback are welcome!
 
 - **Bug reports & feature requests:** Open an issue on **[GitHub Issues](https://github.com/apemay/gasolum/issues)**.
 - **Official data sources:** Report broken feeds or suggest open government portals for new countries via an issue.
-- **Translations:** Help translate Gasolum into more languages by opening an issue.
+- **Translations:** The interface is already available in 7 languages: English, Español, Français, Hrvatski, Italiano, Português and Slovenščina. Help improve existing translations or add new ones by opening an issue.
 
 
 
@@ -120,5 +123,5 @@ Gasolum is free software licensed under **[GNU GPL v3.0](LICENSE)**. If it saves
 
 ---
 
-<sub>Gasolum is an independent open-source project and is not affiliated with any government agency, fuel data provider, or third-party mapping and routing service mentioned.</sub>
+<sub>Gasolum is an independent open-source project and is not affiliated with any government agency, fuel brand, fuel data provider, or third-party mapping and routing service mentioned.</sub>
 

@@ -22,6 +22,10 @@ object PriceEndpoints {
         "https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/" +
             "PreciosCarburantes/EstacionesTerrestres/FiltroProvincia/{provinceId}"
 
+    private const val SPAIN_HISTORY_DEFAULT =
+        "https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/" +
+            "PreciosCarburantes/EstacionesTerrestresHist"
+
     const val FRANCE_DEFAULT = "https://donnees.roulez-eco.fr/opendata/instantane"
 
     const val PORTUGAL_DEFAULT =
@@ -55,6 +59,21 @@ object PriceEndpoints {
             template.replace("{provinceId}", provinceId)
         } else {
             template
+        }
+    }
+
+    /**
+     * The current Spanish API has returned an empty list from time to time while
+     * the historical endpoint for the previous day still has the full dump.
+     * Dates use the format expected by the endpoint (dd-MM-yyyy).
+     */
+    fun spainHistory(date: String, provinceId: String? = null): String {
+        require(date.matches(Regex("\\d{2}-\\d{2}-\\d{4}"))) { "Invalid Spanish history date" }
+        return if (provinceId == null) {
+            "$SPAIN_HISTORY_DEFAULT/$date"
+        } else {
+            require(provinceId.all(Char::isDigit)) { "Province id must be numeric" }
+            "$SPAIN_HISTORY_DEFAULT/FiltroProvincia/$date/$provinceId"
         }
     }
 

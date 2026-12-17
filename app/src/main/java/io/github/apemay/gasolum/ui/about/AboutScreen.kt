@@ -16,9 +16,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -36,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import io.github.apemay.gasolum.BuildConfig
 import io.github.apemay.gasolum.R
 import io.github.apemay.gasolum.ui.components.BackButton
+import io.github.apemay.gasolum.ui.components.AppCard
 
 /**
  * About and licences screen: GPL notice, data source attribution, the licences
@@ -75,10 +75,22 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     stringResource(R.string.source_miteco),
                     stringResource(R.string.source_roulez),
                     stringResource(R.string.source_dgeg),
+                    stringResource(R.string.source_mimit),
+                    stringResource(R.string.source_goriva),
+                    stringResource(R.string.source_mzoe),
                     stringResource(R.string.source_geofabrik),
                     stringResource(R.string.source_photon),
                     stringResource(R.string.source_natural_earth),
                 ),
+            )
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 12.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+            )
+            Text(
+                text = stringResource(R.string.about_osm),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
@@ -93,12 +105,6 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             )
         }
 
-        Text(
-            text = stringResource(R.string.about_osm),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
         InfoCard(title = stringResource(R.string.about_acknowledgements)) {
             Text(
                 text = stringResource(R.string.about_acknowledgements_body),
@@ -106,17 +112,24 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             )
         }
 
+        Text(
+            text = stringResource(R.string.about_legal_disclaimer),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+        )
     }
 }
 
 @Composable
 private fun LicenseCard(source: () -> Unit, gpl: () -> Unit) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    AppCard {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                text = stringResource(R.string.about_license_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
             Text(
                 text = stringResource(R.string.about_app_license),
                 style = MaterialTheme.typography.bodySmall,
@@ -135,7 +148,7 @@ private fun LicenseCard(source: () -> Unit, gpl: () -> Unit) {
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = stringResource(R.string.about_source_code),
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.labelMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -153,7 +166,7 @@ private fun LicenseCard(source: () -> Unit, gpl: () -> Unit) {
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = stringResource(R.string.about_gpl),
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.labelMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -165,17 +178,14 @@ private fun LicenseCard(source: () -> Unit, gpl: () -> Unit) {
 
 @Composable
 private fun InfoCard(title: String, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+    AppCard {
+        Column {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(bottom = 6.dp),
+                modifier = Modifier.padding(bottom = 8.dp),
             )
             content()
         }
@@ -184,14 +194,8 @@ private fun InfoCard(title: String, content: @Composable androidx.compose.founda
 
 @Composable
 private fun LicenceLines(items: List<String>) {
-    items.forEachIndexed { index, text ->
-        LicenceLine(text)
-        if (index < items.lastIndex) {
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 2.dp),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-            )
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.forEach { text -> LicenceLine(text) }
     }
 }
 

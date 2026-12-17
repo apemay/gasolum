@@ -8,6 +8,9 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.apemay.gasolum.core.domain.Country
+import io.github.apemay.gasolum.core.domain.DiscountEngine
+import io.github.apemay.gasolum.core.domain.DiscountRule
+import io.github.apemay.gasolum.core.domain.GeoMath
 import io.github.apemay.gasolum.core.domain.FavoriteLocation
 import io.github.apemay.gasolum.core.domain.FavoriteRoute
 import io.github.apemay.gasolum.core.domain.FuelType
@@ -21,7 +24,9 @@ import io.github.apemay.gasolum.core.domain.PlaceResult
 import io.github.apemay.gasolum.core.domain.MapStyle
 import io.github.apemay.gasolum.core.domain.MapTheme
 import io.github.apemay.gasolum.core.domain.OpenFilter
+import io.github.apemay.gasolum.core.domain.AppSettings
 import io.github.apemay.gasolum.core.domain.SettingsRepository
+import io.github.apemay.gasolum.ui.home.StationSort
 import io.github.apemay.gasolum.core.domain.Station
 import io.github.apemay.gasolum.core.domain.StationOpenState
 import io.github.apemay.gasolum.core.domain.StationRepository
@@ -46,6 +51,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -56,6 +62,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class PickMode { Origin, Destination }
 
@@ -84,7 +91,10 @@ data class RouteUiState(
     val progress: Int = 0,
     val rows: List<RouteStation> = emptyList(),
     val hideUnreachable: Boolean = true,
-    val priceTiersByCountry: Map<Country, PriceTiers?> = emptyMap(),
+    val hideOverLimit: Boolean = false,
+    val priceTiersByCountry: Map<Country, Map<FuelType, PriceTiers?>> = emptyMap(),
+    val discountsEnabled: Boolean = false,
+    val discountRules: List<DiscountRule> = emptyList(),
     val favoriteStations: Set<String> = emptySet(),
     val favoriteStationNames: Map<String, String> = emptyMap(),
     val favoriteLocations: List<FavoriteLocation> = emptyList(),
@@ -93,6 +103,8 @@ data class RouteUiState(
     val favoritesOnly: Boolean = false,
     val baseMinutes: Int? = null,
     val route: List<GeoPoint> = emptyList(),
+    val routeDetourCount: Int = 10,
+    val sort: StationSort = StationSort.PRICE,
     val error: RouteError? = null,
     val originQuery: String = "",
     val destinationQuery: String = "",
@@ -126,6 +138,7 @@ class RouteViewModel(
     private var destinationJob: Job? = null
     private var routeJob: Job? = null
     private var detourJob: Job? = null
+    private var detourTarget: List<String> = emptyList()
     private var routeGeneration = 0
     private var prepared: PreparedDetours? = null
     private var detourGeneration = 0
@@ -135,7 +148,17 @@ class RouteViewModel(
     init {
         watchAutomaticMapTheme()
         viewModelScope.launch {
-            _state.update { it.copy(userLocation = locationProvider.currentLocation()) }
+            val location = locationProvider.currentLocation()
+            _state.update { current ->
+                current.copy(
+                    userLocation = location,
+                    rows = sortRouteRows(
+                        current.rows,
+                        current.sort,
+                        location ?: current.origin,
+                    ),
+                )
+            }
         }
         restoreAndPersist()
         viewModelScope.launch {
@@ -151,6 +174,8 @@ class RouteViewModel(
                 val countriesChanged = previous.countries != settings.countries
                 val filtersChanged = previous.openFilter != settings.openFilter
                 val rankingChanged = previous.priceRankingAllCountries != settings.priceRankingAllCountries
+                val discountsChanged = previous.discountsEnabled != settings.discountsEnabled ||
+                    previous.discountRules != settings.discountRules
                 _state.update {
                     it.copy(
                         countries = settings.countries,
@@ -161,11 +186,12 @@ class RouteViewModel(
                         openFilter = settings.openFilter,
                         favoritesOnly = settings.favoritesOnly,
                         hideUnreachable = settings.hideUnreachableStations,
+                        hideOverLimit = settings.hideOverLimitStations,
                         rows = previous.rows.map { row ->
-                            if (row.failure == DetourFailure.UNREACHABLE) {
-                                row.copy(hidden = settings.hideUnreachableStations)
-                            } else {
-                                row
+                            when (row.failure) {
+                                DetourFailure.UNREACHABLE -> row.copy(hidden = settings.hideUnreachableStations)
+                                DetourFailure.OVER_LIMIT -> row.copy(hidden = settings.hideOverLimitStations)
+                                null -> row
                             }
                         },
                         mapStyleUrl = MapStyle.resolve(settings, themeResolver.isSystemDark()),
@@ -174,10 +200,13 @@ class RouteViewModel(
                         activeVehicle = settings.activeVehicle,
                         osmFacilitiesEnabled = settings.osmFacilitiesEnabled,
                         priceRankingAllCountries = settings.priceRankingAllCountries,
+                        discountsEnabled = settings.discountsEnabled,
+                        discountRules = settings.discountRules,
+                        routeDetourCount = settings.routeDetourCount,
                     )
                 }
                 lastRouteConfig = config
-                if ((configChanged || fuelChanged || countriesChanged || filtersChanged || rankingChanged) &&
+                if ((configChanged || fuelChanged || countriesChanged || filtersChanged || rankingChanged || discountsChanged) &&
                     previous.origin != null && previous.destination != null
                 ) {
                     scheduleRoute()
@@ -315,6 +344,7 @@ class RouteViewModel(
         routeJob?.cancel()
         detourJob?.cancel()
         prepared = null
+        detourTarget = emptyList()
         detourGeneration++
         if (_state.value.status == RouteStatus.Calculating ||
             _state.value.status == RouteStatus.Downloading
@@ -495,48 +525,81 @@ class RouteViewModel(
             all = stations.allFor(countries)
             attempts++
         }
-        val filtered = all
-            .filter { station ->
-                when (settings.openFilter) {
-                    OpenFilter.ALL -> true
-                    OpenFilter.OPEN -> stationOpening(station).state == StationOpenState.OPEN
-                    OpenFilter.CLOSED -> stationOpening(station).state == StationOpenState.CLOSED
+        val activeDiscounts = settings.discountsEnabled &&
+            settings.discountRules.any { it.enabled }
+        val pricePreparation = withContext(Dispatchers.Default) {
+            val pricedAll = if (activeDiscounts) DiscountEngine.applyAll(all, settings) else all
+            val filtered = pricedAll
+                .filter { station ->
+                    when (settings.openFilter) {
+                        OpenFilter.ALL -> true
+                        OpenFilter.OPEN -> stationOpening(station).state == StationOpenState.OPEN
+                        OpenFilter.CLOSED -> stationOpening(station).state == StationOpenState.CLOSED
+                    }
+                }
+            val tiersByCountry = if (!activeDiscounts) {
+                if (settings.priceRankingAllCountries) {
+                    val global = mapOf(
+                        fuel to runCatching { stations.priceTiers(countries, fuel) }.getOrNull(),
+                    )
+                    countries.associateWith { global }
+                } else {
+                    countries.associateWith { country ->
+                        mapOf(
+                            fuel to runCatching { stations.priceTiers(country, fuel) }.getOrNull(),
+                        )
+                    }
+                }
+            } else if (settings.priceRankingAllCountries) {
+                val global = mapOf(
+                    fuel to PriceTiers.fromPrices(
+                        pricedAll.mapNotNull { station -> station.priceOf(fuel)?.price?.value },
+                    ),
+                )
+                countries.associateWith { global }
+            } else {
+                countries.associateWith { country ->
+                    mapOf(
+                        fuel to PriceTiers.fromPrices(
+                            pricedAll
+                                .filter { it.id.country == country }
+                                .mapNotNull { station -> station.priceOf(fuel)?.price?.value },
+                        ),
+                    )
                 }
             }
-        val tiersByCountry = if (settings.priceRankingAllCountries) {
-            val global = runCatching { stations.priceTiers(countries, fuel) }.getOrNull()
-            countries.associateWith { global }
-        } else {
-            countries.associateWith { country ->
-                runCatching { stations.priceTiers(country, fuel) }.getOrNull()
-            }
+            filtered to tiersByCountry
         }
+        val filtered = pricePreparation.first
+        val tiersByCountry = pricePreparation.second
         _state.update { it.copy(priceTiersByCountry = tiersByCountry) }
 
         var rows: List<RouteStation> = emptyList()
-        val plan = detours.prepare(
-            origin = origin,
-            destination = destination,
-            stations = filtered,
-            fuel = fuel,
-            config = config,
-            onBaseRoute = { base ->
-                _state.update {
-                    it.copy(route = base.geometry, baseMinutes = base.timeSeconds / 60)
-                }
-            },
-            onCandidates = { candidates ->
-                rows = candidates
-                    .map { station ->
-                        RouteStation(
-                            station = station,
-                            priceMillesimal = station.priceOf(fuel)?.price?.value,
-                        )
+        val plan = withContext(Dispatchers.Default) {
+            detours.prepare(
+                origin = origin,
+                destination = destination,
+                stations = filtered,
+                fuel = fuel,
+                config = config,
+                onBaseRoute = { base ->
+                    _state.update {
+                        it.copy(route = base.geometry, baseMinutes = base.timeSeconds / 60)
                     }
-                    .sortedWith(routeRowOrder)
-                _state.update { it.copy(rows = rows, candidatesTotal = rows.size) }
-            },
-        )
+                },
+                onCandidates = { candidates ->
+                    rows = candidates
+                        .map { station ->
+                            RouteStation(
+                                station = station,
+                                priceMillesimal = station.priceOf(fuel)?.price?.value,
+                            )
+                        }
+                        .let { sortRouteRows(it, _state.value.sort, _state.value.userLocation ?: origin) }
+                    _state.update { it.copy(rows = rows, candidatesTotal = rows.size) }
+                },
+            )
+        }
         currentCoroutineContext().ensureActive()
         if (plan == null) {
             _state.update { it.copy(status = RouteStatus.Error, error = RouteError.NoRoute) }
@@ -551,23 +614,53 @@ class RouteViewModel(
                 route = plan.base.geometry,
             )
         }
-        // The user sees the route immediately; only the three cheapest
-        // stations are calculated in the background.
-        startDetourQueue(plan, rows, targetReady = 3)
+        // The user sees the route immediately; calculate the configured
+        // number of detours, with favourites always first.
+        val targetPriorities = initialDetourTarget(rows, settings.routeDetourCount)
+        detourTarget = targetPriorities.map { it.key() }
+        if (targetPriorities.isNotEmpty()) {
+            startDetourQueue(plan, targetPriorities)
+        }
     }
 
-    /** Called when the results list is opened. */
-    fun startListDetours() {
+    fun setSort(sort: StationSort) {
+        _state.update { current ->
+            current.copy(
+                sort = sort,
+                rows = sortRouteRows(
+                    current.rows,
+                    sort,
+                    current.userLocation ?: current.origin,
+                ),
+            )
+        }
+    }
+
+    /**
+     * Called when the list is opened or scrolled. The list can be long, so
+     * calculate at least every visible row from the top instead of only a
+     * fixed batch.
+     */
+    fun startListDetours(visibleRows: Int = 0) {
         val plan = prepared ?: return
-        // The list is long and only its cheapest rows are visible; calculate a
-        // small batch immediately and the rest on demand when a row is opened.
-        startDetourQueue(plan, _state.value.rows, targetReady = LIST_DETOURS_READY)
+        val targetRows = listDetourTarget(
+            rows = _state.value.rows,
+            visibleRows = visibleRows,
+            count = _state.value.routeDetourCount,
+        )
+        val keys = targetRows.map { it.key() }
+        if (keys == detourTarget) return
+        detourTarget = keys
+        if (targetRows.isNotEmpty()) {
+            startDetourQueue(plan, targetRows)
+        }
     }
 
     /** Called when the results list is closed. */
     fun stopListDetours() {
         detourJob?.cancel()
         detourJob = null
+        detourTarget = emptyList()
         detourGeneration++
         _state.update { state ->
             state.copy(
@@ -611,7 +704,6 @@ class RouteViewModel(
     private fun startDetourQueue(
         plan: PreparedDetours,
         stationsToCompute: List<RouteStation>,
-        targetReady: Int?,
     ) {
         detourJob?.cancel()
         val generation = ++detourGeneration
@@ -630,13 +722,7 @@ class RouteViewModel(
             var index = 0
             while (index < stationsToCompute.size) {
                 if (generation != detourGeneration) return@launch
-                val ready = visibleReadyCount()
-                if (targetReady != null && ready >= targetReady) return@launch
-                val batchLimit = if (targetReady == null) {
-                    DETOUR_PARALLELISM
-                } else {
-                    minOf(DETOUR_PARALLELISM, targetReady - ready)
-                }
+                val batchLimit = DETOUR_PARALLELISM
                 val batch = mutableListOf<RouteStation>()
                 while (index < stationsToCompute.size && batch.size < batchLimit) {
                     val item = stationsToCompute[index++]
@@ -663,15 +749,6 @@ class RouteViewModel(
                     applyComputation(item.station, computation)
                 }
             }
-        }
-    }
-
-    private fun visibleReadyCount(): Int {
-        val state = _state.value
-        return state.rows.count { row ->
-            row.state == DetourLoadState.READY && !row.hidden &&
-                (!state.favoritesOnly ||
-                    "${row.station.id.country.isoCode}:${row.station.id.sourceId}" in state.favoriteStations)
         }
     }
 
@@ -711,7 +788,7 @@ class RouteViewModel(
                             state = DetourLoadState.FAILED,
                             detour = computation.detour,
                             failure = DetourFailure.OVER_LIMIT,
-                            hidden = false,
+                            hidden = current.hideOverLimit,
                         )
                     }
                 },
@@ -719,9 +796,71 @@ class RouteViewModel(
         }
     }
 
+    private fun initialDetourTarget(
+        rows: List<RouteStation>,
+        count: Int,
+    ): List<RouteStation> {
+        if (count == 0 || rows.isEmpty()) return emptyList()
+        val favorites = _state.value.favoriteStations
+        val ordered = rows.sortedByDescending { it.key() in favorites }
+        return if (count == AppSettings.ROUTE_DETOUR_COUNT_ALL) ordered else ordered.take(count)
+    }
+
+    private fun listDetourTarget(
+        rows: List<RouteStation>,
+        visibleRows: Int,
+        count: Int,
+    ): List<RouteStation> {
+        val favorites = _state.value.favoriteStations
+        val available = rows.filterNot { it.hidden }.filter { row ->
+            !_state.value.favoritesOnly || row.key() in favorites
+        }
+        val favoriteRows = available.filter { it.key() in favorites }
+        val baseLimit = if (count == AppSettings.ROUTE_DETOUR_COUNT_ALL) {
+            available.size
+        } else {
+            maxOf(visibleRows, count).coerceAtMost(available.size)
+        }
+        return (favoriteRows + available.take(baseLimit)).distinctBy { it.key() }
+    }
+
+    private fun sortRouteRows(
+        rows: List<RouteStation>,
+        sort: StationSort,
+        reference: GeoPoint?,
+    ): List<RouteStation> = when (sort) {
+        StationSort.PRICE -> rows.sortedWith(routeRowOrder)
+        StationSort.NAME -> rows.sortedBy { row ->
+            row.station.brand.ifBlank { row.station.city }.lowercase()
+        }
+        StationSort.DISTANCE -> {
+            val (pending, resolved) = rows.partition { it.isPending() }
+            pending.sortedBy { distanceMetres(reference, it.station) } +
+                resolved.sortedBy { distanceMetres(reference, it.station) }
+        }
+        StationSort.DETOUR -> {
+            val (pending, resolved) = rows.partition { it.isPending() }
+            val calculated = resolved
+                .filter { it.state == DetourLoadState.READY }
+                .sortedBy { it.detour?.detourTimeSeconds ?: Int.MAX_VALUE }
+            val failed = resolved
+                .filter { it.state == DetourLoadState.FAILED }
+                .sortedBy { it.detour?.detourTimeSeconds ?: Int.MAX_VALUE }
+            pending.sortedBy { distanceMetres(reference, it.station) } + calculated + failed
+        }
+    }
+
+    private fun distanceMetres(reference: GeoPoint?, station: Station): Double =
+        reference?.let { GeoMath.distanceMetres(it, station.location) } ?: Double.MAX_VALUE
+
+    private fun RouteStation.isPending(): Boolean =
+        state == DetourLoadState.UNKNOWN || state == DetourLoadState.CALCULATING
+
+    private fun RouteStation.key(): String =
+        "${station.id.country.isoCode}:${station.id.sourceId}"
+
     private companion object {
         const val DETOUR_PARALLELISM = 2
-        const val LIST_DETOURS_READY = 10
 
         val routeRowOrder = compareBy<RouteStation>(
             { it.priceMillesimal ?: Int.MAX_VALUE },

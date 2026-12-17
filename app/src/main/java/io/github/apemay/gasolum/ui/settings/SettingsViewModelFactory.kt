@@ -10,6 +10,6 @@ internal fun settingsViewModelFactory(): ViewModelProvider.Factory = object : Vi
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         val koin = GlobalContext.get()
-        return SettingsViewModel(koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get()) as T
+        return SettingsViewModel(koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get()) as T
     }
 }

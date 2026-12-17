@@ -56,6 +56,9 @@ import io.github.apemay.gasolum.ui.fuelLabel
 import java.util.UUID
 import java.util.Locale
 import kotlin.math.roundToInt
+import io.github.apemay.gasolum.ui.formatDecimal
+import io.github.apemay.gasolum.ui.formatFuelPrice
+import io.github.apemay.gasolum.ui.fuelQuantityUnit
 
 @Composable
 fun VehiclesScreen(
@@ -177,7 +180,7 @@ private fun VehicleCard(
     modifier: Modifier = Modifier,
 ) {
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = if (active) {
                 MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
@@ -236,10 +239,10 @@ private fun vehicleDetails(vehicle: VehicleProfile): String {
     val parts = buildList {
         add(fuelLabel(vehicle.fuel))
         vehicle.consumptionPer100Km?.let {
-            add(stringResource(R.string.vehicle_consumption_summary, formatNumber(it), quantityUnit(vehicle.fuel)))
+            add(stringResource(R.string.vehicle_consumption_summary, formatDecimal(it, 2), fuelQuantityUnit(vehicle.fuel)))
         }
         vehicle.tankAmount?.let {
-            add(stringResource(R.string.vehicle_tank_summary, formatNumber(it), quantityUnit(vehicle.fuel)))
+            add(stringResource(R.string.vehicle_tank_summary, formatDecimal(it, 2), fuelQuantityUnit(vehicle.fuel)))
         }
     }
     return parts.joinToString(" · ")
@@ -290,14 +293,14 @@ internal fun VehicleDialog(
     var error by remember { mutableStateOf<String?>(null) }
     val isCurrentActive = initial?.id != null && initial.id == settings.activeVehicle?.id
     val canChangeActive = initial == null || !isCurrentActive
-    val unit = quantityUnit(fuel)
+    val unit = fuelQuantityUnit(fuel)
 
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             tonalElevation = 6.dp,
             modifier = Modifier.fillMaxWidth().padding(16.dp),
         ) {
@@ -491,18 +494,6 @@ private fun parseOptionalPrice(raw: String): Int? {
     return (value * 1000).roundToInt()
 }
 
-private fun formatEditableNumber(value: Double): String =
-    String.format(Locale.getDefault(), "%.2f", value).trimEnd('0').trimEnd('.', ',')
+private fun formatEditableNumber(value: Double): String = formatDecimal(value, 2)
 
-private fun formatPriceInput(millesimal: Int): String =
-    String.format(Locale.getDefault(), "%.3f", millesimal / 1000.0)
-
-private fun formatNumber(value: Double): String =
-    String.format(Locale.getDefault(), "%.2f", value).trimEnd('0').trimEnd('.', ',')
-
-private fun quantityUnit(fuel: FuelType): String = when (fuel.defaultPriceUnit) {
-    io.github.apemay.gasolum.core.domain.PriceUnit.LITRE -> "l"
-    io.github.apemay.gasolum.core.domain.PriceUnit.KILOGRAM -> "kg"
-    io.github.apemay.gasolum.core.domain.PriceUnit.CUBIC_METRE -> "m³"
-    io.github.apemay.gasolum.core.domain.PriceUnit.KILOWATT_HOUR -> "kWh"
-}
+private fun formatPriceInput(millesimal: Int): String = formatFuelPrice(millesimal)

@@ -62,6 +62,8 @@ import io.github.apemay.gasolum.ui.components.SupportLinkCard
 import io.github.apemay.gasolum.core.domain.SettingsRepository
 import java.util.Locale
 import org.koin.core.context.GlobalContext
+import io.github.apemay.gasolum.ui.countryLabel
+import androidx.core.net.toUri
 
 private const val SOURCE_URL = "https://github.com/apemay/gasolum"
 private const val ISSUES_URL = "https://github.com/apemay/gasolum/issues"
@@ -204,7 +206,7 @@ private fun WelcomeStep(countries: Set<Country>, onCountry: (Country) -> Unit) {
                     onCheckedChange = { onCountry(option) },
                 )
                 Text(
-                    text = countryName(option),
+                    text = countryLabel(option),
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.padding(start = 8.dp),
                 )
@@ -340,7 +342,7 @@ private fun PermissionsStep() {
         style = MaterialTheme.typography.bodyLarge,
     )
     Spacer(modifier = Modifier.height(16.dp))
-    Card(shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+    Card(shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             androidx.compose.material3.Icon(
                 imageVector = Icons.Filled.LocationOn,
@@ -458,12 +460,12 @@ private fun DownloadStep(state: OnboardingUiState) {
                     text = if (state.downloadCountryCount > 1) {
                         stringResource(
                             R.string.onboarding_download_country_progress,
-                            countryName(country),
+                            countryLabel(country),
                             state.downloadCountryIndex,
                             state.downloadCountryCount,
                         )
                     } else {
-                        stringResource(R.string.onboarding_download_country, countryName(country))
+                        stringResource(R.string.onboarding_download_country, countryLabel(country))
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
@@ -584,17 +586,7 @@ private fun ReadyStep() {
 }
 
 private fun openUrl(context: Context, url: String) {
-    ContextCompat.startActivity(context, Intent(Intent.ACTION_VIEW, Uri.parse(url)), null)
-}
-
-@Composable
-private fun countryName(country: Country): String = when (country) {
-    Country.ES -> stringResource(R.string.country_spain)
-    Country.FR -> stringResource(R.string.country_france)
-    Country.PT -> stringResource(R.string.country_portugal)
-    Country.IT -> stringResource(R.string.country_italy)
-    Country.SI -> stringResource(R.string.country_slovenia)
-    Country.HR -> stringResource(R.string.country_croatia)
+    ContextCompat.startActivity(context, Intent(Intent.ACTION_VIEW, url.toUri()), null)
 }
 
 @Composable

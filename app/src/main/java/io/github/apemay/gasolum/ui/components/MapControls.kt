@@ -71,7 +71,7 @@ fun MapControl(
 @Composable
 fun MapZoomControls(onZoomIn: () -> Unit, onZoomOut: () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 2.dp,
         modifier = Modifier.width(48.dp),

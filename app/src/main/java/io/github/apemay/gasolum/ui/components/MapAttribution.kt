@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import io.github.apemay.gasolum.R
+import androidx.core.net.toUri
 
 /** Minimal, clickable attribution replacing MapLibre's logo. */
 @Composable
@@ -29,13 +30,13 @@ fun MapAttribution(satellite: Boolean = false, modifier: Modifier = Modifier) {
             .clickable {
                 ContextCompat.startActivity(
                     context,
-                    Intent(Intent.ACTION_VIEW, Uri.parse("https://www.openstreetmap.org/copyright")),
+                    Intent(Intent.ACTION_VIEW, "https://www.openstreetmap.org/copyright".toUri()),
                     null,
                 )
             }
             .background(
                 MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                RoundedCornerShape(4.dp),
+                MaterialTheme.shapes.extraSmall,
             )
             .padding(horizontal = 4.dp, vertical = 2.dp),
     )

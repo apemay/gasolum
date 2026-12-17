@@ -14,16 +14,17 @@ import io.github.apemay.gasolum.data.navigation.MapViewMode
 import io.github.apemay.gasolum.data.navigation.MapViewport
 import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
 import io.github.apemay.gasolum.core.domain.routing.DetourLoadState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Button
@@ -36,24 +37,30 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import io.github.apemay.gasolum.ui.components.StationDetailsSheet
+import io.github.apemay.gasolum.ui.CompactSortRow
+import io.github.apemay.gasolum.ui.components.StationRow
+import io.github.apemay.gasolum.ui.components.rememberFavoriteRemovalController
+import io.github.apemay.gasolum.ui.home.StationSort
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
@@ -66,13 +73,13 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.zIndex
 import kotlin.math.roundToInt
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -89,6 +96,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.apemay.gasolum.R
 import io.github.apemay.gasolum.ui.profile.RefuelDialog
 import io.github.apemay.gasolum.ui.profile.RefuelViewModel
+import io.github.apemay.gasolum.ui.settings.SettingsViewModel
+import io.github.apemay.gasolum.ui.settings.settingsViewModelFactory
 import io.github.apemay.gasolum.ui.profile.refuelViewModelFactory
 import io.github.apemay.gasolum.core.domain.Country
 import io.github.apemay.gasolum.core.domain.FuelType
@@ -98,6 +107,7 @@ import io.github.apemay.gasolum.core.domain.GeoPoint
 import io.github.apemay.gasolum.core.domain.PlaceResult
 import io.github.apemay.gasolum.core.domain.favoriteLocationId
 import io.github.apemay.gasolum.core.domain.favoriteRouteId
+import io.github.apemay.gasolum.core.domain.officialName
 import io.github.apemay.gasolum.core.domain.Station
 import io.github.apemay.gasolum.core.domain.routing.DetourResult
 import org.koin.core.context.GlobalContext
@@ -126,12 +136,19 @@ import android.graphics.RectF
 import org.maplibre.geojson.Point
 import androidx.compose.ui.res.painterResource
 import io.github.apemay.gasolum.ui.components.BackButton
+import io.github.apemay.gasolum.ui.components.FavoriteKind
+import io.github.apemay.gasolum.ui.components.FavoriteRemovalDialog
+import io.github.apemay.gasolum.ui.components.FavoriteRenameDialog
+import io.github.apemay.gasolum.ui.components.FavoriteRenameTarget
 import io.github.apemay.gasolum.ui.components.FieldIcon
 import io.github.apemay.gasolum.ui.components.MapPickOverlay
 import io.github.apemay.gasolum.ui.components.PlaceDropdown
 import io.github.apemay.gasolum.ui.components.PlaceField
 import io.github.apemay.gasolum.ui.components.MapControl
+import io.github.apemay.gasolum.ui.components.DiscountRuleDialog
 import io.github.apemay.gasolum.ui.components.MapAttribution
+import io.github.apemay.gasolum.ui.components.PriceLegendButton
+import io.github.apemay.gasolum.ui.components.PriceLegendSheet
 import io.github.apemay.gasolum.ui.map.CountryMask
 import io.github.apemay.gasolum.ui.map.COLOR_VERY_CHEAP
 import io.github.apemay.gasolum.ui.map.COLOR_CHEAP
@@ -149,6 +166,7 @@ import io.github.apemay.gasolum.ui.map.markerBitmap
 import io.github.apemay.gasolum.ui.map.pinBitmap
 import io.github.apemay.gasolum.ui.components.MapControls
 import io.github.apemay.gasolum.ui.components.MapZoomControls
+import io.github.apemay.gasolum.ui.formatDistance
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -156,11 +174,17 @@ fun RouteScreen(
     onBack: (() -> Unit)? = null,
     listMode: Boolean = false,
     onToggleFavorites: (() -> Unit)? = null,
-    bar: (@Composable (RouteStatus, Int, Int, Int) -> Unit)? = null,
+    onShowRouteMap: (() -> Unit)? = null,
+    freshnessAgeMinutes: Long? = null,
+    bar: (@Composable (RouteStatus, Int, Int, Int, Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: RouteViewModel = viewModel(factory = routeViewModelFactory())
     val state by viewModel.state.collectAsState()
+    val settingsViewModel: SettingsViewModel = viewModel(factory = settingsViewModelFactory())
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val favoriteRemoval = rememberFavoriteRemovalController(snackbarHostState, scope)
     val refuelViewModel: RefuelViewModel = viewModel(factory = refuelViewModelFactory())
     var refuelStation by remember { mutableStateOf<Station?>(null) }
     val originFavorite = state.origin?.let { point ->
@@ -175,11 +199,27 @@ fun RouteScreen(
         }
     } == true
     var selectedStation by remember { mutableStateOf<Station?>(null) }
+    var discountStation by remember { mutableStateOf<Station?>(null) }
+    var renameTarget by remember { mutableStateOf<FavoriteRenameTarget?>(null) }
     var focusedField by remember { mutableStateOf<PickMode?>(null) }
     var mapCenter by remember { mutableStateOf<GeoPoint?>(null) }
     var mapZoom by remember { mutableStateOf<Double?>(null) }
     var routeViewport by remember { mutableStateOf<MapViewport?>(null) }
     var routeViewportLoaded by remember { mutableStateOf(false) }
+    var showLegend by remember { mutableStateOf(false) }
+    fun showStationOnMap(station: Station) {
+        routeViewport = MapViewport(center = station.location, zoom = 15.0)
+        onShowRouteMap?.invoke()
+    }
+
+    fun toggleStationFavorite(station: Station) {
+        val key = "${station.id.country.isoCode}:${station.id.sourceId}"
+        if (key in state.favoriteStations) {
+            favoriteRemoval.removeFavoriteStation(key)
+        } else {
+            viewModel.toggleFavorite(station)
+        }
+    }
     var lastRouteEndpoints by remember { mutableStateOf<Pair<GeoPoint?, GeoPoint?>?>(null) }
     val navigationState: NavigationStateRepository = remember { GlobalContext.get().get() }
     LaunchedEffect(Unit) {
@@ -201,7 +241,6 @@ fun RouteScreen(
         val zoom = mapZoom ?: return@LaunchedEffect
         navigationState.saveMapView(MapViewMode.ROUTE.name, center, zoom)
     }
-    var resultsFraction by rememberSaveable { mutableFloatStateOf(0f) }
     var originBounds by remember { mutableStateOf<Rect?>(null) }
     var destinationBounds by remember { mutableStateOf<Rect?>(null) }
     var rootOffset by remember { mutableStateOf(Offset.Zero) }
@@ -212,13 +251,6 @@ fun RouteScreen(
         viewModel.reloadNavigation()
         viewModel.resumeRouteIfNeeded()
     }
-    DisposableEffect(Unit) {
-        onDispose { viewModel.cancelCalculation() }
-    }
-    LaunchedEffect(state.origin, state.destination) {
-        resultsFraction = 0f
-    }
-
     fun openStationDetails(station: Station) {
         selectedStation = station
         viewModel.calculateStationDetour(station)
@@ -269,7 +301,7 @@ fun RouteScreen(
                 shape = if (focusedField == PickMode.Origin) {
                     RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
                 } else {
-                    RoundedCornerShape(12.dp)
+                    MaterialTheme.shapes.medium
                 },
                 onFocus = { viewModel.setActiveField(PickMode.Origin) },
                 onFocusChange = { focused ->
@@ -298,7 +330,13 @@ fun RouteScreen(
                                     if (originFavorite) R.string.station_favorite_remove
                                     else R.string.station_favorite_add,
                                 ),
-                                onClick = { viewModel.toggleFavoriteLocation(point, state.originQuery) },
+                                onClick = {
+                                    if (originFavorite) {
+                                        favoriteRemoval.removeFavoriteLocation(favoriteLocationId(point))
+                                    } else {
+                                        viewModel.toggleFavoriteLocation(point, state.originQuery)
+                                    }
+                                },
                             )
                         }
                         if (state.originQuery.isNotEmpty()) {
@@ -325,7 +363,7 @@ fun RouteScreen(
                     shape = if (focusedField == PickMode.Destination) {
                         RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
                     } else {
-                        RoundedCornerShape(12.dp)
+                        MaterialTheme.shapes.medium
                     },
                     onFocus = { viewModel.setActiveField(PickMode.Destination) },
                     onFocusChange = { focused ->
@@ -354,7 +392,13 @@ fun RouteScreen(
                                         if (destinationFavorite) R.string.station_favorite_remove
                                         else R.string.station_favorite_add,
                                     ),
-                                    onClick = { viewModel.toggleFavoriteLocation(point, state.destinationQuery) },
+                                    onClick = {
+                                        if (destinationFavorite) {
+                                            favoriteRemoval.removeFavoriteLocation(favoriteLocationId(point))
+                                        } else {
+                                            viewModel.toggleFavoriteLocation(point, state.destinationQuery)
+                                        }
+                                    },
                                 )
                             }
                             if (state.destinationQuery.isNotEmpty()) {
@@ -375,7 +419,19 @@ fun RouteScreen(
                             if (routeFavorite) R.string.route_favorite_remove
                             else R.string.route_favorite_add,
                         ),
-                        onClick = viewModel::toggleFavoriteRoute,
+                        onClick = {
+                            if (routeFavorite) {
+                                val origin = state.origin
+                                val destination = state.destination
+                                if (origin != null && destination != null) {
+                                    favoriteRemoval.removeFavoriteRoute(
+                                        favoriteRouteId(origin, destination),
+                                    )
+                                }
+                            } else {
+                                viewModel.toggleFavoriteRoute()
+                            }
+                        },
                         tint = if (routeFavorite) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -383,14 +439,41 @@ fun RouteScreen(
             }
         }
 
-        bar?.invoke(state.status, state.progress, state.candidatesDone, state.candidatesTotal)
-
         val visibleRows = state.visibleRows()
-        val panelVisible = !state.pickingOnMap && resultsFraction > 0.01f && visibleRows.isNotEmpty()
-        LaunchedEffect(panelVisible) {
-            if (panelVisible) viewModel.startListDetours() else viewModel.stopListDetours()
+        val cameraStationKey = state.rows.map {
+            "${it.station.id.country.isoCode}:${it.station.id.sourceId}"
+        }.sorted()
+        bar?.invoke(
+            state.status,
+            state.progress,
+            state.candidatesDone,
+            state.candidatesTotal,
+            visibleRows.size,
+        )
+        var listWasOpen by remember { mutableStateOf(false) }
+        LaunchedEffect(listMode) {
+            if (listMode) {
+                viewModel.startListDetours()
+                listWasOpen = true
+            } else if (listWasOpen) {
+                viewModel.stopListDetours()
+                listWasOpen = false
+            }
         }
-        if (!listMode) {
+        if (listMode) {
+            RouteStationList(
+                state = state,
+                rows = visibleRows,
+                onSelect = { openStationDetails(it) },
+                onNavigate = viewModel::openStation,
+                onShowOnMap = { showStationOnMap(it) },
+                onToggleFavorite = { toggleStationFavorite(it) },
+                freshnessAgeMinutes = freshnessAgeMinutes,
+                onSort = viewModel::setSort,
+                onVisibleRows = { viewModel.startListDetours(it) },
+                modifier = Modifier.fillMaxWidth().weight(1f),
+            )
+        } else {
             PickMap(
                 styleUrl = state.mapStyleUrl,
                 origin = state.origin,
@@ -398,7 +481,8 @@ fun RouteScreen(
                 route = state.route,
                 stations = emptyList(),
                 candidates = visibleRows.map { it.station },
-                overLimitStations = state.rows
+                cameraStationKey = cameraStationKey,
+                overLimitStations = visibleRows
                     .filter { it.failure == DetourFailure.OVER_LIMIT }
                     .map { "${it.station.id.country.isoCode}:${it.station.id.sourceId}" }
                     .toSet(),
@@ -421,70 +505,14 @@ fun RouteScreen(
                 },
                 onConfirm = { mapCenter?.let(viewModel::confirmMapPick) },
                 onCancel = viewModel::cancelMapPick,
-                modifier = Modifier.fillMaxWidth().weight(if (panelVisible) 1f - resultsFraction else 1f),
+                onOpenLegend = { showLegend = true },
+                modifier = Modifier.fillMaxWidth().weight(1f),
             )
         }
+    }
 
-        if (panelVisible) {
-            ResultsPanel(
-                state = state,
-                fraction = resultsFraction,
-                onFractionChange = { resultsFraction = it },
-                onCollapse = {
-                    resultsFraction = 0f
-                },
-                onSelect = { openStationDetails(it) },
-                modifier = Modifier.weight(resultsFraction),
-            )
-        }
-
-        if (!panelVisible && !state.pickingOnMap && visibleRows.isNotEmpty()) {
-            Surface(
-                onClick = {
-                    resultsFraction = 0.4f
-                },
-                shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 10.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
-                    .pointerInput(Unit) {
-                        detectVerticalDragGestures { _, dragAmount ->
-                            if (dragAmount < -24) {
-                                resultsFraction = 0.4f
-                            }
-                        }
-                    },
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(top = 6.dp, bottom = 10.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 36.dp, height = 4.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(MaterialTheme.colorScheme.outlineVariant),
-                    )
-                    Row(
-                        modifier = Modifier.padding(top = 6.dp, start = 16.dp, end = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.route_results_count, visibleRows.size),
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Icon(
-                            painter = painterResource(R.drawable.ic_chevron_up),
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
-            }
-        }
+    if (showLegend) {
+        PriceLegendSheet(onDismiss = { showLegend = false })
     }
 
     selectedStation?.let { station ->
@@ -499,17 +527,56 @@ fun RouteScreen(
                 fuels = listOf(state.fuel),
                 customName = state.favoriteStationNames[key],
                 isFavorite = key in state.favoriteStations,
-                onToggleFavorite = { viewModel.toggleFavorite(station) },
+                onToggleFavorite = {
+                    val wasFavorite = key in state.favoriteStations
+                    toggleStationFavorite(station)
+                    if (wasFavorite) selectedStation = null
+                },
+                onRenameFavorite = {
+                    renameTarget = FavoriteRenameTarget(
+                        kind = FavoriteKind.Station,
+                        id = key,
+                        officialName = station.officialName(),
+                        currentName = state.favoriteStationNames[key].orEmpty(),
+                    )
+                },
                 detour = state.rows.firstOrNull { it.station.id == station.id }?.detour,
                 detourState = state.rows.firstOrNull { it.station.id == station.id }?.state,
                 detourFailure = state.rows.firstOrNull { it.station.id == station.id }?.failure,
+                center = state.userLocation ?: state.origin,
+                freshnessAgeMinutes = freshnessAgeMinutes,
+                onShowOnMap = {
+                    showStationOnMap(station)
+                    selectedStation = null
+                },
                 activeVehicle = state.activeVehicle,
                 osmDetailsEnabled = state.osmFacilitiesEnabled,
                 onNavigate = { viewModel.openStation(station) },
                 onAddRefuel = { refuelStation = station },
+                onConfigureDiscount = {
+                    selectedStation = null
+                    discountStation = station
+                },
                 onDismiss = { selectedStation = null },
             )
         }
+    }
+
+    discountStation?.let { station ->
+        val key = "${station.id.country.isoCode}:${station.id.sourceId}"
+        DiscountRuleDialog(
+            initial = state.discountRules.firstOrNull { it.stationKey == key },
+            stationKey = key,
+            stationName = station.officialName(),
+            stationBrand = station.brand,
+            existingRules = state.discountRules,
+            discountsEnabled = state.discountsEnabled,
+            onDismiss = { discountStation = null },
+            onSave = { rule ->
+                settingsViewModel.saveDiscountRule(rule)
+                discountStation = null
+            },
+        )
     }
 
     refuelStation?.let { station ->
@@ -583,158 +650,216 @@ fun RouteScreen(
                 .zIndex(2f),
         )
     }
+    SnackbarHost(
+        hostState = snackbarHostState,
+        modifier = Modifier.align(Alignment.BottomCenter),
+    )
     }
+    FavoriteRemovalDialog(favoriteRemoval)
+    FavoriteRenameDialog(
+        target = renameTarget,
+        onDismiss = { renameTarget = null },
+        onSave = { target, name ->
+            favoriteRemoval.renameFavorite(target, name)
+            renameTarget = null
+        },
+    )
 }
 
 @Composable
-private fun ResultsPanel(
+private fun RouteStationList(
     state: RouteUiState,
-    fraction: Float,
-    onFractionChange: (Float) -> Unit,
-    onCollapse: () -> Unit,
+    rows: List<RouteStation>,
     onSelect: (Station) -> Unit,
+    onNavigate: (Station) -> Unit,
+    onShowOnMap: (Station) -> Unit,
+    onToggleFavorite: (Station) -> Unit,
+    freshnessAgeMinutes: Long? = null,
+    onSort: (StationSort) -> Unit,
+    onVisibleRows: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val listState = rememberLazyListState()
+    val rowKeys = remember(rows) {
+        rows.map { "${it.station.id.country.isoCode}:${it.station.id.sourceId}" }
+    }
+    LaunchedEffect(listState, rowKeys) {
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
+            .distinctUntilChanged()
+            .collect { lastVisible ->
+                // Item 0 is the sort bar; rows start at index 1.
+                if (lastVisible > 0) onVisibleRows(lastVisible)
+            }
+    }
     Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(36.dp)
-                .pointerInput(fraction) {
-                    detectVerticalDragGestures { change, dragAmount ->
-                        change.consume()
-                        onFractionChange((fraction - dragAmount / 1600f).coerceIn(0.2f, 0.7f))
-                    }
+        val hiddenOverLimit = state.rows.count {
+            it.failure == DetourFailure.OVER_LIMIT && it.hidden
+        }
+        if (state.baseMinutes != null || hiddenOverLimit > 0) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                state.baseMinutes?.let { minutes ->
+                    Text(
+                        stringResource(R.string.route_base, minutes),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
-                .padding(start = 16.dp, end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(width = 32.dp, height = 4.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(MaterialTheme.colorScheme.outlineVariant),
-            )
-            Text(
-                text = stringResource(
-                    R.string.route_results_count,
-                    state.visibleRows().size,
-                ),
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.weight(1f).padding(start = 12.dp),
-            )
-            IconButton(onClick = onCollapse, modifier = Modifier.size(36.dp)) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_chevron_down),
-                    contentDescription = stringResource(R.string.route_hide_results),
-                )
+                Spacer(modifier = Modifier.weight(1f))
+                if (hiddenOverLimit > 0) {
+                    Text(
+                        text = pluralStringResource(
+                            R.plurals.route_hidden_over_limit,
+                            hiddenOverLimit,
+                            hiddenOverLimit,
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
-        RouteStatusContent(
-            state = state,
-            onSelect = onSelect,
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-@Composable
-private fun RouteStatusContent(
-    state: RouteUiState,
-    onSelect: (Station) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp),
-    ) {
-        state.baseMinutes?.let { minutes ->
-            Text(
-                stringResource(R.string.route_base, minutes),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-        }
-        val visibleRows = state.visibleRows()
-        if (visibleRows.isEmpty()) {
+        if (rows.isEmpty()) {
             Text(
                 text = stringResource(R.string.route_no_accessible),
                 style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             )
-            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-        }
-        visibleRows.take(80).forEach { row ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onSelect(row.station) }
-                    .padding(vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+        } else {
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().weight(1f),
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "${row.station.id.country.isoCode} · " +
-                            row.station.brand.ifBlank { row.station.city },
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                    when (row.state) {
-                        DetourLoadState.READY -> row.detour?.let { detour ->
-                            Text(
-                                text = stringResource(
-                                    R.string.route_detour,
-                                    detour.detourTimeSeconds / 60,
-                                    detourDistanceLabel(detour.detourDistanceMetres),
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        } ?: Text(
-                            text = failureText(row.failure, row.detour),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-
-                        DetourLoadState.CALCULATING -> Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
-                            Text(
-                                text = stringResource(R.string.route_detour_calculating),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-
-                        DetourLoadState.FAILED -> Text(
-                            text = failureText(row.failure, row.detour),
-                            style = MaterialTheme.typography.bodySmall,
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(32.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.sort_by),
+                            style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-
-                        DetourLoadState.UNKNOWN -> Text(
-                            text = stringResource(R.string.route_detour_uncalculated),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        CompactSortRow(
+                            options = listOf(
+                                StationSort.PRICE to stringResource(R.string.sort_price),
+                                StationSort.DETOUR to stringResource(R.string.sort_detour),
+                                StationSort.DISTANCE to stringResource(R.string.sort_distance),
+                                StationSort.NAME to stringResource(R.string.sort_name),
+                            ),
+                            selected = state.sort,
+                            onSelect = onSort,
+                            modifier = Modifier.weight(1f).height(30.dp),
                         )
                     }
                 }
-                Text(
-                    text = row.priceMillesimal?.let { price ->
-                        stringResource(R.string.home_price, price / 1000, price % 1000)
-                    } ?: stringResource(R.string.home_no_price),
-                    style = MaterialTheme.typography.titleSmall,
-                )
+                itemsIndexed(
+                    items = rows,
+                    key = { _, row -> "${row.station.id.country.isoCode}:${row.station.id.sourceId}" },
+                ) { _, row ->
+                    RouteStationRow(
+                        state = state,
+                        row = row,
+                        onSelect = onSelect,
+                        onNavigate = onNavigate,
+                        onShowOnMap = onShowOnMap,
+                        onToggleFavorite = onToggleFavorite,
+                        freshnessAgeMinutes = freshnessAgeMinutes,
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                }
             }
-            HorizontalDivider()
         }
         if (state.status == RouteStatus.Error) {
-            Text(stringResource((state.error ?: RouteError.Generic).messageRes()))
+            Text(
+                stringResource((state.error ?: RouteError.Generic).messageRes()),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            )
         }
-        Text(
-            text = stringResource(R.string.route_osm_notice),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+    }
+}
+
+@Composable
+private fun RouteStationRow(
+    state: RouteUiState,
+    row: RouteStation,
+    onSelect: (Station) -> Unit,
+    onNavigate: (Station) -> Unit,
+    onShowOnMap: (Station) -> Unit,
+    onToggleFavorite: (Station) -> Unit,
+    freshnessAgeMinutes: Long? = null,
+) {
+    val key = "${row.station.id.country.isoCode}:${row.station.id.sourceId}"
+    StationRow(
+        station = row.station,
+        fuels = listOf(state.fuel),
+        center = state.userLocation ?: state.origin,
+        showCountryCode = state.countries.size > 1,
+        onClick = { onSelect(row.station) },
+        onNavigate = { onNavigate(row.station) },
+        onShowOnMap = { onShowOnMap(row.station) },
+        isFavorite = key in state.favoriteStations,
+        onToggleFavorite = { onToggleFavorite(row.station) },
+        freshnessAgeMinutes = freshnessAgeMinutes,
+        striped = row.failure == DetourFailure.OVER_LIMIT,
+        extraInfo = { RouteDetourLine(row) },
+    )
+}
+
+@Composable
+private fun RouteDetourLine(row: RouteStation) {
+    when (row.state) {
+        DetourLoadState.READY -> row.detour?.let { detour ->
+            Text(
+                text = stringResource(
+                    R.string.route_detour,
+                    detour.detourTimeSeconds / 60,
+                    formatDistance(detour.detourDistanceMetres),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        } ?: Text(
+            text = failureText(row.failure, row.detour),
+            style = MaterialTheme.typography.bodySmall,
         )
+
+        DetourLoadState.CALCULATING -> Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+            Text(
+                text = stringResource(R.string.route_detour_calculating),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+
+        DetourLoadState.FAILED -> {
+            val overLimit = row.failure == DetourFailure.OVER_LIMIT && row.detour != null
+            Text(
+                text = if (overLimit) {
+                    stringResource(
+                        R.string.route_detour,
+                        row.detour!!.detourTimeSeconds / 60,
+                        formatDistance(row.detour!!.detourDistanceMetres),
+                    )
+                } else {
+                    failureText(row.failure, row.detour)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (row.failure == DetourFailure.OVER_LIMIT) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
+        }
+
+        DetourLoadState.UNKNOWN -> Unit
     }
 }
 
@@ -765,7 +890,7 @@ private fun failureText(failure: DetourFailure?, detour: DetourResult? = null): 
     failure == DetourFailure.OVER_LIMIT && detour != null -> stringResource(
         R.string.route_detour_over_limit_value,
         detour.detourTimeSeconds / 60,
-        detourDistanceLabel(detour.detourDistanceMetres),
+        formatDistance(detour.detourDistanceMetres),
     )
     else -> stringResource(
         when (failure) {
@@ -776,8 +901,6 @@ private fun failureText(failure: DetourFailure?, detour: DetourResult? = null): 
     )
 }
 
-private fun detourDistanceLabel(metres: Int): String =
-    if (metres < 1_000) "$metres m" else String.format(Locale.getDefault(), "%.1f km", metres / 1_000.0)
 
 private fun RouteError.messageRes(): Int = when (this) {
     RouteError.NoLocation -> R.string.route_no_location
@@ -794,10 +917,11 @@ private fun PickMap(
     route: List<GeoPoint>,
     stations: List<DetourResult>,
     candidates: List<Station>,
+    cameraStationKey: List<String> = emptyList(),
     overLimitStations: Set<String> = emptySet(),
     countries: Set<Country>,
     fuel: FuelType,
-    priceTiersByCountry: Map<Country, PriceTiers?>,
+    priceTiersByCountry: Map<Country, Map<FuelType, PriceTiers?>>,
     onSelectStation: (Station) -> Unit,
     onTap: (GeoPoint) -> Unit,
     myLocation: GeoPoint?,
@@ -811,6 +935,7 @@ private fun PickMap(
     onCameraChanged: (GeoPoint, Double) -> Unit = { _, _ -> },
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
+    onOpenLegend: () -> Unit,
     modifier: Modifier,
 ) {
     val context = LocalContext.current
@@ -910,7 +1035,7 @@ private fun PickMap(
         }
     }
 
-    LaunchedEffect(mapRef, origin, destination, candidates, initialCenter, initialZoom) {
+    LaunchedEffect(mapRef, origin, destination, cameraStationKey, initialCenter, initialZoom) {
         val map = mapRef ?: return@LaunchedEffect
         val bounds = routeBounds(origin, destination, candidates)
         val overview = bounds?.let {
@@ -945,6 +1070,10 @@ private fun PickMap(
 
     Box(modifier = modifier) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
+        PriceLegendButton(
+            onClick = onOpenLegend,
+            modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
+        )
         if (picking) {
             MapPickOverlay(
                 iconRes = if (pickTarget == PickMode.Origin) {
@@ -974,7 +1103,7 @@ private fun PickMap(
                     mapRef?.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, 80))
                     showRecenter.value = false
                 },
-                shape = RoundedCornerShape(24.dp),
+                shape = MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 6.dp,
                 modifier = Modifier
@@ -1059,7 +1188,7 @@ private fun updatePoints(
     overLimitStations: Set<String>,
     countries: Set<Country>,
     fuel: FuelType,
-    priceTiersByCountry: Map<Country, PriceTiers?>,
+    priceTiersByCountry: Map<Country, Map<FuelType, PriceTiers?>>,
     satellite: Boolean,
     primary: Int,
     onPrimary: Int,
@@ -1120,7 +1249,7 @@ private fun updateStationPins(
     style: Style,
     stations: List<Station>,
     fuel: FuelType,
-    priceTiersByCountry: Map<Country, PriceTiers?>,
+    priceTiersByCountry: Map<Country, Map<FuelType, PriceTiers?>>,
     overLimitStations: Set<String> = emptySet(),
 ) {
     val images = listOf(
@@ -1137,7 +1266,7 @@ private fun updateStationPins(
     }
     val features = stations.distinctBy { "${it.id.country.isoCode}:${it.id.sourceId}" }.map { station ->
         val price = station.priceOf(fuel)?.price?.value
-        val tiers = priceTiersByCountry[station.id.country]
+        val tiers = priceTiersByCountry[station.id.country]?.get(fuel)
         val tier = if (price == null || tiers == null) -1 else tiers.tierFor(price)
         Feature.fromGeometry(
             Point.fromLngLat(station.location.longitude, station.location.latitude),

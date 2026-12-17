@@ -4,12 +4,16 @@
  */
 package io.github.apemay.gasolum.ui.settings
 
+import android.app.Application
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.apemay.gasolum.core.domain.AppSettings
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import io.github.apemay.gasolum.core.domain.Country
+import io.github.apemay.gasolum.core.domain.DiscountEngine
+import io.github.apemay.gasolum.core.domain.DiscountRule
+import io.github.apemay.gasolum.core.domain.GeocodingRepository
 import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.core.domain.MapTheme
 import io.github.apemay.gasolum.core.domain.ThemeMode
@@ -20,18 +24,23 @@ import io.github.apemay.gasolum.core.domain.SettingsRepository
 import io.github.apemay.gasolum.core.domain.SnapshotStore
 import io.github.apemay.gasolum.core.domain.StationRepository
 import io.github.apemay.gasolum.core.domain.StationId
-import io.github.apemay.gasolum.core.domain.FavoriteLocation
-import io.github.apemay.gasolum.core.domain.FavoriteRoute
 import io.github.apemay.gasolum.core.domain.Station
 import io.github.apemay.gasolum.core.parsers.PriceEndpoints
 import io.github.apemay.gasolum.data.backup.BackupManager
+import io.github.apemay.gasolum.data.local.MapsDatabase
+import io.github.apemay.gasolum.data.local.StationsDatabase
+import io.github.apemay.gasolum.data.routing.SegmentManager
+import io.github.apemay.gasolum.data.osm.OsmFacilitiesRepository
 import io.github.apemay.gasolum.core.domain.OpenFilter
 import io.github.apemay.gasolum.work.PriceRefreshScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
+import java.io.File
 
 data class SettingsUiState(
     val settings: AppSettings = AppSettings(),
@@ -42,14 +51,19 @@ data class SettingsUiState(
     val mapStyleError: Boolean = false,
     val italyStationsError: Boolean = false,
     val saved: Boolean = false,
-    val cleared: Boolean = false,
     val updating: Boolean = false,
     val updateMessage: String? = null,
     val backupMessage: String? = null,
     val backupBusy: Boolean = false,
     val favoriteStationDetails: List<Station> = emptyList(),
+    val lastPriceUpdateAt: Long? = null,
+    val priceBytes: Long = 0,
+    val searchIndexBytes: Long = 0,
+    val servicesBytes: Long = 0,
+    val routeSegmentBytes: Long = 0,
 )
 
+@OptIn(kotlin.time.ExperimentalTime::class)
 class SettingsViewModel(
     private val repository: SettingsRepository,
     private val stations: StationRepository,
@@ -57,12 +71,19 @@ class SettingsViewModel(
     private val scheduler: PriceRefreshScheduler,
     private val refreshPrices: RefreshPricesUseCase,
     private val backupManager: BackupManager,
+    private val routeSegments: SegmentManager,
+    private val osmFacilities: OsmFacilitiesRepository,
+    private val application: Application,
+    private val geocoding: GeocodingRepository,
+    private val stationsDatabase: StationsDatabase,
+    private val mapsDatabase: MapsDatabase,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SettingsUiState())
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
 
     init {
+        viewModelScope.launch { refreshDownloadedDataInfo() }
         viewModelScope.launch {
             repository.settings.collect { settings ->
                 val ids = settings.favoriteStations.mapNotNull { key ->
@@ -71,7 +92,10 @@ class SettingsViewModel(
                     val country = Country.entries.firstOrNull { it.isoCode == parts[0] } ?: return@mapNotNull null
                     StationId(country, parts[1])
                 }
-                val details = runCatching { stations.byIds(ids) }.getOrDefault(emptyList())
+                val details = DiscountEngine.applyAll(
+                    runCatching { stations.byIds(ids) }.getOrDefault(emptyList()),
+                    settings,
+                )
                 _state.update {
                     it.copy(
                         settings = settings,
@@ -83,6 +107,86 @@ class SettingsViewModel(
                         favoriteStationDetails = details,
                     )
                 }
+                refreshLastPriceUpdate(settings)
+            }
+        }
+    }
+
+    private suspend fun refreshDownloadedDataInfo() {
+        val mapsBytes = databaseBytes("maps.db")
+        val servicesCount = runCatching { osmFacilities.cacheCount() }.getOrDefault(0)
+        val servicesBytes = servicesCount * SERVICE_CACHE_BYTES_PER_ROW
+        _state.update {
+            it.copy(
+                priceBytes = databaseBytes("gasolum.db"),
+                searchIndexBytes = (mapsBytes - servicesBytes).coerceAtLeast(0L),
+                servicesBytes = servicesBytes,
+                routeSegmentBytes = routeSegments.installedBytes(),
+            )
+        }
+    }
+
+    private suspend fun vacuum(database: androidx.room.RoomDatabase) {
+        withContext(Dispatchers.IO) {
+            runCatching { database.openHelper.writableDatabase.execSQL("VACUUM") }
+        }
+    }
+
+    private fun databaseBytes(name: String): Long {
+        val base = application.getDatabasePath(name)
+        return listOf(
+            base,
+            File("${base.path}-wal"),
+            File("${base.path}-shm"),
+        ).sumOf { file -> if (file.exists()) file.length() else 0L }
+    }
+
+    private suspend fun refreshLastPriceUpdate(settings: AppSettings) {
+        val latest = settings.countries.mapNotNull { country ->
+            runCatching { snapshots.get(country) }.getOrNull()
+        }.maxOfOrNull { (it.officialUpdatedAt ?: it.fetchedAt).toEpochMilliseconds() }
+        _state.update { it.copy(lastPriceUpdateAt = latest) }
+    }
+
+    fun setDiscountsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.update { it.copy(discountsEnabled = enabled) }
+        }
+    }
+
+    fun saveDiscountRule(rule: DiscountRule) {
+        viewModelScope.launch {
+            repository.update { current ->
+                val existing = current.discountRules
+                val index = existing.indexOfFirst { it.id == rule.id }
+                val updated = if (index >= 0) {
+                    existing.toMutableList().also { it[index] = rule }
+                } else {
+                    existing + rule
+                }
+                current.copy(discountRules = updated)
+            }
+        }
+    }
+
+    fun setDiscountRuleEnabled(id: String, enabled: Boolean) {
+        saveDiscountRuleUpdate { rule ->
+            if (rule.id == id) rule.copy(enabled = enabled) else rule
+        }
+    }
+
+    fun deleteDiscountRule(id: String) {
+        viewModelScope.launch {
+            repository.update { current ->
+                current.copy(discountRules = current.discountRules.filterNot { it.id == id })
+            }
+        }
+    }
+
+    private fun saveDiscountRuleUpdate(transform: (DiscountRule) -> DiscountRule) {
+        viewModelScope.launch {
+            repository.update { current ->
+                current.copy(discountRules = current.discountRules.map(transform))
             }
         }
     }
@@ -97,50 +201,6 @@ class SettingsViewModel(
 
     fun updateDraft(country: Country, value: String) {
         _state.update { it.copy(drafts = it.drafts + (country to value), errorCountry = null, saved = false) }
-    }
-
-    fun removeFavoriteStation(key: String) = save {
-        it.copy(
-            favoriteStations = it.favoriteStations - key,
-            favoriteStationNames = it.favoriteStationNames - key,
-        )
-    }
-
-    fun renameFavoriteStation(key: String, name: String) = save {
-        val cleaned = name.trim()
-        it.copy(
-            favoriteStationNames = if (cleaned.isEmpty()) {
-                it.favoriteStationNames - key
-            } else {
-                it.favoriteStationNames + (key to cleaned)
-            },
-        )
-    }
-
-    fun removeFavoriteLocation(id: String) = save {
-        it.copy(favoriteLocations = it.favoriteLocations.filterNot { location -> location.id == id })
-    }
-
-    fun renameFavoriteLocation(id: String, name: String) = save {
-        val cleaned = name.trim().takeIf { it.isNotEmpty() }
-        it.copy(
-            favoriteLocations = it.favoriteLocations.map { location ->
-                if (location.id == id) location.copy(customName = cleaned) else location
-            },
-        )
-    }
-
-    fun removeFavoriteRoute(id: String) = save {
-        it.copy(favoriteRoutes = it.favoriteRoutes.filterNot { route -> route.id == id })
-    }
-
-    fun renameFavoriteRoute(id: String, name: String) = save {
-        val cleaned = name.trim().takeIf { it.isNotEmpty() }
-        it.copy(
-            favoriteRoutes = it.favoriteRoutes.map { route ->
-                if (route.id == id) route.copy(customName = cleaned) else route
-            },
-        )
     }
 
     fun setInterval(minutes: Int) = save { it.copy(refreshIntervalMinutes = minutes) }
@@ -168,7 +228,11 @@ class SettingsViewModel(
 
     fun setRouteMaxDetour(minutes: Int) = save { it.copy(routeMaxDetourMinutes = minutes) }
 
+    fun setRouteDetourCount(count: Int) = save { it.copy(routeDetourCount = count) }
+
     fun setHideUnreachable(enabled: Boolean) = save { it.copy(hideUnreachableStations = enabled) }
+
+    fun setHideOverLimit(enabled: Boolean) = save { it.copy(hideOverLimitStations = enabled) }
 
     fun setFuels(fuels: List<FuelType>): Boolean {
         if (fuels.isEmpty()) return false
@@ -378,6 +442,7 @@ class SettingsViewModel(
                 else -> "CURRENT"
             }
             _state.update { it.copy(updating = false, updateMessage = message) }
+            refreshLastPriceUpdate(settings)
         }
     }
 
@@ -385,8 +450,37 @@ class SettingsViewModel(
         viewModelScope.launch {
             stations.deleteAll()
             snapshots.clear()
-            _state.update { it.copy(cleared = true) }
+            vacuum(stationsDatabase)
+            _state.update { it.copy(updateMessage = null, lastPriceUpdateAt = null) }
+            refreshDownloadedDataInfo()
         }
+    }
+
+    fun clearSearchIndex() {
+        viewModelScope.launch {
+            runCatching { geocoding.clear() }
+            vacuum(mapsDatabase)
+            refreshDownloadedDataInfo()
+        }
+    }
+
+    fun clearOsmFacilities() {
+        viewModelScope.launch {
+            runCatching { osmFacilities.clearCache() }
+            vacuum(mapsDatabase)
+            refreshDownloadedDataInfo()
+        }
+    }
+
+    fun clearRouteSegments() {
+        viewModelScope.launch {
+            routeSegments.clearInstalled()
+            refreshDownloadedDataInfo()
+        }
+    }
+
+    private companion object {
+        const val SERVICE_CACHE_BYTES_PER_ROW = 256L
     }
 
     private fun save(markSaved: Boolean = false, transform: (AppSettings) -> AppSettings) {

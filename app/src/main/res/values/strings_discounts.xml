@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_tab_discounts">Discounts</string>
+    <string name="discounts_apply_global">Apply discounts to prices</string>
+    <string name="discounts_global_summary">Final prices are used on the map, list, route and refuels.</string>
+    <string name="discounts_add">Add discount</string>
+    <string name="discounts_section_brand">Brand discounts</string>
+    <string name="discounts_section_station">Station discounts</string>
+    <string name="discounts_empty">No discounts configured.</string>
+    <string name="discounts_empty_hint">Add a brand or configure a specific station.</string>
+    <string name="discounts_excluded">Excluded from brand discounts</string>
+    <string name="discounts_all_fuels">All fuels</string>
+    <string name="discounts_rule_new">New discount</string>
+    <string name="discounts_rule_edit">Edit discount</string>
+    <string name="discounts_station_title">Station discount</string>
+    <string name="discounts_brand_other">Other</string>
+    <string name="discounts_brand_presets">Common brands</string>
+    <string name="discounts_brand_custom_hint">e.g. cooperative, bonarea</string>
+    <string name="discounts_kind">Type</string>
+    <string name="discounts_fixed">€/L</string>
+    <string name="discounts_percent" formatted="false">%</string>
+    <string name="discounts_value">Value</string>
+    <string name="discounts_value_fixed_hint">Amount in €/L (e.g. 0.05)</string>
+    <string name="discounts_value_percent_hint">Percentage (e.g. 8)</string>
+    <string name="discounts_fuels">Fuels</string>
+    <string name="discounts_fixed_litre_note">Fixed discounts (€/L) only apply to fuels sold per litre.</string>
+    <string name="discounts_mode_own">Custom discount</string>
+    <string name="discounts_mode_exclude">Exclude from brands</string>
+    <string name="discounts_own_note">Applies only to the selected fuels.</string>
+    <string name="discounts_exclude_note">This station ignores every brand rule.</string>
+    <string name="discounts_error_keyword">Choose a brand or type a keyword.</string>
+    <string name="discounts_error_value">Enter a value greater than zero.</string>
+    <string name="discounts_error_percent" formatted="false">The percentage cannot exceed 100 %.</string>
+    <string name="discounts_error_fuels">Choose at least one fuel.</string>
+    <string name="discounts_station_fallback_name">Station</string>
+    <string name="discounts_station_action">Discount for this station</string>
+    <string name="discounts_quick_description">Fuel discounts</string>
+    <string name="discounts_delete_title">Delete discount</string>
+    <string name="discounts_delete_body">Delete “%1$s”?</string>
+    <string name="discounts_delete_action">Delete</string>
+    <string name="discounts_edit_action">Edit</string>
+    <string name="discounts_cancel">Cancel</string>
+    <string name="discounts_save">Save discount</string>
+    <string name="discounts_brand_keywords">Matching words</string>
+    <string name="discounts_brand_keywords_hint">Separate several with commas; matching ignores case, accents and punctuation, and part of the name is enough (reps → Repsol).</string>
+    <string name="discounts_error_conflict">Another discount already uses overlapping matching words.</string>
+    <string name="discounts_applied_station">Includes station discount</string>
+    <string name="discounts_applied_brand">Includes brand discount %1$s</string>
+    <string name="discounts_station_priority">This rule only affects this station and replaces any matching brand rule.</string>
+    <string name="discounts_scope_station">This station only</string>
+    <string name="discounts_inactive_warning">Discounts are configured but not being applied. Turn on “Apply discounts to prices”.</string>
+    <string name="discounts_station_brand_match">Also matches brand rules: %1$s. This station rule takes priority.</string>
+    <string name="discounts_global_disabled_rule">Discounts are off. This rule will not be applied until you turn on “Apply discounts to prices”.</string>
+    <string name="discounts_station_section_note">Station rules replace any matching brand rule for that station.</string>
+</resources>

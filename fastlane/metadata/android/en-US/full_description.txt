@@ -1,14 +1,17 @@
 Gasolum shows the official fuel prices of Spain (MITECO), France (Roulez-Éco), Portugal (DGEG), Italy (MIMIT), Slovenia (Goriva.si) and Croatia (MZOE), and finds the cheapest stations near you or along your route, computing the real detour on your device.
 
-• Official prices, downloaded straight from the public sources. No accounts, no ads, no trackers, no analytics.
-• Nearby stations sorted by price or distance, with a configurable radius.
-• Route mode: pick origin and destination and get the stations along the way with the real extra time and distance for each stop, not a straight-line guess.
-• Works with the navigation app you already use: OsmAnd, Organic Maps, Google Maps, Waze... including routes with a stop.
-• Multiple vehicles, refuelling history and estimated savings, with a JSON backup of all user data.
-• Optional OpenStreetMap station services (toilets, shop, car wash, air, water, motorhome access).
-• Price colour scales per country or across selected countries.
-• MapLibre map with free OpenStreetMap-based styles.
-• Offline address search: download a region once and search streets and towns without internet.
-• English, Spanish, Portuguese, French, Italian, Slovenian and Croatian.
+• Official prices downloaded directly from public sources. No accounts, no ads, no trackers, no analytics and no project servers.
+• Nearby stations sorted by price or distance, with configurable radius, opening-hours and favourites filters.
+• Route mode with the real extra time and distance for each stop, not a straight-line estimate.
+• Local discount rules by brand or specific station: fixed €/L or percentage, all fuels or a selection, with station-specific overrides or exclusions. Final prices are used on the map, list, route and refuelling records.
+• Multiple vehicles, refuelling history, estimated savings and JSON backups that include settings, favourites, navigation, vehicles, refuellings and discount rules.
+• Guided first-run tour of the main controls, replayable from Settings.
+• Data and privacy settings for permissions, online searches, OpenStreetMap services, map and route data, downloads and cache management.
+• Optional OpenStreetMap station services: toilets, shop, car wash, air, water and motorhome access.
+• Offline routing with BRouter once the required road segments are cached. Town and station searches work offline; street search needs the optional offline street index. Map tiles and fresh official prices still require a connection.
+• Price colour scales per country or across selected countries, with a map legend and fallback fuel data.
+• Compatible with the navigation app you already use: OsmAnd, Organic Maps, Google Maps, Waze…, including routes with a stop.
+• MapLibre map with free OpenStreetMap-based styles and optional satellite imagery.
+• Interface in English, Spanish, French, Croatian, Italian, Portuguese and Slovenian.
 
 Gasolum is free software (GPLv3). Its source code is public and there is no server of its own: every download goes from the official source to your phone.

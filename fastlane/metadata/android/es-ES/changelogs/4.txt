@@ -1,0 +1,8 @@
+Versión 1.0.0
+
+• Descuentos locales por marca o estación, en €/L o porcentaje, con excepciones por estación.
+• Precios finales en mapa, lista, ruta y repostajes.
+• Tour guiado de los controles principales.
+• Ajustes unificados de datos y privacidad para permisos, copias y descargas.
+• Leyenda del mapa, carburante alternativo y mejoras en fichas y rutas.
+• Inglés, español, francés, croata, italiano, portugués y esloveno.

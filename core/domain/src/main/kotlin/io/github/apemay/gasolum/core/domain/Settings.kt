@@ -79,14 +79,20 @@ data class AppSettings(
     val osmFacilitiesEnabled: Boolean = false,
     /** False until the welcome flow has been completed. */
     val onboardingDone: Boolean = false,
+    /** True once the first-run guided tour has been completed or skipped. */
+    val appTourCompleted: Boolean = false,
     /** Material You colours when the system supports them. */
     val useDynamicColor: Boolean = false,
     /** Corridor around the route used to pre-filter stations, in km. */
     val routeRadiusKm: Int = 5,
     /** Maximum accepted detour in minutes; 0 means no limit. */
     val routeMaxDetourMinutes: Int = 5,
+    /** Number of station detours calculated automatically while the route is shown. */
+    val routeDetourCount: Int = 10,
     /** Hide stations for which no road route exists (e.g. another island). */
     val hideUnreachableStations: Boolean = true,
+    /** Hide stations whose detour exceeds the configured maximum. */
+    val hideOverLimitStations: Boolean = false,
     /** Map tiles appearance; AUTO follows the app theme. */
     val mapTheme: MapTheme = MapTheme.AUTO,
     /** Use one price colour scale across all selected countries instead of one per country. */
@@ -94,6 +100,9 @@ data class AppSettings(
     /** User vehicles. The active one determines the global primary fuel. */
     val vehicles: List<VehicleProfile> = emptyList(),
     val activeVehicleId: String? = null,
+    /** Local fuel discount rules and the global apply switch. */
+    val discountsEnabled: Boolean = false,
+    val discountRules: List<DiscountRule> = emptyList(),
 ) {
     val activeVehicle: VehicleProfile?
         get() = vehicles.firstOrNull { it.id == activeVehicleId } ?: vehicles.firstOrNull()
@@ -173,6 +182,8 @@ data class AppSettings(
         const val MAX_FUELS = 4
         val INTERVAL_OPTIONS = listOf(15, 30, 60, 120)
         val RADIUS_OPTIONS = listOf(5, 10, 25, 50, 100)
+        const val ROUTE_DETOUR_COUNT_ALL = -1
+        val ROUTE_DETOUR_COUNT_OPTIONS = listOf(0, 5, 10, 25, 50, ROUTE_DETOUR_COUNT_ALL)
         val BACKUP_INTERVAL_OPTIONS = listOf(1, 3, 7, 30)
         const val DEFAULT_MAP_STYLE = "https://tiles.openfreemap.org/styles/liberty"
         val LANGUAGES = listOf("en", "es", "pt", "fr", "it", "sl", "hr")

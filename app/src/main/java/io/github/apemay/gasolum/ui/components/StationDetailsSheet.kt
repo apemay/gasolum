@@ -37,7 +37,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -63,6 +67,11 @@ import io.github.apemay.gasolum.data.osm.OsmFacilitiesRepository
 import java.time.ZonedDateTime
 import org.koin.core.context.GlobalContext
 import java.util.Locale
+import io.github.apemay.gasolum.ui.formatDistance
+import io.github.apemay.gasolum.ui.formatFuelPrice
+import io.github.apemay.gasolum.ui.formatMoneyCents
+import io.github.apemay.gasolum.ui.fuelUnitSuffix
+import io.github.apemay.gasolum.ui.fuelLabel
 
 @Composable
 fun StationDetailsSheet(
@@ -71,8 +80,10 @@ fun StationDetailsSheet(
     customName: String? = null,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
+    onRenameFavorite: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     onNavigate: (() -> Unit)? = null,
+    onShowOnMap: (() -> Unit)? = null,
     center: GeoPoint? = null,
     detour: DetourResult? = null,
     detourState: DetourLoadState? = null,
@@ -80,6 +91,7 @@ fun StationDetailsSheet(
     freshnessAgeMinutes: Long? = null,
     activeVehicle: VehicleProfile? = null,
     onAddRefuel: (() -> Unit)? = null,
+    onConfigureDiscount: (() -> Unit)? = null,
     osmDetailsEnabled: Boolean = false,
 ) {
     val now = remember { ZonedDateTime.now() }
@@ -91,32 +103,20 @@ fun StationDetailsSheet(
     val primaryPrice = primaryFuel?.let(station::priceOf)
     val selectedFuel = fuels.firstOrNull { station.priceOf(it) != null } ?: primaryFuel
     val prices = station.prices.sortedBy { it.fuel.ordinal }
-    val updated = prices.mapNotNull { it.officialUpdatedAt }.maxOrNull()
-    val updateText = when {
-        updated != null -> stringResource(
-            R.string.station_changed_ago,
-            relativeAge(System.currentTimeMillis() - updated.toEpochMilliseconds()),
-        )
-        freshnessAgeMinutes != null -> stringResource(
-            R.string.station_updated_ago,
-            relativeAge(freshnessAgeMinutes * 60_000),
-        )
-        else -> stringResource(R.string.station_price_date_unknown)
+    val tripColor = if (detourFailure == DetourFailure.OVER_LIMIT) {
+        MaterialTheme.colorScheme.error
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
     }
     val distanceText = when {
-        detourFailure == DetourFailure.OVER_LIMIT && detour != null -> stringResource(
-            R.string.route_detour_over_limit_value,
-            detour.detourTimeSeconds / 60,
-            distanceLabel(detour.detourDistanceMetres.toDouble()),
-        )
         detour != null -> stringResource(
             R.string.station_detour_summary,
-            distanceLabel(detour.detourDistanceMetres.toDouble()),
+            formatDistance(detour.detourDistanceMetres.toDouble()),
             detour.detourTimeSeconds / 60,
         )
         center != null -> stringResource(
             R.string.station_distance_from_you,
-            distanceLabel(GeoMath.distanceMetres(center, station.location)),
+            formatDistance(GeoMath.distanceMetres(center, station.location)),
         )
         else -> null
     }
@@ -140,13 +140,27 @@ fun StationDetailsSheet(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = favoriteDisplayName(customName, station.officialName()),
-                        fontSize = 16.sp,
-                        lineHeight = 20.sp,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
+                    if (isFavorite) {
+                        onRenameFavorite?.let { rename ->
+                            IconButton(
+                                onClick = rename,
+                                modifier = Modifier.size(32.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_edit),
+                                    contentDescription = stringResource(R.string.profile_rename_edit),
+                                    modifier = Modifier.size(20.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
                     IconButton(
                         onClick = onToggleFavorite,
                         modifier = Modifier.size(32.dp),
@@ -165,6 +179,32 @@ fun StationDetailsSheet(
                             else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                    onShowOnMap?.let { showOnMap ->
+                        IconButton(
+                            onClick = showOnMap,
+                            modifier = Modifier.size(32.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_map),
+                                contentDescription = stringResource(R.string.station_show_on_map),
+                                modifier = Modifier.size(20.dp),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                    onConfigureDiscount?.let { configureDiscount ->
+                        IconButton(
+                            onClick = configureDiscount,
+                            modifier = Modifier.size(32.dp),
+                        ) {
+                            Icon(
+                                imageVector = PercentIcon,
+                                contentDescription = stringResource(R.string.discounts_station_action),
+                                modifier = Modifier.size(20.dp),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
                 }
                 Text(
                     text = listOfNotNull(
@@ -176,21 +216,6 @@ fun StationDetailsSheet(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OpeningChip(opening.state)
-                    opening.schedule?.let { schedule ->
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = schedule,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(
@@ -198,33 +223,89 @@ fun StationDetailsSheet(
                 modifier = Modifier.widthIn(min = 96.dp, max = 128.dp),
             ) {
                 if (primaryPrice != null) {
-                    Text(
-                        text = priceText(primaryPrice.price.value, primaryPrice.unit),
-                        fontSize = 20.sp,
-                        lineHeight = 22.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = priceText(primaryPrice.price.value, primaryPrice.unit),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                        )
+                        if (primaryPrice.appliedDiscount != null) {
+                            Icon(
+                                imageVector = PercentIcon,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(14.dp).padding(start = 3.dp),
+                            )
+                        }
+                    }
                     Text(
                         text = fuelLabel(primaryFuel),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                     )
-                    Text(
-                        text = updateText,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                    StationPriceAge(
+                        station = station,
+                        freshnessAgeMinutes = freshnessAgeMinutes,
+                        maxLines = 2,
                     )
                 }
             }
         }
 
-        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+        primaryPrice?.appliedDiscount?.let { discount ->
+            val prefix = if (discount.stationOverride) {
+                stringResource(R.string.discounts_applied_station)
+            } else {
+                stringResource(R.string.discounts_applied_brand, discount.name)
+            }
+            val discountText = formatAppliedDiscount(discount)
+            val discountColor = MaterialTheme.colorScheme.secondary
+            Text(
+                text = buildAnnotatedString {
+                    append(prefix)
+                    append(" (")
+                    withStyle(SpanStyle(color = discountColor)) {
+                        append(discountText)
+                    }
+                    append(")")
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            val showDetourState = detourState != null && detour == null
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StationStatusChip(opening.state)
+                opening.schedule?.let { schedule ->
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = schedule,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+            val showDetourState = detourState == DetourLoadState.CALCULATING ||
+                (detourState == DetourLoadState.FAILED && detour == null)
             if (showDetourState) {
                 if (detourState == DetourLoadState.CALCULATING) {
                     CircularProgressIndicator(
@@ -236,7 +317,7 @@ fun StationDetailsSheet(
                         painter = painterResource(R.drawable.ic_directions_car),
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = tripColor,
                     )
                 }
                 Text(
@@ -248,12 +329,14 @@ fun StationDetailsSheet(
                                 DetourFailure.OVER_LIMIT -> R.string.route_detour_over_limit
                                 null -> R.string.route_detour_failed
                             }
-                            else -> R.string.route_detour_uncalculated
                         },
                     ),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f).padding(start = 6.dp),
+                    color = tripColor,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(start = 6.dp),
                 )
             } else {
                 distanceText?.let { text ->
@@ -261,62 +344,78 @@ fun StationDetailsSheet(
                         painter = painterResource(R.drawable.ic_directions_car),
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = tripColor,
                     )
                     Text(
                         text = text,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        color = tripColor,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(start = 6.dp),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(start = 6.dp),
                     )
-                } ?: Spacer(modifier = Modifier.weight(1f))
+                }
             }
-            onNavigate?.let { navigate ->
-                Button(
-                    onClick = navigate,
-                    modifier = Modifier.height(34.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_directions),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Text(
-                        text = stringResource(R.string.station_directions),
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(start = 4.dp),
-                    )
+            }
+        }
+
+        if (onAddRefuel != null || onNavigate != null) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                onAddRefuel?.let { register ->
+                    OutlinedButton(
+                        onClick = register,
+                        modifier = Modifier.weight(1f).height(34.dp),
+                        shape = MaterialTheme.shapes.small,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_local_gas_station),
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.refuel_register),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(start = 6.dp),
+                        )
+                    }
+                }
+                onNavigate?.let { navigate ->
+                    Button(
+                        onClick = navigate,
+                        modifier = Modifier.weight(1f).height(34.dp),
+                        shape = MaterialTheme.shapes.small,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_directions),
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.station_directions),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(start = 6.dp),
+                        )
+                    }
                 }
             }
         }
 
-        onAddRefuel?.let { register ->
-            Spacer(modifier = Modifier.height(8.dp))
-            OutlinedButton(
-                onClick = register,
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_local_gas_station),
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                )
-                Text(
-                    text = stringResource(R.string.refuel_register),
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.padding(start = 8.dp),
-                )
-            }
-        }
+        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
         activeVehicle?.let { vehicle ->
             Spacer(modifier = Modifier.height(8.dp))
@@ -347,7 +446,7 @@ fun StationDetailsSheet(
                             } else {
                                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
                             },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = MaterialTheme.shapes.small,
                             modifier = Modifier.weight(1f),
                         ) {
                             Row(
@@ -366,18 +465,28 @@ fun StationDetailsSheet(
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f),
                                 )
-                                Text(
-                                    text = priceText(price.price.value, price.unit),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (selected) {
-                                        MaterialTheme.colorScheme.onPrimaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurface
-                                    },
-                                    maxLines = 1,
-                                    modifier = Modifier.padding(start = 4.dp),
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = priceText(price.price.value, price.unit),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (selected) {
+                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
+                                        },
+                                        maxLines = 1,
+                                        modifier = Modifier.padding(start = 4.dp),
+                                    )
+                                    if (price.appliedDiscount != null) {
+                                        Icon(
+                                            imageVector = PercentIcon,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.secondary,
+                                            modifier = Modifier.size(14.dp).padding(start = 2.dp),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -491,34 +600,6 @@ private fun OsmFacilityChip(label: String) {
 }
 
 @Composable
-private fun OpeningChip(state: StationOpenState) {
-    val container = when (state) {
-        StationOpenState.OPEN -> MaterialTheme.colorScheme.primaryContainer
-        StationOpenState.CLOSED -> MaterialTheme.colorScheme.errorContainer
-        StationOpenState.UNKNOWN -> MaterialTheme.colorScheme.surfaceVariant
-    }
-    val content = when (state) {
-        StationOpenState.OPEN -> MaterialTheme.colorScheme.onPrimaryContainer
-        StationOpenState.CLOSED -> MaterialTheme.colorScheme.onErrorContainer
-        StationOpenState.UNKNOWN -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    Surface(color = container, shape = RoundedCornerShape(50)) {
-        Text(
-            text = stringResource(
-                when (state) {
-                    StationOpenState.OPEN -> R.string.station_open
-                    StationOpenState.CLOSED -> R.string.station_closed
-                    StationOpenState.UNKNOWN -> R.string.station_hours_unknown
-                },
-            ),
-            style = MaterialTheme.typography.labelSmall,
-            color = content,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-        )
-    }
-}
-
-@Composable
 private fun SavingsSection(
     station: Station,
     vehicle: VehicleProfile,
@@ -551,7 +632,7 @@ private fun SavingsSection(
     }
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -580,7 +661,7 @@ private fun SavingsSection(
                 text = stringResource(
                     R.string.savings_price_difference,
                     signedPrice(difference),
-                    unitSuffix(price.unit),
+                    fuelUnitSuffix(price.unit),
                 ),
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -641,7 +722,7 @@ private fun signedPrice(difference: Int): String {
         difference < 0 -> "−"
         else -> ""
     }
-    return "$sign${String.format(Locale.getDefault(), "%.3f", kotlin.math.abs(difference) / 1000.0)}"
+    return "$sign${formatFuelPrice(kotlin.math.abs(difference))}"
 }
 
 private fun signedMoney(cents: Long): String {
@@ -650,61 +731,9 @@ private fun signedMoney(cents: Long): String {
         cents < 0 -> "−"
         else -> ""
     }
-    return "$sign${String.format(Locale.getDefault(), "%.2f", kotlin.math.abs(cents) / 100.0)} €"
+    return "$sign${formatMoneyCents(kotlin.math.abs(cents))} €"
 }
 
 private fun priceText(millesimal: Int, unit: PriceUnit): String {
-    val value = String.format(Locale.getDefault(), "%.3f", millesimal / 1000.0)
-    return "$value €/${unitSuffix(unit)}"
+    return "${formatFuelPrice(millesimal)} €/${fuelUnitSuffix(unit)}"
 }
-
-private fun unitSuffix(unit: PriceUnit): String = when (unit) {
-    PriceUnit.LITRE -> "l"
-    PriceUnit.KILOGRAM -> "kg"
-    PriceUnit.CUBIC_METRE -> "m³"
-    PriceUnit.KILOWATT_HOUR -> "kWh"
-}
-
-private fun relativeAge(millis: Long): String {
-    val minutes = (millis / 60_000).coerceAtLeast(0)
-    return when {
-        minutes < 1 -> "menos de 1 min"
-        minutes < 60 -> "$minutes min"
-        minutes < 48 * 60 -> "${minutes / 60} h"
-        else -> "${minutes / (24 * 60)} d"
-    }
-}
-
-private fun distanceLabel(metres: Double): String =
-    if (metres < 1_000) "${metres.toInt()} m"
-    else String.format(Locale.getDefault(), "%.1f km", metres / 1_000)
-
-@Composable
-private fun fuelLabel(fuel: FuelType): String = stringResource(
-    when (fuel) {
-        FuelType.GASOLINE_95_E5 -> R.string.fuel_gasoline_95
-        FuelType.GASOLINE_95_E10 -> R.string.fuel_gasoline_95_e10
-        FuelType.GASOLINE_95_PREMIUM -> R.string.fuel_gasoline_95_premium
-        FuelType.GASOLINE_95_E85 -> R.string.fuel_e85
-        FuelType.GASOLINE_95_E25 -> R.string.fuel_gasoline_95_e25
-        FuelType.GASOLINE_98 -> R.string.fuel_gasoline_98
-        FuelType.GASOLINE_98_E10 -> R.string.fuel_gasoline_98_e10
-        FuelType.GASOLINE_100 -> R.string.fuel_gasoline_100
-        FuelType.GASOLINE_RENEWABLE -> R.string.fuel_gasoline_renewable
-        FuelType.DIESEL_A -> R.string.fuel_diesel_a
-        FuelType.DIESEL_PREMIUM -> R.string.fuel_diesel_premium
-        FuelType.DIESEL_B -> R.string.fuel_diesel_b
-        FuelType.DIESEL_C -> R.string.fuel_diesel_c
-        FuelType.DIESEL_RENEWABLE -> R.string.fuel_diesel_renewable
-        FuelType.LPG -> R.string.fuel_lpg
-        FuelType.CNG -> R.string.fuel_cng
-        FuelType.CNG_M3 -> R.string.fuel_cng_m3
-        FuelType.LNG -> R.string.fuel_lng
-        FuelType.HYDROGEN -> R.string.fuel_hydrogen
-        FuelType.ADBLUE -> R.string.fuel_adblue
-        FuelType.BIODIESEL -> R.string.fuel_biodiesel
-        FuelType.BIOETHANOL -> R.string.fuel_bioethanol
-        FuelType.BIOGAS_CNG -> R.string.fuel_biogas_cng
-        FuelType.BIOGAS_LNG -> R.string.fuel_biogas_lng
-    },
-)

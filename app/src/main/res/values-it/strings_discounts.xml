@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_tab_discounts">Sconti</string>
+    <string name="discounts_apply_global">Applica sconti ai prezzi</string>
+    <string name="discounts_global_summary">I prezzi finali vengono usati su mappa, elenco, percorso e rifornimenti.</string>
+    <string name="discounts_add">Aggiungi sconto</string>
+    <string name="discounts_section_brand">Sconti per marca</string>
+    <string name="discounts_section_station">Sconti per stazione</string>
+    <string name="discounts_empty">Nessuno sconto configurato.</string>
+    <string name="discounts_empty_hint">Aggiungi una marca o configura una stazione specifica.</string>
+    <string name="discounts_excluded">Esclusa dagli sconti di marca</string>
+    <string name="discounts_all_fuels">Tutti i carburanti</string>
+    <string name="discounts_rule_new">Nuovo sconto</string>
+    <string name="discounts_rule_edit">Modifica sconto</string>
+    <string name="discounts_station_title">Sconto stazione</string>
+    <string name="discounts_brand_other">Altra</string>
+    <string name="discounts_brand_presets">Marche comuni</string>
+    <string name="discounts_brand_custom_hint">Es. cooperativa, bonarea</string>
+    <string name="discounts_kind">Tipo</string>
+    <string name="discounts_fixed">€/L</string>
+    <string name="discounts_percent" formatted="false">%</string>
+    <string name="discounts_value">Valore</string>
+    <string name="discounts_value_fixed_hint">Importo in €/L (es. 0,05)</string>
+    <string name="discounts_value_percent_hint">Percentuale (es. 8)</string>
+    <string name="discounts_fuels">Carburanti</string>
+    <string name="discounts_fixed_litre_note">Gli sconti fissi (€/L) si applicano solo ai carburanti venduti a litro.</string>
+    <string name="discounts_mode_own">Sconto personalizzato</string>
+    <string name="discounts_mode_exclude">Escludi dalle marche</string>
+    <string name="discounts_own_note">Si applica solo ai carburanti selezionati.</string>
+    <string name="discounts_exclude_note">Questa stazione ignora tutte le regole di marca.</string>
+    <string name="discounts_error_keyword">Scegli una marca o scrivi una parola chiave.</string>
+    <string name="discounts_error_value">Inserisci un valore maggiore di zero.</string>
+    <string name="discounts_error_percent" formatted="false">La percentuale non può superare 100 %.</string>
+    <string name="discounts_error_fuels">Scegli almeno un carburante.</string>
+    <string name="discounts_station_fallback_name">Stazione</string>
+    <string name="discounts_station_action">Sconto per questa stazione</string>
+    <string name="discounts_quick_description">Sconti carburante</string>
+    <string name="discounts_delete_title">Elimina sconto</string>
+    <string name="discounts_delete_body">Eliminare «%1$s»?</string>
+    <string name="discounts_delete_action">Elimina</string>
+    <string name="discounts_edit_action">Modifica</string>
+    <string name="discounts_cancel">Annulla</string>
+    <string name="discounts_save">Salva sconto</string>
+    <string name="discounts_brand_keywords">Parole corrispondenti</string>
+    <string name="discounts_brand_keywords_hint">Separa più parole con virgole; ignora maiuscole, accenti e segni e basta parte del nome (reps → Repsol).</string>
+    <string name="discounts_error_conflict">Esiste già un altro sconto con parole sovrapposte.</string>
+    <string name="discounts_applied_station">Include sconto di stazione</string>
+    <string name="discounts_applied_brand">Include sconto di marca %1$s</string>
+    <string name="discounts_station_priority">Questa regola riguarda solo questa stazione e sostituisce qualsiasi regola di marca corrispondente.</string>
+    <string name="discounts_scope_station">Solo questa stazione</string>
+    <string name="discounts_inactive_warning">Ci sono sconti configurati ma non vengono applicati. Attiva «Applica sconti ai prezzi».</string>
+    <string name="discounts_station_brand_match">Corrisponde anche a regole di marca: %1$s. Questa regola di stazione ha la priorità.</string>
+    <string name="discounts_global_disabled_rule">Gli sconti sono disattivati. Questa regola non verrà applicata finché non attivi «Applica sconti ai prezzi».</string>
+    <string name="discounts_station_section_note">Le regole per stazione sostituiscono quelle di marca in quella stazione quando corrispondono.</string>
+</resources>

@@ -9,6 +9,7 @@ import android.content.Intent
 import android.net.Uri
 import io.github.apemay.gasolum.core.domain.GeoPoint
 import io.github.apemay.gasolum.core.domain.routing.NavigationLinks
+import androidx.core.net.toUri
 
 /**
  * Sends a station or a route with a stop to an external navigator.
@@ -26,11 +27,11 @@ class NavigatorHandoff(private val context: Context) {
      */
     fun openRouteWithStop(origin: GeoPoint, via: GeoPoint, destination: GeoPoint): Boolean {
         val candidates = listOf(
-            Intent(Intent.ACTION_VIEW, Uri.parse(NavigationLinks.osmAndRoute(origin, via, destination)))
+            Intent(Intent.ACTION_VIEW, NavigationLinks.osmAndRoute(origin, via, destination).toUri())
                 .setPackage("net.osmand"),
-            Intent(Intent.ACTION_VIEW, Uri.parse(NavigationLinks.googleMapsRoute(origin, via, destination)))
+            Intent(Intent.ACTION_VIEW, NavigationLinks.googleMapsRoute(origin, via, destination).toUri())
                 .setPackage("com.google.android.apps.maps"),
-            Intent(Intent.ACTION_VIEW, Uri.parse(NavigationLinks.googleMapsRoute(origin, via, destination))),
+            Intent(Intent.ACTION_VIEW, NavigationLinks.googleMapsRoute(origin, via, destination).toUri()),
         )
         for (intent in candidates) {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -40,7 +41,7 @@ class NavigatorHandoff(private val context: Context) {
     }
 
     private fun launch(uri: String, vararg packages: String): Boolean {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val intent = Intent(Intent.ACTION_VIEW, uri.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val candidates = if (packages.isEmpty()) {
             listOf(intent)
         } else {

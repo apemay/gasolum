@@ -16,6 +16,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.apemay.gasolum.core.domain.AppSettings
 import io.github.apemay.gasolum.core.domain.Country
+import io.github.apemay.gasolum.core.domain.DiscountRule
 import io.github.apemay.gasolum.core.domain.FavoriteLocation
 import io.github.apemay.gasolum.core.domain.FavoriteRoute
 import io.github.apemay.gasolum.core.domain.FuelType
@@ -70,21 +71,29 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
             preferences[LANGUAGE] = updated.languageTag.orEmpty()
             preferences[ONLINE_SEARCH] = updated.onlineSearch
             preferences[ONBOARDING] = updated.onboardingDone
+            preferences[APP_TOUR_COMPLETED] = updated.appTourCompleted
             preferences[MAP_THEME] = updated.mapTheme.name
             preferences[DYNAMIC_COLOR] = updated.useDynamicColor
             preferences[ROUTE_RADIUS] = updated.routeRadiusKm
             preferences[ROUTE_DETOUR] = updated.routeMaxDetourMinutes
+            preferences[ROUTE_DETOUR_COUNT] = updated.routeDetourCount
             preferences[HIDE_UNREACHABLE] = updated.hideUnreachableStations
+            preferences[HIDE_OVER_LIMIT] = updated.hideOverLimitStations
             preferences[OSM_FACILITIES] = updated.osmFacilitiesEnabled
             preferences[PRICE_RANKING_ALL_COUNTRIES] = updated.priceRankingAllCountries
             preferences[VEHICLES] = Json.encodeToString(updated.vehicles)
             preferences[ACTIVE_VEHICLE_ID] = updated.activeVehicleId.orEmpty()
+            preferences[DISCOUNTS_ENABLED] = updated.discountsEnabled
+            preferences[DISCOUNT_RULES] = Json.encodeToString(updated.discountRules)
         }
     }
 
     private fun Preferences.toSettings(): AppSettings {
         val vehicles = this[VEHICLES]?.let { raw ->
             runCatching { Json.decodeFromString<List<VehicleProfile>>(raw) }.getOrNull()
+        } ?: emptyList()
+        val discountRules = this[DISCOUNT_RULES]?.let { raw ->
+            runCatching { Json.decodeFromString<List<DiscountRule>>(raw) }.getOrNull()
         } ?: emptyList()
         val storedActiveId = this[ACTIVE_VEHICLE_ID]?.takeIf { it.isNotBlank() }
         return AppSettings(
@@ -138,10 +147,14 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         osmFacilitiesEnabled = this[OSM_FACILITIES] ?: false,
         priceRankingAllCountries = this[PRICE_RANKING_ALL_COUNTRIES] ?: false,
         onboardingDone = this[ONBOARDING] ?: false,
+        appTourCompleted = this[APP_TOUR_COMPLETED] ?: false,
         useDynamicColor = this[DYNAMIC_COLOR] ?: false,
         routeRadiusKm = this[ROUTE_RADIUS] ?: 5,
         routeMaxDetourMinutes = this[ROUTE_DETOUR] ?: 5,
+        routeDetourCount = this[ROUTE_DETOUR_COUNT]
+            ?.takeIf { it in AppSettings.ROUTE_DETOUR_COUNT_OPTIONS } ?: 10,
         hideUnreachableStations = this[HIDE_UNREACHABLE] ?: true,
+        hideOverLimitStations = this[HIDE_OVER_LIMIT] ?: false,
         mapTheme = when (this[MAP_THEME]) {
             "LIGHT" -> MapTheme.DAY
             "DARK" -> MapTheme.NIGHT
@@ -150,6 +163,8 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         vehicles = vehicles,
         activeVehicleId = storedActiveId?.takeIf { id -> vehicles.any { it.id == id } }
             ?: vehicles.firstOrNull()?.id,
+        discountsEnabled = this[DISCOUNTS_ENABLED] ?: false,
+        discountRules = discountRules,
     )
     }
 
@@ -183,14 +198,19 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         val LANGUAGE = stringPreferencesKey("language_tag")
         val ONLINE_SEARCH = booleanPreferencesKey("online_search")
         val ONBOARDING = booleanPreferencesKey("onboarding_done")
+        val APP_TOUR_COMPLETED = booleanPreferencesKey("app_tour_completed")
         val MAP_THEME = stringPreferencesKey("map_theme")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val ROUTE_RADIUS = intPreferencesKey("route_radius_km")
         val ROUTE_DETOUR = intPreferencesKey("route_max_detour")
+        val ROUTE_DETOUR_COUNT = intPreferencesKey("route_detour_count")
         val HIDE_UNREACHABLE = booleanPreferencesKey("hide_unreachable_stations")
+        val HIDE_OVER_LIMIT = booleanPreferencesKey("hide_over_limit_stations")
         val OSM_FACILITIES = booleanPreferencesKey("osm_facilities_enabled")
         val PRICE_RANKING_ALL_COUNTRIES = booleanPreferencesKey("price_ranking_all_countries")
         val VEHICLES = stringPreferencesKey("vehicles")
         val ACTIVE_VEHICLE_ID = stringPreferencesKey("active_vehicle_id")
+        val DISCOUNTS_ENABLED = booleanPreferencesKey("discounts_enabled")
+        val DISCOUNT_RULES = stringPreferencesKey("discount_rules")
     }
 }

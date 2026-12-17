@@ -1,0 +1,8 @@
+Različica 1.0.0
+
+• Lokalni popusti po blagovni znamki ali črpalki, v €/L ali odstotku, z izjemami po črpalki.
+• Končne cene na zemljevidu, seznamu, poti in pri točenjih.
+• Vodeni ogled glavnih kontrolnikov.
+• Enotne nastavitve podatkov in zasebnosti za dovoljenja, varnostne kopije in prenose.
+• Legenda zemljevida, nadomestno gorivo ter izboljšave postaj in poti.
+• Angleščina, španščina, francoščina, hrvaščina, italijanščina, portugalščina in slovenščina.

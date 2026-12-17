@@ -34,11 +34,11 @@ APK, which is what contributors and pull-request checks use.
 
 ## Current release state
 
+- Release target: `1.0.0` (`versionCode 4`).
 - Local keystore generated for signing tests; it is **not** in the repository.
 - Signed ARM release APK: about 26 MB.
-- `./gradlew test` and `./gradlew lint` pass.
-- Fastlane has ES/EN/PT/FR metadata and four Spanish screenshots; screenshots
-  still need a per-language pass before public release.
+- Core tests, backup round-trip/legacy tests, lint and release build pass.
+- Fastlane metadata and screenshots are present for all seven languages.
 
 ## 3. Build
 
@@ -54,17 +54,20 @@ Checks before publishing:
 
 - `versionCode`/`versionName` updated.
 - `fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt` exists.
-- APK size below 30 MB (currently ~25 MB with ARM ABIs).
+- APK size below 30 MB (currently ~26 MB with ARM ABIs).
+- The APK contains `Gasolum/<versionName> (+https://github.com/apemay/gasolum)`;
+  the release workflow checks this automatically. Do not hardcode version
+  strings in HTTP clients: the value is derived from `BuildConfig.VERSION_NAME`.
 - No `usesCleartextTraffic`, no GMS/Firebase in the merged manifest.
 - Brand new install and upgrade over the previous version both work.
 
 ## 3b. GitHub Actions release (automatic)
 
 The repository contains `.github/workflows/release.yml`. Pushing a tag such as
-`v0.1.0` builds, tests, lints, signs and publishes a GitHub Release with:
+`v1.0.0` builds, tests, lints, signs and publishes a GitHub Release with:
 
-- `gasolum-0.1.0.apk`
-- `gasolum-0.1.0.apk.sha256`
+- `gasolum-1.0.0.apk`
+- `gasolum-1.0.0.apk.sha256`
 
 Add these **Actions secrets** before pushing the tag:
 
@@ -75,8 +78,8 @@ Add these **Actions secrets** before pushing the tag:
 | `KEY_ALIAS` | `gasolum` |
 | `KEY_PASSWORD` | key password |
 
-The workflow refuses to publish if the tag (`v0.1.0`) does not match
-`versionName` (`0.1.0`). The release APK must be signed with the same keystore
+The workflow refuses to publish if the tag (`v1.0.0`) does not match
+`versionName` (`1.0.0`). The release APK must be signed with the same keystore
 as future updates.
 
 For the first release we can also publish manually: build locally, create the
@@ -87,7 +90,7 @@ tag and GitHub Release, then attach the APK and its `.sha256`.
 ```sh
 git checkout main
 git merge --no-ff develop
-git tag -a v0.1.0 -m "Gasolum 0.1.0"
+git tag -a v1.0.0 -m "Gasolum 1.0.0"
 git push origin main --follow-tags
 ```
 
@@ -110,9 +113,9 @@ changelog text from fastlane.
    Repo: https://github.com/apemay/gasolum
 
    Builds:
-     - versionName: 0.1.0
-       versionCode: 1
-       commit: v0.1.0
+     - versionName: 1.0.0
+       versionCode: 4
+       commit: v1.0.0
        subdir: app
        gradle:
          - yes

@@ -21,7 +21,7 @@ dependencies {
     implementation(libs.ktor.client.core)
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit.jupiter)
-    testImplementation("io.ktor:ktor-client-mock:3.6.2")
+    testImplementation(libs.ktor.client.mock)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 

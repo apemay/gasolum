@@ -29,6 +29,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,6 +46,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -51,6 +54,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.apemay.gasolum.R
 import io.github.apemay.gasolum.core.domain.FuelPrice
@@ -67,7 +71,14 @@ import io.github.apemay.gasolum.data.navigation.MapViewMode
 import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
 import io.github.apemay.gasolum.data.routing.NavigatorHandoff
 import io.github.apemay.gasolum.ui.components.BackButton
+import io.github.apemay.gasolum.ui.components.DiscountRuleDialog
+import io.github.apemay.gasolum.ui.components.PercentIcon
+import io.github.apemay.gasolum.ui.components.FavoriteKind
+import io.github.apemay.gasolum.ui.components.FavoriteRemovalDialog
+import io.github.apemay.gasolum.ui.components.FavoriteRenameDialog
+import io.github.apemay.gasolum.ui.components.FavoriteRenameTarget
 import io.github.apemay.gasolum.ui.components.StationDetailsSheet
+import io.github.apemay.gasolum.ui.components.rememberFavoriteRemovalController
 import io.github.apemay.gasolum.ui.settings.SettingsViewModel
 import io.github.apemay.gasolum.ui.fuelLabel
 import io.github.apemay.gasolum.ui.settings.settingsViewModelFactory
@@ -75,8 +86,10 @@ import io.github.apemay.gasolum.ui.settings.VehicleDialog
 import java.util.Locale
 import kotlinx.coroutines.launch
 import org.koin.core.context.GlobalContext
+import io.github.apemay.gasolum.ui.formatFuelPrice
+import io.github.apemay.gasolum.ui.fuelUnitSuffix
 
-private enum class ProfileSection { Favorites, Refuelings }
+private enum class ProfileSection { Favorites, Refuelings, Discounts }
 private enum class FavoriteSection { Stations, Locations, Routes }
 private enum class Endpoint { Origin, Destination }
 
@@ -85,6 +98,7 @@ private enum class Endpoint { Origin, Destination }
 fun UserScreen(
     onBack: () -> Unit,
     startInRefuelings: Boolean = false,
+    startInDiscounts: Boolean = false,
     onOpenVehicles: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -97,21 +111,27 @@ fun UserScreen(
     val scope = rememberCoroutineScope()
     var sectionName by rememberSaveable {
         mutableStateOf(
-            if (startInRefuelings) ProfileSection.Refuelings.name else ProfileSection.Favorites.name,
+            when {
+                startInDiscounts -> ProfileSection.Discounts.name
+                startInRefuelings -> ProfileSection.Refuelings.name
+                else -> ProfileSection.Favorites.name
+            },
         )
     }
     var favoriteSectionName by rememberSaveable { mutableStateOf(FavoriteSection.Stations.name) }
     var selectedStation by remember { mutableStateOf<Station?>(null) }
+    var discountStation by remember { mutableStateOf<Station?>(null) }
     var refuelStation by remember { mutableStateOf<Station?>(null) }
     var refuelEditing by remember { mutableStateOf<RefuelEntry?>(null) }
     var refuelDeleting by remember { mutableStateOf<RefuelEntry?>(null) }
+    var refuelDuplicate by remember { mutableStateOf<RefuelEntry?>(null) }
     var addingVehicle by remember { mutableStateOf(false) }
-    var pendingRemoval by remember { mutableStateOf<(() -> Unit)?>(null) }
-    var renameTarget by remember { mutableStateOf<RenameTarget?>(null) }
-    var renameText by remember { mutableStateOf("") }
+    var renameTarget by remember { mutableStateOf<FavoriteRenameTarget?>(null) }
     val section = runCatching { ProfileSection.valueOf(sectionName) }.getOrDefault(ProfileSection.Favorites)
     val favoriteSection = runCatching { FavoriteSection.valueOf(favoriteSectionName) }
         .getOrDefault(FavoriteSection.Stations)
+    val snackbarHostState = remember { SnackbarHostState() }
+    val favoriteRemoval = rememberFavoriteRemovalController(snackbarHostState, scope)
 
     fun openLocation(place: FavoriteLocation) {
         scope.launch {
@@ -151,9 +171,10 @@ fun UserScreen(
         }
     }
 
-    Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
-    ) {
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
+        ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(start = 4.dp, top = 4.dp),
@@ -184,14 +205,33 @@ fun UserScreen(
                 modifier = Modifier.weight(1f),
                 onClick = { sectionName = ProfileSection.Refuelings.name },
             )
+            ProfileTab(
+                label = stringResource(R.string.profile_tab_discounts),
+                iconVector = PercentIcon,
+                active = section == ProfileSection.Discounts,
+                modifier = Modifier.weight(1f),
+                onClick = { sectionName = ProfileSection.Discounts.name },
+            )
         }
 
-        if (section == ProfileSection.Refuelings) {
+        if (section == ProfileSection.Discounts) {
+            DiscountsTab(
+                rules = state.settings.discountRules,
+                enabled = state.settings.discountsEnabled,
+                onEnabledChange = viewModel::setDiscountsEnabled,
+                onSave = viewModel::saveDiscountRule,
+                onDelete = { viewModel.deleteDiscountRule(it.id) },
+                onToggleRule = { rule, enabled ->
+                    viewModel.setDiscountRuleEnabled(rule.id, enabled)
+                },
+            )
+        } else if (section == ProfileSection.Refuelings) {
             RefuelHistoryTab(
                 entries = refuelEntries,
                 vehicles = state.settings.vehicles,
                 onAddVehicle = { addingVehicle = true },
                 onManageVehicles = onOpenVehicles,
+                onDuplicate = { refuelDuplicate = it },
                 onEdit = { refuelEditing = it },
                 onDelete = { refuelDeleting = it },
             )
@@ -246,19 +286,15 @@ fun UserScreen(
                                             style = MaterialTheme.typography.titleSmall,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f),
+                                            modifier = Modifier.weight(1f, fill = false),
                                         )
                                         RenameButton {
-                                            renameTarget = RenameTarget(
+                                            renameTarget = FavoriteRenameTarget(
                                                 kind = FavoriteKind.Station,
                                                 id = key,
                                                 officialName = officialName,
                                                 currentName = customName.orEmpty(),
                                             )
-                                            renameText = customName.orEmpty()
-                                        }
-                                        if (fuel != null && price != null) {
-                                            FuelPriceChip(fuel, price)
                                         }
                                     }
                                     Text(
@@ -268,6 +304,9 @@ fun UserScreen(
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
+                                }
+                                if (fuel != null && price != null) {
+                                    FuelPriceChip(fuel, price)
                                 }
                                 SmallAction(
                                     iconRes = R.drawable.ic_directions,
@@ -285,7 +324,7 @@ fun UserScreen(
                                     color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
                                 )
                                 RemoveButton {
-                                    pendingRemoval = { viewModel.removeFavoriteStation(key) }
+                                    favoriteRemoval.removeFavoriteStation(key)
                                 }
                             }
                             HorizontalDivider()
@@ -309,16 +348,15 @@ fun UserScreen(
                                             style = MaterialTheme.typography.titleSmall,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f),
+                                            modifier = Modifier.weight(1f, fill = false),
                                         )
                                         RenameButton {
-                                            renameTarget = RenameTarget(
+                                            renameTarget = FavoriteRenameTarget(
                                                 kind = FavoriteKind.Location,
                                                 id = place.id,
                                                 officialName = place.name,
                                                 currentName = place.customName.orEmpty(),
                                             )
-                                            renameText = place.customName.orEmpty()
                                         }
                                     }
                                     Text(
@@ -350,7 +388,7 @@ fun UserScreen(
                                     color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
                                 )
                                 RemoveButton {
-                                    pendingRemoval = { viewModel.removeFavoriteLocation(place.id) }
+                                    favoriteRemoval.removeFavoriteLocation(place.id)
                                 }
                             }
                             HorizontalDivider()
@@ -375,16 +413,15 @@ fun UserScreen(
                                             style = MaterialTheme.typography.titleSmall,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f),
+                                            modifier = Modifier.weight(1f, fill = false),
                                         )
                                         RenameButton {
-                                            renameTarget = RenameTarget(
+                                            renameTarget = FavoriteRenameTarget(
                                                 kind = FavoriteKind.Route,
                                                 id = route.id,
                                                 officialName = officialName,
                                                 currentName = route.customName.orEmpty(),
                                             )
-                                            renameText = route.customName.orEmpty()
                                         }
                                     }
                                 }
@@ -398,7 +435,7 @@ fun UserScreen(
                                     color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
                                 )
                                 RemoveButton {
-                                    pendingRemoval = { viewModel.removeFavoriteRoute(route.id) }
+                                    favoriteRemoval.removeFavoriteRoute(route.id)
                                 }
                             }
                             HorizontalDivider()
@@ -407,77 +444,23 @@ fun UserScreen(
                 }
             }
         }
-    }
-
-    pendingRemoval?.let { remove ->
-        AlertDialog(
-            onDismissRequest = { pendingRemoval = null },
-            title = {
-                Text(
-                    text = stringResource(R.string.profile_remove_title),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            },
-            text = { Text(stringResource(R.string.profile_remove_confirmation)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    remove()
-                    pendingRemoval = null
-                }) {
-                    Text(stringResource(R.string.profile_remove_action))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingRemoval = null }) {
-                    Text(stringResource(R.string.route_cancel_pick))
-                }
-            },
+        }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter),
         )
     }
 
-    renameTarget?.let { target ->
-        AlertDialog(
-            onDismissRequest = { renameTarget = null },
-            title = { Text(stringResource(R.string.profile_rename_title)) },
-            text = {
-                Column {
-                    Text(
-                        text = stringResource(R.string.profile_rename_official, target.officialName),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    OutlinedTextField(
-                        value = renameText,
-                        onValueChange = { renameText = it },
-                        label = { Text(stringResource(R.string.profile_rename_label)) },
-                        singleLine = true,
-                        supportingText = {
-                            Text(stringResource(R.string.profile_rename_helper))
-                        },
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    when (target.kind) {
-                        FavoriteKind.Station -> viewModel.renameFavoriteStation(target.id, renameText)
-                        FavoriteKind.Location -> viewModel.renameFavoriteLocation(target.id, renameText)
-                        FavoriteKind.Route -> viewModel.renameFavoriteRoute(target.id, renameText)
-                    }
-                    renameTarget = null
-                }) {
-                    Text(stringResource(R.string.profile_rename_save))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { renameTarget = null }) {
-                    Text(stringResource(R.string.profile_rename_cancel))
-                }
-            },
-        )
-    }
+    FavoriteRemovalDialog(favoriteRemoval)
+
+    FavoriteRenameDialog(
+        target = renameTarget,
+        onDismiss = { renameTarget = null },
+        onSave = { target, name ->
+            favoriteRemoval.renameFavorite(target, name)
+            renameTarget = null
+        },
+    )
 
     selectedStation?.let { station ->
         val key = "${station.id.country.isoCode}:${station.id.sourceId}"
@@ -486,16 +469,29 @@ fun UserScreen(
             sheetState = rememberModalBottomSheetState(),
             dragHandle = null,
         ) {
+            val customName = state.settings.favoriteStationNames[key]
             StationDetailsSheet(
                 station = station,
                 fuels = state.settings.fuels,
-                customName = state.settings.favoriteStationNames[key],
+                customName = customName,
                 isFavorite = true,
+                onRenameFavorite = {
+                    renameTarget = FavoriteRenameTarget(
+                        kind = FavoriteKind.Station,
+                        id = key,
+                        officialName = station.officialName(),
+                        currentName = customName.orEmpty(),
+                    )
+                },
                 activeVehicle = state.settings.activeVehicle,
                 osmDetailsEnabled = state.settings.osmFacilitiesEnabled,
-                onToggleFavorite = {
-                    viewModel.removeFavoriteStation(key)
+                onConfigureDiscount = {
                     selectedStation = null
+                    discountStation = station
+                },
+                onToggleFavorite = {
+                    selectedStation = null
+                    favoriteRemoval.removeFavoriteStation(key)
                 },
                 onNavigate = {
                     navigator.openStation(
@@ -508,6 +504,23 @@ fun UserScreen(
             )
         }
     }
+    discountStation?.let { station ->
+        val key = "${station.id.country.isoCode}:${station.id.sourceId}"
+        DiscountRuleDialog(
+            initial = state.settings.discountRules.firstOrNull { it.stationKey == key },
+            stationKey = key,
+            stationName = station.officialName(),
+            stationBrand = station.brand,
+            existingRules = state.settings.discountRules,
+            discountsEnabled = state.settings.discountsEnabled,
+            onDismiss = { discountStation = null },
+            onSave = { rule ->
+                viewModel.saveDiscountRule(rule)
+                discountStation = null
+            },
+        )
+    }
+
     refuelStation?.let { station ->
         RefuelDialog(
             station = station,
@@ -530,6 +543,20 @@ fun UserScreen(
             onSave = { updated ->
                 refuelViewModel.update(updated)
                 refuelEditing = null
+            },
+        )
+    }
+
+    refuelDuplicate?.let { entry ->
+        RefuelDialog(
+            initial = entry,
+            duplicate = true,
+            vehicles = state.settings.vehicles,
+            activeVehicle = state.settings.activeVehicle,
+            onDismiss = { refuelDuplicate = null },
+            onSave = { copied ->
+                refuelViewModel.add(copied)
+                refuelDuplicate = null
             },
         )
     }
@@ -568,15 +595,6 @@ fun UserScreen(
         )
     }
 }
-
-private enum class FavoriteKind { Station, Location, Route }
-
-private data class RenameTarget(
-    val kind: FavoriteKind,
-    val id: String,
-    val officialName: String,
-    val currentName: String,
-)
 
 @Composable
 private fun RenameButton(onClick: () -> Unit) {
@@ -619,28 +637,21 @@ private fun FuelPriceChip(fuel: FuelType, price: FuelPrice) {
     }
 }
 
-private fun priceLabel(price: FuelPrice): String {
-    val value = String.format(Locale.getDefault(), "%.3f", price.price.value / 1000.0)
-    val unit = when (price.unit) {
-        PriceUnit.LITRE -> "l"
-        PriceUnit.KILOGRAM -> "kg"
-        PriceUnit.CUBIC_METRE -> "m³"
-        PriceUnit.KILOWATT_HOUR -> "kWh"
-    }
-    return "$value €/$unit"
-}
+private fun priceLabel(price: FuelPrice): String =
+    "${formatFuelPrice(price.price.value)} €/${fuelUnitSuffix(price.unit)}"
 
 @Composable
 private fun ProfileTab(
     label: String,
     iconRes: Int? = null,
+    iconVector: ImageVector? = null,
     active: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.medium,
         color = if (active) MaterialTheme.colorScheme.primaryContainer
         else MaterialTheme.colorScheme.surfaceVariant,
         contentColor = if (active) MaterialTheme.colorScheme.onPrimaryContainer
@@ -651,21 +662,33 @@ private fun ProfileTab(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 10.dp),
         ) {
-            iconRes?.let { icon ->
+            if (iconVector != null) {
                 Icon(
-                    painter = painterResource(icon),
+                    imageVector = iconVector,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                 )
+            } else {
+                iconRes?.let { icon ->
+                    Icon(
+                        painter = painterResource(icon),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
             }
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelMedium,
                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.padding(start = if (iconRes != null) 6.dp else 0.dp),
+                modifier = Modifier.padding(
+                    start = if (iconRes != null || iconVector != null) 6.dp else 0.dp,
+                ),
             )
         }
     }

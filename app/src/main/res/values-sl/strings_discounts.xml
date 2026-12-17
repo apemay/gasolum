@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_tab_discounts">Popusti</string>
+    <string name="discounts_apply_global">Uporabi popuste pri cenah</string>
+    <string name="discounts_global_summary">Končne cene se uporabljajo na zemljevidu, seznamu, poti in pri točenjih.</string>
+    <string name="discounts_add">Dodaj popust</string>
+    <string name="discounts_section_brand">Popusti po blagovni znamki</string>
+    <string name="discounts_section_station">Popusti po črpalki</string>
+    <string name="discounts_empty">Ni nastavljenih popustov.</string>
+    <string name="discounts_empty_hint">Dodajte blagovno znamko ali nastavite določeno črpalko.</string>
+    <string name="discounts_excluded">Izključena iz popustov blagovnih znamk</string>
+    <string name="discounts_all_fuels">Vsa goriva</string>
+    <string name="discounts_rule_new">Nov popust</string>
+    <string name="discounts_rule_edit">Uredi popust</string>
+    <string name="discounts_station_title">Popust črpalke</string>
+    <string name="discounts_brand_other">Druga</string>
+    <string name="discounts_brand_presets">Pogoste blagovne znamke</string>
+    <string name="discounts_brand_custom_hint">Npr. zadruga, bonarea</string>
+    <string name="discounts_kind">Vrsta</string>
+    <string name="discounts_fixed">€/L</string>
+    <string name="discounts_percent" formatted="false">%</string>
+    <string name="discounts_value">Vrednost</string>
+    <string name="discounts_value_fixed_hint">Znesek v €/L (npr. 0,05)</string>
+    <string name="discounts_value_percent_hint">Odstotek (npr. 8)</string>
+    <string name="discounts_fuels">Goriva</string>
+    <string name="discounts_fixed_litre_note">Fiksni popusti (€/L) veljajo le za goriva, prodana na liter.</string>
+    <string name="discounts_mode_own">Lasten popust</string>
+    <string name="discounts_mode_exclude">Izključi iz znamk</string>
+    <string name="discounts_own_note">Uporabi se le za izbrana goriva.</string>
+    <string name="discounts_exclude_note">Ta črpalka prezre vsa pravila blagovnih znamk.</string>
+    <string name="discounts_error_keyword">Izberite blagovno znamko ali vnesite ključno besedo.</string>
+    <string name="discounts_error_value">Vnesite vrednost, večjo od nič.</string>
+    <string name="discounts_error_percent" formatted="false">Odstotek ne sme presegati 100 %.</string>
+    <string name="discounts_error_fuels">Izberite vsaj eno gorivo.</string>
+    <string name="discounts_station_fallback_name">Črpalka</string>
+    <string name="discounts_station_action">Popust za to črpalko</string>
+    <string name="discounts_quick_description">Popusti na goriva</string>
+    <string name="discounts_delete_title">Izbriši popust</string>
+    <string name="discounts_delete_body">Izbrisati »%1$s«?</string>
+    <string name="discounts_delete_action">Izbriši</string>
+    <string name="discounts_edit_action">Uredi</string>
+    <string name="discounts_cancel">Prekliči</string>
+    <string name="discounts_save">Shrani popust</string>
+    <string name="discounts_brand_keywords">Ujemajoče besede</string>
+    <string name="discounts_brand_keywords_hint">Več besed ločite z vejicami; ne razlikuje velikih črk, naglasov in znakov, zadošča del imena (reps → Repsol).</string>
+    <string name="discounts_error_conflict">Drug popust že uporablja prekrivajoče se besede.</string>
+    <string name="discounts_applied_station">Vključuje popust postaje</string>
+    <string name="discounts_applied_brand">Vključuje popust blagovne znamke %1$s</string>
+    <string name="discounts_station_priority">To pravilo velja samo za to bencinsko črpalko in nadomesti vsako ujemajoče pravilo blagovne znamke.</string>
+    <string name="discounts_scope_station">Samo ta črpalka</string>
+    <string name="discounts_inactive_warning">Popusti so nastavljeni, vendar se ne uporabljajo. Vklopite »Uporabi popuste pri cenah«.</string>
+    <string name="discounts_station_brand_match">Ujema se tudi s pravili blagovne znamke: %1$s. To pravilo postaje ima prednost.</string>
+    <string name="discounts_global_disabled_rule">Popusti so izklopljeni. To pravilo se ne bo uporabljalo, dokler ne vklopite »Uporabi popuste pri cenah«.</string>
+    <string name="discounts_station_section_note">Pravila po črpalki nadomestijo pravila blagovne znamke na tej črpalki, kadar se ujemajo.</string>
+</resources>

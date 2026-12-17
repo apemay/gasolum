@@ -18,7 +18,10 @@ class CroatiaPriceParserTest {
              "gorivos":[{"id":829,"vrsta_goriva_id":8},{"id":780,"vrsta_goriva_id":2}],
              "obvezniks":[{"id":5,"naziv":"Tifon d.o.o."}]}
         """.trimIndent().toByteArray()
-        val parsed = CroatiaPriceParser.parse(payload, Instant.parse("2026-12-16T10:00:00Z"))
+        var progress = 0
+        val parsed = CroatiaPriceParser.parse(payload, Instant.parse("2026-12-16T10:00:00Z")) { processed, _ ->
+            progress = processed
+        }
         val station = parsed.stations.single()
         assertEquals(Country.HR, station.id.country)
         assertEquals(42.798694, station.location.latitude)
@@ -26,5 +29,6 @@ class CroatiaPriceParserTest {
         assertEquals("Tifon", station.brand)
         assertEquals(FuelType.DIESEL_A, station.priceOf(FuelType.DIESEL_A)?.fuel)
         assertEquals(FuelType.GASOLINE_95_E5, station.priceOf(FuelType.GASOLINE_95_E5)?.fuel)
+        assertEquals(1, progress)
     }
 }

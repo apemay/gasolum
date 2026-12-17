@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_tab_discounts">Popusti</string>
+    <string name="discounts_apply_global">Primijeni popuste na cijene</string>
+    <string name="discounts_global_summary">Konačne cijene koriste se na karti, popisu, ruti i pri točenjima.</string>
+    <string name="discounts_add">Dodaj popust</string>
+    <string name="discounts_section_brand">Popusti po marki</string>
+    <string name="discounts_section_station">Popusti po postaji</string>
+    <string name="discounts_empty">Nema postavljenih popusta.</string>
+    <string name="discounts_empty_hint">Dodajte marku ili postavite određenu postaju.</string>
+    <string name="discounts_excluded">Isključena iz popusta marki</string>
+    <string name="discounts_all_fuels">Sva goriva</string>
+    <string name="discounts_rule_new">Novi popust</string>
+    <string name="discounts_rule_edit">Uredi popust</string>
+    <string name="discounts_station_title">Popust postaje</string>
+    <string name="discounts_brand_other">Druga</string>
+    <string name="discounts_brand_presets">Uobičajene marke</string>
+    <string name="discounts_brand_custom_hint">Npr. zadruga, bonarea</string>
+    <string name="discounts_kind">Vrsta</string>
+    <string name="discounts_fixed">€/L</string>
+    <string name="discounts_percent" formatted="false">%</string>
+    <string name="discounts_value">Vrijednost</string>
+    <string name="discounts_value_fixed_hint">Iznos u €/L (npr. 0,05)</string>
+    <string name="discounts_value_percent_hint">Postotak (npr. 8)</string>
+    <string name="discounts_fuels">Goriva</string>
+    <string name="discounts_fixed_litre_note">Fiksni popusti (€/L) vrijede samo za goriva prodana po litri.</string>
+    <string name="discounts_mode_own">Vlastiti popust</string>
+    <string name="discounts_mode_exclude">Isključi iz marki</string>
+    <string name="discounts_own_note">Primjenjuje se samo na odabrana goriva.</string>
+    <string name="discounts_exclude_note">Ova postaja zanemaruje sva pravila marki.</string>
+    <string name="discounts_error_keyword">Odaberite marku ili upišite ključnu riječ.</string>
+    <string name="discounts_error_value">Unesite vrijednost veću od nule.</string>
+    <string name="discounts_error_percent" formatted="false">Postotak ne može premašiti 100 %.</string>
+    <string name="discounts_error_fuels">Odaberite barem jedno gorivo.</string>
+    <string name="discounts_station_fallback_name">Postaja</string>
+    <string name="discounts_station_action">Popust za ovu postaju</string>
+    <string name="discounts_quick_description">Popusti na goriva</string>
+    <string name="discounts_delete_title">Izbriši popust</string>
+    <string name="discounts_delete_body">Izbrisati „%1$s”?</string>
+    <string name="discounts_delete_action">Izbriši</string>
+    <string name="discounts_edit_action">Uredi</string>
+    <string name="discounts_cancel">Odustani</string>
+    <string name="discounts_save">Spremi popust</string>
+    <string name="discounts_brand_keywords">Odgovarajuće riječi</string>
+    <string name="discounts_brand_keywords_hint">Više riječi odvojite zarezima; ne razlikuje velika i mala slova, naglaske ni znakove i dovoljan je dio naziva (reps → Repsol).</string>
+    <string name="discounts_error_conflict">Drugi popust već koristi preklapajuće riječi.</string>
+    <string name="discounts_applied_station">Uključuje popust postaje</string>
+    <string name="discounts_applied_brand">Uključuje popust marke %1$s</string>
+    <string name="discounts_station_priority">Ovo pravilo utječe samo na ovu postaju i zamjenjuje svako odgovarajuće pravilo marke.</string>
+    <string name="discounts_scope_station">Samo ova postaja</string>
+    <string name="discounts_inactive_warning">Popusti su postavljeni, ali se ne primjenjuju. Uključi »Primijeni popuste na cijene«.</string>
+    <string name="discounts_station_brand_match">Odgovara i pravilima marke: %1$s. Ovo pravilo postaje ima prednost.</string>
+    <string name="discounts_global_disabled_rule">Popusti su isključeni. Ovo pravilo neće se primjenjivati dok ne uključiš »Primijeni popuste na cijene«.</string>
+    <string name="discounts_station_section_note">Pravila po postaji zamjenjuju pravila marke na toj postaji kada se podudaraju.</string>
+</resources>

@@ -100,15 +100,8 @@ class StationRepositoryImpl(
         return tiersFrom(dao.pricesForFuelCountries(countries.map { it.isoCode }, fuel.id))
     }
 
-    private fun tiersFrom(rawPrices: List<Int>): PriceTiers? {
-        val prices = rawPrices.sorted()
-        if (prices.isEmpty()) return null
-        val last = prices.lastIndex
-        val cuts = (1..4).map { part ->
-            prices[((prices.size * part) / 5).coerceIn(0, last)]
-        }
-        return PriceTiers(cuts)
-    }
+    private fun tiersFrom(rawPrices: List<Int>): PriceTiers? =
+        PriceTiers.fromPrices(rawPrices)
 
     override suspend fun referencePrice(
         station: Station,

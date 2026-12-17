@@ -47,7 +47,7 @@ fun PlaceField(
     trailing: @Composable (() -> Unit)? = null,
     onFocus: (() -> Unit)? = null,
     onFocusChange: ((Boolean) -> Unit)? = null,
-    shape: Shape = RoundedCornerShape(12.dp),
+    shape: Shape = MaterialTheme.shapes.medium,
 ) {
     var focused by remember { mutableStateOf(false) }
     Surface(
@@ -120,7 +120,11 @@ fun FieldIcon(
             painter = painterResource(iconRes),
             contentDescription = description,
             modifier = Modifier.size(18.dp),
-            tint = tint,
+            tint = if (tint == Color.Unspecified) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                tint
+            },
         )
     }
 }

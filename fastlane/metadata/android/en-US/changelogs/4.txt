@@ -1,0 +1,8 @@
+Version 1.0.0
+
+• Local fuel discounts by brand or station, with fixed €/L or percentage rules and station exceptions.
+• Final prices across map, list, route and refuelling records.
+• Guided first-run tour of the main controls.
+• Unified data and privacy settings for permissions, backups and downloads.
+• Map legend, fallback fuel data, station and route polish.
+• English, Spanish, French, Croatian, Italian, Portuguese and Slovenian.

@@ -4,8 +4,10 @@ package io.github.apemay.gasolum.data.search
 import io.github.apemay.gasolum.core.domain.PlaceResult
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
 import io.ktor.http.isSuccess
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.double
@@ -17,10 +19,14 @@ import kotlinx.serialization.json.jsonPrimitive
  * Online fallback: [Photon](https://photon.komoot.io), a free OpenStreetMap
  * geocoder. Only used when the user keeps the online search enabled.
  */
-class PhotonPlaceSearch(private val client: HttpClient) {
+class PhotonPlaceSearch(
+    private val client: HttpClient,
+    private val userAgent: String,
+) {
 
     suspend fun search(query: String, limit: Int): List<PlaceResult> {
         val response = client.get("https://photon.komoot.io/api/") {
+            header(HttpHeaders.UserAgent, userAgent)
             parameter("q", query)
             parameter("limit", limit)
         }

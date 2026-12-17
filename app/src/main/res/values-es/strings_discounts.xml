@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_tab_discounts">Descuentos</string>
+    <string name="discounts_apply_global">Aplicar descuentos en precios</string>
+    <string name="discounts_global_summary">Los precios finales se usarán en el mapa, la lista, la ruta y los repostajes.</string>
+    <string name="discounts_add">Añadir descuento</string>
+    <string name="discounts_section_brand">Descuentos por marca</string>
+    <string name="discounts_section_station">Descuentos por estación</string>
+    <string name="discounts_empty">No hay descuentos configurados.</string>
+    <string name="discounts_empty_hint">Añade una marca o configura una estación concreta.</string>
+    <string name="discounts_excluded">Excluida de descuentos de marca</string>
+    <string name="discounts_all_fuels">Todos los combustibles</string>
+    <string name="discounts_rule_new">Nuevo descuento</string>
+    <string name="discounts_rule_edit">Editar descuento</string>
+    <string name="discounts_station_title">Descuento de estación</string>
+    <string name="discounts_brand_other">Otra</string>
+    <string name="discounts_brand_presets">Marcas habituales</string>
+    <string name="discounts_brand_custom_hint">Ej. cooperativa, bonarea</string>
+    <string name="discounts_kind">Tipo</string>
+    <string name="discounts_fixed">€/L</string>
+    <string name="discounts_percent" formatted="false">%</string>
+    <string name="discounts_value">Valor</string>
+    <string name="discounts_value_fixed_hint">Importe en €/L (ej. 0,05)</string>
+    <string name="discounts_value_percent_hint">Porcentaje (ej. 8)</string>
+    <string name="discounts_fuels">Combustibles</string>
+    <string name="discounts_fixed_litre_note">Los descuentos fijos (€/L) solo se aplican a combustibles vendidos por litro.</string>
+    <string name="discounts_mode_own">Descuento propio</string>
+    <string name="discounts_mode_exclude">Excluir de marcas</string>
+    <string name="discounts_own_note">Se aplica solo a los combustibles seleccionados.</string>
+    <string name="discounts_exclude_note">Esta estación ignorará todas las reglas de marca.</string>
+    <string name="discounts_error_keyword">Elige una marca o escribe una palabra clave.</string>
+    <string name="discounts_error_value">Escribe un valor mayor que cero.</string>
+    <string name="discounts_error_percent" formatted="false">El porcentaje no puede superar el 100 %.</string>
+    <string name="discounts_error_fuels">Elige al menos un combustible.</string>
+    <string name="discounts_station_fallback_name">Estación</string>
+    <string name="discounts_station_action">Descuento de esta estación</string>
+    <string name="discounts_quick_description">Descuentos de combustible</string>
+    <string name="discounts_delete_title">Eliminar descuento</string>
+    <string name="discounts_delete_body">¿Eliminar «%1$s»?</string>
+    <string name="discounts_delete_action">Eliminar</string>
+    <string name="discounts_edit_action">Editar</string>
+    <string name="discounts_cancel">Cancelar</string>
+    <string name="discounts_save">Guardar descuento</string>
+    <string name="discounts_brand_keywords">Palabras coincidentes</string>
+    <string name="discounts_brand_keywords_hint">Separa varias con comas; no distingue mayúsculas, tildes ni signos y vale parte del nombre (reps → Repsol).</string>
+    <string name="discounts_error_conflict">Ya hay otro descuento con palabras coincidentes.</string>
+    <string name="discounts_applied_station">Incluye descuento de estación</string>
+    <string name="discounts_applied_brand">Incluye descuento de marca %1$s</string>
+    <string name="discounts_station_priority">Esta regla solo afecta a esta gasolinera y sustituye a cualquier regla de marca que coincida.</string>
+    <string name="discounts_scope_station">Solo esta estación</string>
+    <string name="discounts_inactive_warning">Hay descuentos configurados, pero no se están aplicando. Activa «Aplicar descuentos en precios».</string>
+    <string name="discounts_station_brand_match">También coincide con reglas de marca: %1$s. Esta regla de estación tiene prioridad.</string>
+    <string name="discounts_global_disabled_rule">Los descuentos están desactivados. Esta regla no se aplicará hasta que actives «Aplicar descuentos en precios».</string>
+    <string name="discounts_station_section_note">Las reglas por estación sustituyen a las de marca en esa gasolinera cuando coinciden.</string>
+</resources>

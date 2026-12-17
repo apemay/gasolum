@@ -37,16 +37,22 @@ object CroatiaPriceParser {
         11 to FuelType.DIESEL_B,
     )
 
-    fun parse(payload: ByteArray, fetchedAt: Instant): ParsedPrices {
+    fun parse(
+        payload: ByteArray,
+        fetchedAt: Instant,
+        onProgress: (processed: Int, total: Int) -> Unit = { _, _ -> },
+    ): ParsedPrices {
         val data = json.decodeFromString<MzoeData>(payload.decodeToString())
         val kindByFuel = data.gorivos.mapNotNull { fuel ->
             fuel.vrsta_goriva_id?.let { fuel.id to it }
         }.toMap()
         val brands = data.obvezniks.associate { it.id to it.naziv }
-        val stations = data.postajas.mapNotNull { station ->
-            val latitude = station.long.number() ?: return@mapNotNull null
-            val longitude = station.lat.number() ?: return@mapNotNull null
-            if (latitude !in 42.3..46.6 || longitude !in 13.4..19.5) return@mapNotNull null
+        val total = data.postajas.size
+        val stations = data.postajas.mapIndexedNotNull { index, station ->
+            if ((index + 1) % 500 == 0 || index == total - 1) onProgress(index + 1, total)
+            val latitude = station.long.number() ?: return@mapIndexedNotNull null
+            val longitude = station.lat.number() ?: return@mapIndexedNotNull null
+            if (latitude !in 42.3..46.6 || longitude !in 13.4..19.5) return@mapIndexedNotNull null
             val prices = station.cjenici.mapNotNull { price ->
                 val kind = kindByFuel[price.gorivo_id] ?: return@mapNotNull null
                 val fuel = fuelKinds[kind] ?: return@mapNotNull null

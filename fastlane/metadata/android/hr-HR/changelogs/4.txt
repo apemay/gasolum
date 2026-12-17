@@ -1,0 +1,8 @@
+Verzija 1.0.0
+
+• Lokalni popusti po marki ili postaji, u €/L ili postotku, s iznimkama po postaji.
+• Konačne cijene na karti, popisu, ruti i pri točenjima.
+• Vođeni obilazak glavnih kontrola.
+• Objedinjene postavke podataka i privatnosti za dopuštenja, sigurnosne kopije i preuzimanja.
+• Legenda karte, rezervno gorivo te dorade postaja i ruta.
+• Engleski, španjolski, francuski, hrvatski, talijanski, portugalski i slovenski.

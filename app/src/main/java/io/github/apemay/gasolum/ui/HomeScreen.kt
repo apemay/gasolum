@@ -68,6 +68,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -108,6 +109,7 @@ import io.github.apemay.gasolum.core.domain.GeoMath
 import io.github.apemay.gasolum.core.domain.GeoPoint
 import io.github.apemay.gasolum.core.domain.PlaceResult
 import io.github.apemay.gasolum.core.domain.favoriteLocationId
+import io.github.apemay.gasolum.core.domain.officialName
 import io.github.apemay.gasolum.core.domain.OpenFilter
 import io.github.apemay.gasolum.core.domain.PriceUnit
 import io.github.apemay.gasolum.core.domain.Station
@@ -117,9 +119,25 @@ import io.github.apemay.gasolum.ui.home.HomeStatus
 import io.github.apemay.gasolum.ui.home.HomeUiState
 import io.github.apemay.gasolum.ui.home.HomeViewModel
 import io.github.apemay.gasolum.ui.home.StationSort
+import io.github.apemay.gasolum.ui.components.DiscountQuickButton
+import io.github.apemay.gasolum.ui.components.DiscountRuleDialog
 import io.github.apemay.gasolum.ui.components.FieldIcon
+import io.github.apemay.gasolum.ui.components.PriceLegendButton
+import io.github.apemay.gasolum.ui.components.PriceLegendSheet
 import io.github.apemay.gasolum.ui.components.MapPickOverlay
 import io.github.apemay.gasolum.ui.components.StationDetailsSheet
+import io.github.apemay.gasolum.ui.components.DetourCountSelector
+import io.github.apemay.gasolum.ui.components.FavoriteKind
+import io.github.apemay.gasolum.ui.components.FavoriteRenameDialog
+import io.github.apemay.gasolum.ui.components.FavoriteRenameTarget
+import io.github.apemay.gasolum.ui.components.FavoriteRemovalDialog
+import io.github.apemay.gasolum.ui.components.StationRow
+import io.github.apemay.gasolum.ui.components.rememberFavoriteRemovalController
+import io.github.apemay.gasolum.ui.settings.SettingsViewModel
+import io.github.apemay.gasolum.ui.tour.HomeTour
+import io.github.apemay.gasolum.ui.tour.HomeTourStep
+import io.github.apemay.gasolum.ui.settings.SwitchRow
+import io.github.apemay.gasolum.ui.settings.settingsViewModelFactory
 import io.github.apemay.gasolum.ui.components.PlaceDropdown
 import io.github.apemay.gasolum.ui.components.PlaceField
 import io.github.apemay.gasolum.ui.map.StationMapView
@@ -134,6 +152,7 @@ import kotlinx.coroutines.delay
 import org.koin.core.context.GlobalContext
 import java.util.Locale
 import kotlinx.coroutines.launch
+import io.github.apemay.gasolum.ui.countryLabel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -141,19 +160,37 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenFuels: () -> Unit,
     onOpenUser: () -> Unit,
+    onOpenDiscounts: () -> Unit = {},
+    appTourCompleted: Boolean = true,
+    tourTrigger: Int = 0,
+    onTourCompleted: () -> Unit = {},
+    onTourTriggerConsumed: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val viewModel: HomeViewModel = viewModel(factory = homeViewModelFactory())
     val state by viewModel.state.collectAsState()
+    val settingsViewModel: SettingsViewModel = viewModel(factory = settingsViewModelFactory())
     val refuelViewModel: RefuelViewModel = viewModel(factory = refuelViewModelFactory())
     var showMap by rememberSaveable { mutableStateOf(true) }
+    var showTour by rememberSaveable { mutableStateOf(false) }
+    val tourTargets = remember { mutableStateMapOf<HomeTourStep, Rect>() }
+    var showRouteList by rememberSaveable { mutableStateOf(false) }
     var filtersOpen by rememberSaveable { mutableStateOf(false) }
+    var showLegend by remember { mutableStateOf(false) }
     val navigationState: NavigationStateRepository = remember { GlobalContext.get().get() }
     val scope = rememberCoroutineScope()
     var mode by rememberSaveable { mutableStateOf(HomeMode.NEARBY) }
     var mapViews by remember { mutableStateOf(emptyMap<MapViewMode, GeoPoint>()) }
-    @Suppress("UNUSED_VARIABLE")
     var initialZooms by remember { mutableStateOf(emptyMap<MapViewMode, Double>()) }
+    LaunchedEffect(appTourCompleted) {
+        if (!appTourCompleted) showTour = true
+    }
+    LaunchedEffect(tourTrigger) {
+        if (tourTrigger > 0) {
+            showTour = true
+            onTourTriggerConsumed()
+        }
+    }
     LaunchedEffect(Unit) {
         val saved = navigationState.load()
         val savedMode = runCatching { HomeMode.valueOf(saved.lastMode) }.getOrDefault(HomeMode.NEARBY)
@@ -165,10 +202,13 @@ fun HomeScreen(
         viewModel.reloadNavigation()
     }
     var selected by remember { mutableStateOf<Station?>(null) }
+    var discountStation by remember { mutableStateOf<Station?>(null) }
+    var renameTarget by remember { mutableStateOf<FavoriteRenameTarget?>(null) }
     var refuelStation by remember { mutableStateOf<Station?>(null) }
     var showLocationDialog by remember { mutableStateOf(false) }
     var pickingOnMap by remember { mutableStateOf(false) }
     var mapCenter by remember { mutableStateOf<io.github.apemay.gasolum.core.domain.GeoPoint?>(null) }
+    var mapFocus by remember { mutableStateOf<Station?>(null) }
     var mapZoom by remember { mutableStateOf<Double?>(null) }
     var mapBounds by remember { mutableStateOf<LatLngBounds?>(null) }
     var searchFocused by remember { mutableStateOf(false) }
@@ -178,6 +218,7 @@ fun HomeScreen(
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val favoriteRemoval = rememberFavoriteRemovalController(snackbarHostState, scope)
     val favoritesEmptyMessage = stringResource(R.string.station_favorites_empty)
     LaunchedEffect(mode, mapCenter, mapZoom) {
         if (mode == HomeMode.ROUTE) return@LaunchedEffect
@@ -202,6 +243,25 @@ fun HomeScreen(
             viewModel.toggleFavoritesOnly()
         }
     }
+    fun toggleStationFavorite(station: Station) {
+        val key = "${station.id.country.isoCode}:${station.id.sourceId}"
+        if (key in state.favoriteStations) {
+            favoriteRemoval.removeFavoriteStation(key)
+        } else {
+            viewModel.toggleFavorite(station)
+        }
+    }
+
+    fun showStationOnMap(station: Station) {
+        val viewMode = MapViewMode.valueOf(mode.name)
+        mapViews = mapViews + (viewMode to station.location)
+        initialZooms = initialZooms + (viewMode to 15.0)
+        mapCenter = station.location
+        mapZoom = 15.0
+        mapFocus = station
+        showMap = true
+    }
+
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted -> viewModel.onLocationPermissionResult(granted) }
@@ -236,6 +296,7 @@ fun HomeScreen(
                                 }
                             }
                         }
+                        if (newMode != HomeMode.ROUTE) showRouteList = false
                         val newModeView = MapViewMode.valueOf(newMode.name)
                         mapCenter = mapViews[newModeView]
                         mapZoom = initialZooms[newModeView]
@@ -246,6 +307,7 @@ fun HomeScreen(
                         closeSearchDropdown()
                         onOpenSettings()
                     },
+                    onTourTarget = { step, bounds -> tourTargets[step] = bounds },
                 )
                 if (mode == HomeMode.NEARBY) {
                     HomeHeader(
@@ -256,7 +318,14 @@ fun HomeScreen(
                             state.favoriteLocations.any { it.id == favoriteLocationId(point) }
                         } == true,
                         onToggleFavorite = {
-                            state.center?.let { viewModel.toggleFavoriteLocation(it, state.searchQuery) }
+                            state.center?.let { point ->
+                                val id = favoriteLocationId(point)
+                                if (state.favoriteLocations.any { it.id == id }) {
+                                    favoriteRemoval.removeFavoriteLocation(id)
+                                } else {
+                                    viewModel.toggleFavoriteLocation(point, state.searchQuery)
+                                }
+                            }
                         },
                         active = searchFocused,
                         onFocusChanged = { focused ->
@@ -282,9 +351,11 @@ fun HomeScreen(
             if (mode == HomeMode.ROUTE) {
                 RouteScreen(
                     onBack = null,
-                    listMode = false,
+                    listMode = showRouteList,
                     onToggleFavorites = { toggleFavoriteFilter() },
-                    bar = { status, progress, done, total ->
+                    onShowRouteMap = { showRouteList = false },
+                    freshnessAgeMinutes = state.freshnessAgeMinutes,
+                    bar = { status, progress, done, total, visibleStations ->
                         val busy = status == RouteStatus.Downloading || status == RouteStatus.Calculating
                         CommonBar(
                             fuels = state.fuels,
@@ -298,11 +369,22 @@ fun HomeScreen(
                                 else -> null
                             },
                             busy = busy,
-                            stationCount = null,
+                            stationCount = visibleStations,
+                            showMap = !showRouteList,
+                            onToggleView = { showRouteList = !showRouteList },
                             onOpenFilters = {
                                 closeSearchDropdown()
                                 filtersOpen = true
                             },
+                            discountsEnabled = state.discountsEnabled,
+                            onDiscountClick = {
+                                if (state.discountRules.isEmpty()) {
+                                    onOpenDiscounts()
+                                } else {
+                                    viewModel.setDiscountsEnabled(!state.discountsEnabled)
+                                }
+                            },
+                            onTourTarget = { step, bounds -> tourTargets[step] = bounds },
                         )
                     },
                     modifier = Modifier.fillMaxSize(),
@@ -319,6 +401,15 @@ fun HomeScreen(
                         closeSearchDropdown()
                         filtersOpen = true
                     },
+                    discountsEnabled = state.discountsEnabled,
+                    onDiscountClick = {
+                        if (state.discountRules.isEmpty()) {
+                            onOpenDiscounts()
+                        } else {
+                            viewModel.setDiscountsEnabled(!state.discountsEnabled)
+                        }
+                    },
+                    onTourTarget = { step, bounds -> tourTargets[step] = bounds },
                 )
                 val movedFromSelection = mapCenter?.let { current ->
                     state.center == null || GeoMath.distanceMetres(current, state.center!!) > 200
@@ -331,7 +422,8 @@ fun HomeScreen(
                             stations = state.stations,
                             styleUrl = state.mapStyleUrl,
                             center = state.center,
-                            fuel = state.activeVehicle?.fuel ?: state.fuels.firstOrNull(),
+                            fuels = listOfNotNull(state.activeVehicle?.fuel) +
+                                state.fuels.filterNot { it == state.activeVehicle?.fuel },
                             priceTiersByCountry = state.priceTiersByCountry,
                             countries = state.countries,
                             radiusMetres = state.center?.let { state.radiusKm * 1000 },
@@ -339,6 +431,8 @@ fun HomeScreen(
                             onMapTap = { /* only explicit search / pick-on-map changes the center */ },
                             initialCenter = mapViews[MapViewMode.valueOf(mode.name)],
                             initialZoom = initialZooms[MapViewMode.valueOf(mode.name)],
+                            focus = mapFocus?.location,
+                            onFocusConsumed = { mapFocus = null },
                             favoritesOnly = state.favoritesOnly,
                             onToggleFavorites = { toggleFavoriteFilter() },
                             onCenterChanged = { mapCenter = it },
@@ -354,6 +448,10 @@ fun HomeScreen(
                                 }
                             },
                             modifier = Modifier.fillMaxSize(),
+                        )
+                        PriceLegendButton(
+                            onClick = { showLegend = true },
+                            modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
                         )
                         if (pickingOnMap) {
                             MapPickOverlay(
@@ -375,13 +473,14 @@ fun HomeScreen(
                             onSort = viewModel::setSort,
                             onSelect = { selected = it },
                             onNavigate = viewModel::openStation,
-                            onToggleFavorite = viewModel::toggleFavorite,
+                            onShowOnMap = { showStationOnMap(it) },
+                            onToggleFavorite = { toggleStationFavorite(it) },
                         )
                     }
                     if (showSearchArea) {
                         Surface(
                             onClick = { mapCenter?.let(viewModel::setCenter) },
-                            shape = RoundedCornerShape(24.dp),
+                            shape = MaterialTheme.shapes.extraLarge,
                             color = MaterialTheme.colorScheme.surface,
                             shadowElevation = 6.dp,
                             modifier = Modifier
@@ -473,6 +572,8 @@ fun HomeScreen(
                 onOpenFilter = viewModel::setOpenFilter,
                 onRouteRadius = viewModel::setRouteRadius,
                 onRouteDetour = viewModel::setRouteMaxDetour,
+                onRouteDetourCount = viewModel::setRouteDetourCount,
+                onHideOverLimit = viewModel::setHideOverLimit,
             )
         }
     }
@@ -489,16 +590,53 @@ fun HomeScreen(
                 fuels = state.fuels,
                 customName = state.favoriteStationNames[key],
                 isFavorite = key in state.favoriteStations,
-                onToggleFavorite = { viewModel.toggleFavorite(station) },
+                onToggleFavorite = {
+                    val wasFavorite = key in state.favoriteStations
+                    toggleStationFavorite(station)
+                    if (wasFavorite) selected = null
+                },
+                onRenameFavorite = {
+                    renameTarget = FavoriteRenameTarget(
+                        kind = FavoriteKind.Station,
+                        id = key,
+                        officialName = station.officialName(),
+                        currentName = state.favoriteStationNames[key].orEmpty(),
+                    )
+                },
                 center = state.center ?: state.userLocation,
                 freshnessAgeMinutes = state.freshnessAgeMinutes,
+                onShowOnMap = {
+                    showStationOnMap(station)
+                    selected = null
+                },
                 activeVehicle = state.activeVehicle,
                 osmDetailsEnabled = state.osmFacilitiesEnabled,
                 onNavigate = { viewModel.openStation(station) },
                 onAddRefuel = { refuelStation = station },
+                onConfigureDiscount = {
+                    selected = null
+                    discountStation = station
+                },
                 onDismiss = { selected = null },
             )
         }
+    }
+
+    discountStation?.let { station ->
+        val key = "${station.id.country.isoCode}:${station.id.sourceId}"
+        DiscountRuleDialog(
+            initial = state.discountRules.firstOrNull { it.stationKey == key },
+            stationKey = key,
+            stationName = station.officialName(),
+            stationBrand = station.brand,
+            existingRules = state.discountRules,
+            discountsEnabled = state.discountsEnabled,
+            onDismiss = { discountStation = null },
+            onSave = { rule ->
+                settingsViewModel.saveDiscountRule(rule)
+                discountStation = null
+            },
+        )
     }
 
     refuelStation?.let { station ->
@@ -543,6 +681,29 @@ fun HomeScreen(
             text = { Text(stringResource(R.string.home_no_location_permission)) },
         )
     }
+
+    if (showLegend) {
+        PriceLegendSheet(onDismiss = { showLegend = false })
+    }
+
+    FavoriteRemovalDialog(favoriteRemoval)
+    FavoriteRenameDialog(
+        target = renameTarget,
+        onDismiss = { renameTarget = null },
+        onSave = { target, name ->
+            favoriteRemoval.renameFavorite(target, name)
+            renameTarget = null
+        },
+    )
+    if (showTour) {
+        HomeTour(
+            targets = tourTargets,
+            onComplete = {
+                showTour = false
+                onTourCompleted()
+            },
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -555,12 +716,14 @@ private fun SearchConditionsPanel(
     onOpenFilter: (OpenFilter) -> Unit,
     onRouteRadius: (Int) -> Unit,
     onRouteDetour: (Int) -> Unit,
+    onRouteDetourCount: (Int) -> Unit,
+    onHideOverLimit: (Boolean) -> Unit,
 ) {
     Box(modifier = Modifier.fillMaxSize().zIndex(20f)) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.32f))
+                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
                 .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
                     onClose()
                 },
@@ -610,23 +773,24 @@ private fun SearchConditionsPanel(
                 if (route) {
                     Text(
                         text = stringResource(R.string.settings_route_radius),
-                        fontSize = 13.sp,
+                        style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
                     )
                     SegmentedOptions(
-                        options = listOf("1", "3", "5", "10").map { it to it },
+                        options = listOf("1", "3", "5", "10", "25").map { it to it },
                         selected = state.routeRadiusKm.toString(),
                         onSelect = { onRouteRadius(it.toInt()) },
                     )
                     Text(
                         text = stringResource(R.string.settings_route_detour_minutes),
-                        fontSize = 13.sp,
+                        style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
                     )
                     SegmentedOptions(
                         options = listOf(
+                            "1" to "1",
                             "3" to "3",
                             "5" to "5",
                             "10" to "10",
@@ -635,10 +799,23 @@ private fun SearchConditionsPanel(
                         selected = state.routeMaxDetourMinutes.toString(),
                         onSelect = { onRouteDetour(it.toInt()) },
                     )
+                    DetourCountSelector(
+                        selected = state.routeDetourCount,
+                        onSelect = onRouteDetourCount,
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalPadding = 0.dp,
+                    )
+                    SwitchRow(
+                        title = stringResource(R.string.settings_hide_over_limit),
+                        summary = stringResource(R.string.settings_hide_over_limit_summary),
+                        checked = state.hideOverLimitStations,
+                        onCheckedChange = onHideOverLimit,
+                        horizontalPadding = 0.dp,
+                    )
                 } else {
                     Text(
                         text = stringResource(R.string.settings_radius_km),
-                        fontSize = 13.sp,
+                        style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
                     )
@@ -650,7 +827,7 @@ private fun SearchConditionsPanel(
                 }
                 Text(
                     text = stringResource(R.string.station_status_filter),
-                    fontSize = 13.sp,
+                    style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
                 )
@@ -675,28 +852,17 @@ private fun SegmentedOptions(
     selected: String,
     onSelect: (String) -> Unit,
 ) {
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().height(34.dp)) {
+    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
         options.forEachIndexed { index, (id, label) ->
             SegmentedButton(
                 selected = id == selected,
                 onClick = { onSelect(id) },
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                modifier = Modifier.height(34.dp),
                 icon = {},
-                label = { Text(label, maxLines = 1, fontSize = 13.sp) },
+                label = { Text(label, maxLines = 1, style = MaterialTheme.typography.labelLarge) },
             )
         }
     }
-}
-
-@Composable
-private fun countryName(country: Country): String = when (country) {
-    Country.ES -> stringResource(R.string.country_spain)
-    Country.FR -> stringResource(R.string.country_france)
-    Country.PT -> stringResource(R.string.country_portugal)
-    Country.IT -> stringResource(R.string.country_italy)
-    Country.SI -> stringResource(R.string.country_slovenia)
-    Country.HR -> stringResource(R.string.country_croatia)
 }
 
 @Composable
@@ -729,7 +895,7 @@ private fun HomeHeader(
                     shape = if (active) {
                         RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
                     } else {
-                        RoundedCornerShape(12.dp)
+                        MaterialTheme.shapes.medium
                     },
                     onFocusChange = onFocusChanged,
                     leading = {
@@ -787,43 +953,60 @@ private fun CommonBar(
     onOpenFuels: () -> Unit,
     status: String?,
     onOpenFilters: () -> Unit,
+    discountsEnabled: Boolean = false,
+    onDiscountClick: (() -> Unit)? = null,
     busy: Boolean = false,
     stationCount: Int? = null,
     showMap: Boolean = true,
     onToggleView: (() -> Unit)? = null,
+    onTourTarget: (HomeTourStep, Rect) -> Unit = { _, _ -> },
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        IconButton(onClick = onOpenFilters) {
-            Icon(
-                painter = painterResource(R.drawable.ic_tune),
-                contentDescription = stringResource(R.string.search_conditions),
-            )
-        }
-        fuels.firstOrNull()?.let { primaryFuel ->
-            val extra = fuels.size - 1
-            AssistChip(
-                onClick = onOpenFuels,
-                label = {
-                    Row {
-                        Text(
-                            text = fuelLabel(primaryFuel),
-                            maxLines = 1,
-                        )
-                        if (extra > 0) {
+        Row(
+            modifier = Modifier.onGloballyPositioned {
+                onTourTarget(HomeTourStep.CONTROLS, it.boundsInRoot())
+            },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            IconButton(onClick = onOpenFilters) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_tune),
+                    contentDescription = stringResource(R.string.search_conditions),
+                )
+            }
+            fuels.firstOrNull()?.let { primaryFuel ->
+                val extra = fuels.size - 1
+                AssistChip(
+                    onClick = onOpenFuels,
+                    label = {
+                        Row {
                             Text(
-                                text = " +$extra",
-                                color = MaterialTheme.colorScheme.secondary,
-                                fontWeight = FontWeight.SemiBold,
+                                text = fuelLabel(primaryFuel),
                                 maxLines = 1,
                             )
+                            if (extra > 0) {
+                                Text(
+                                    text = " +$extra",
+                                    color = MaterialTheme.colorScheme.secondary,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                )
+                            }
                         }
-                    }
-                },
-            )
+                    },
+                )
+            }
+            onDiscountClick?.let { click ->
+                DiscountQuickButton(
+                    enabled = discountsEnabled,
+                    onClick = click,
+                )
+            }
         }
         Spacer(modifier = Modifier.weight(1f))
         if (stationCount != null && onToggleView != null && !busy) {
@@ -892,6 +1075,7 @@ private fun StationList(
     onSort: (StationSort) -> Unit,
     onSelect: (Station) -> Unit,
     onNavigate: (Station) -> Unit,
+    onShowOnMap: (Station) -> Unit,
     onToggleFavorite: (Station) -> Unit,
 ) {
     LazyColumn(
@@ -930,7 +1114,9 @@ private fun StationList(
                 showCountryCode = state.countries.size > 1,
                 onClick = { onSelect(station) },
                 onNavigate = { onNavigate(station) },
+                onShowOnMap = { onShowOnMap(station) },
                 isFavorite = "${station.id.country.isoCode}:${station.id.sourceId}" in state.favoriteStations,
+                freshnessAgeMinutes = state.freshnessAgeMinutes,
                 onToggleFavorite = { onToggleFavorite(station) },
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -942,107 +1128,7 @@ private fun StationList(
 }
 
 @Composable
-private fun StationRow(
-    station: Station,
-    fuels: List<FuelType>,
-    center: GeoPoint?,
-    showCountryCode: Boolean,
-    onClick: () -> Unit,
-    onNavigate: () -> Unit,
-    isFavorite: Boolean,
-    onToggleFavorite: () -> Unit,
-) {
-    val fuel = fuels.firstOrNull { station.priceOf(it) != null }
-        ?: station.prices.firstOrNull()?.fuel
-    val price = fuel?.let(station::priceOf)
-    val opening = stationOpening(station)
-    val distance = center?.let { GeoMath.distanceMetres(it, station.location) }
-    val address = station.address.ifBlank { station.city }
-    val detail = buildList {
-        distance?.let { add(distanceText(it)) }
-        add(address)
-    }.joinToString(" · ")
-    val prefix = if (showCountryCode) "${station.id.country.isoCode} · " else ""
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = station.brand.ifBlank { station.city },
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(
-                    onClick = onToggleFavorite,
-                    modifier = Modifier.size(28.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(
-                            if (isFavorite) R.drawable.ic_favorite_filled
-                            else R.drawable.ic_favorite_border,
-                        ),
-                        contentDescription = stringResource(R.string.station_favorites_filter),
-                        modifier = Modifier.size(16.dp),
-                        tint = if (isFavorite) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                IconButton(
-                    onClick = onNavigate,
-                    modifier = Modifier.size(28.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_directions),
-                        contentDescription = stringResource(R.string.station_directions),
-                        modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
-                Spacer(modifier = Modifier.width(4.dp))
-                StationStatusChip(opening.state)
-            }
-            Text(
-                text = prefix + detail,
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 1.dp),
-            )
-        }
-        Spacer(modifier = Modifier.width(8.dp))
-        Column(horizontalAlignment = Alignment.End) {
-            Text(
-                text = price?.let {
-                    "${formatPrice(it.price.value)} €/${unitSuffix(it.unit)}"
-                } ?: "—",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-            )
-            fuel?.let {
-                Text(
-                    text = fuelLabel(it),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun CompactSortRow(
+internal fun CompactSortRow(
     options: List<Pair<StationSort, String>>,
     selected: StationSort,
     onSelect: (StationSort) -> Unit,
@@ -1069,7 +1155,6 @@ private fun CompactSortRow(
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelMedium,
-                    fontSize = 12.sp,
                     color = if (option == selected) {
                         MaterialTheme.colorScheme.onPrimaryContainer
                     } else {
@@ -1081,48 +1166,6 @@ private fun CompactSortRow(
             }
         }
     }
-}
-
-@Composable
-private fun StationStatusChip(state: StationOpenState) {
-    val container = when (state) {
-        StationOpenState.OPEN -> MaterialTheme.colorScheme.primaryContainer
-        StationOpenState.CLOSED -> MaterialTheme.colorScheme.errorContainer
-        StationOpenState.UNKNOWN -> MaterialTheme.colorScheme.surfaceVariant
-    }
-    val content = when (state) {
-        StationOpenState.OPEN -> MaterialTheme.colorScheme.onPrimaryContainer
-        StationOpenState.CLOSED -> MaterialTheme.colorScheme.onErrorContainer
-        StationOpenState.UNKNOWN -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    Surface(color = container, shape = RoundedCornerShape(50)) {
-        Text(
-            text = stringResource(
-                when (state) {
-                    StationOpenState.OPEN -> R.string.station_open_female
-                    StationOpenState.CLOSED -> R.string.station_closed_female
-                    StationOpenState.UNKNOWN -> R.string.station_hours_unknown
-                },
-            ),
-            style = MaterialTheme.typography.labelSmall,
-            color = content,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-        )
-    }
-}
-
-private fun distanceText(metres: Double): String =
-    if (metres < 1_000) "${metres.toInt()} m"
-    else String.format(Locale.getDefault(), "%.1f km", metres / 1_000)
-
-private fun formatPrice(millesimal: Int): String =
-    String.format(Locale.getDefault(), "%.3f", millesimal / 1_000.0)
-
-private fun unitSuffix(unit: PriceUnit): String = when (unit) {
-    PriceUnit.LITRE -> "l"
-    PriceUnit.KILOGRAM -> "kg"
-    PriceUnit.CUBIC_METRE -> "m³"
-    PriceUnit.KILOWATT_HOUR -> "kWh"
 }
 
 @Composable
@@ -1148,7 +1191,13 @@ private fun homeViewModelFactory(): ViewModelProvider.Factory = object : ViewMod
 private enum class HomeMode { NEARBY, ROUTE }
 
 @Composable
-private fun ModeBar(mode: HomeMode, onOpenUser: () -> Unit, onModeChange: (HomeMode) -> Unit, onOpenSettings: () -> Unit) {
+private fun ModeBar(
+    mode: HomeMode,
+    onOpenUser: () -> Unit,
+    onModeChange: (HomeMode) -> Unit,
+    onOpenSettings: () -> Unit,
+    onTourTarget: (HomeTourStep, Rect) -> Unit = { _, _ -> },
+) {
     Row(
         modifier = Modifier.fillMaxWidth().height(38.dp).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1157,7 +1206,7 @@ private fun ModeBar(mode: HomeMode, onOpenUser: () -> Unit, onModeChange: (HomeM
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
-                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.extraLarge)
                 .padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -1171,7 +1220,12 @@ private fun ModeBar(mode: HomeMode, onOpenUser: () -> Unit, onModeChange: (HomeM
                 },
                 label = stringResource(R.string.mode_nearby),
                 active = mode == HomeMode.NEARBY,
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .onGloballyPositioned {
+                        onTourTarget(HomeTourStep.LOCATION, it.boundsInRoot())
+                    },
                 onClick = { onModeChange(HomeMode.NEARBY) },
             )
             ModeTab(
@@ -1184,11 +1238,23 @@ private fun ModeBar(mode: HomeMode, onOpenUser: () -> Unit, onModeChange: (HomeM
                 },
                 label = stringResource(R.string.mode_route),
                 active = mode == HomeMode.ROUTE,
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .onGloballyPositioned {
+                        onTourTarget(HomeTourStep.ROUTE, it.boundsInRoot())
+                    },
                 onClick = { onModeChange(HomeMode.ROUTE) },
             )
         }
-        IconButton(onClick = onOpenUser, modifier = Modifier.size(38.dp)) {
+        IconButton(
+            onClick = onOpenUser,
+            modifier = Modifier
+                .size(38.dp)
+                .onGloballyPositioned {
+                    onTourTarget(HomeTourStep.ACCOUNT, it.boundsInRoot())
+                },
+        ) {
             Icon(
                 painter = painterResource(R.drawable.ic_person),
                 contentDescription = stringResource(R.string.profile_title),

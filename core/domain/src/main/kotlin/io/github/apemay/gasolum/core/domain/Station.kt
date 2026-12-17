@@ -26,6 +26,8 @@ data class FuelPrice(
     val unit: PriceUnit,
     /** Date published by the source for that price, if any. */
     val officialUpdatedAt: Instant? = null,
+    /** Set only on a projected station when a discount was applied. */
+    val appliedDiscount: AppliedDiscount? = null,
 )
 
 /** Normalized fuel station. */
@@ -74,5 +76,18 @@ data class PriceTiers(
             if (price <= cut) return index
         }
         return cuts.size
+    }
+
+    companion object {
+        /** Five equal-population bands; kept in the domain so final prices can be ranked too. */
+        fun fromPrices(rawPrices: List<Int>): PriceTiers? {
+            val prices = rawPrices.sorted()
+            if (prices.isEmpty()) return null
+            val last = prices.lastIndex
+            val cuts = (1..4).map { part ->
+                prices[((prices.size * part) / 5).coerceIn(0, last)]
+            }
+            return PriceTiers(cuts)
+        }
     }
 }
