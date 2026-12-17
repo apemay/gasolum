@@ -127,6 +127,7 @@ fun StationMapView(
     val currentOnVisibleRegionChanged by rememberUpdatedState(onVisibleRegionChanged)
     val currentOnFocusConsumed by rememberUpdatedState(onFocusConsumed)
     var lastCenter by remember { mutableStateOf<GeoPoint?>(null) }
+    var consumedFocus by remember { mutableStateOf<GeoPoint?>(null) }
 
     val mapView = remember {
         MapView(context).apply { onCreate(null) }
@@ -220,7 +221,12 @@ fun StationMapView(
                 ),
             )
             lastCenter = center
+            consumedFocus = focus
             currentOnFocusConsumed()
+            return@LaunchedEffect
+        }
+        if (consumedFocus != null) {
+            consumedFocus = null
             return@LaunchedEffect
         }
         val centerChanged = center != lastCenter

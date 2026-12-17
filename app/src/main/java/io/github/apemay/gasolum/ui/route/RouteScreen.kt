@@ -385,6 +385,9 @@ fun RouteScreen(
         }
 
         val visibleRows = state.visibleRows()
+        val cameraStationKey = state.rows.map {
+            "${it.station.id.country.isoCode}:${it.station.id.sourceId}"
+        }.sorted()
         bar?.invoke(
             state.status,
             state.progress,
@@ -422,6 +425,7 @@ fun RouteScreen(
                 route = state.route,
                 stations = emptyList(),
                 candidates = visibleRows.map { it.station },
+                cameraStationKey = cameraStationKey,
                 overLimitStations = visibleRows
                     .filter { it.failure == DetourFailure.OVER_LIMIT }
                     .map { "${it.station.id.country.isoCode}:${it.station.id.sourceId}" }
@@ -789,6 +793,7 @@ private fun PickMap(
     route: List<GeoPoint>,
     stations: List<DetourResult>,
     candidates: List<Station>,
+    cameraStationKey: List<String> = emptyList(),
     overLimitStations: Set<String> = emptySet(),
     countries: Set<Country>,
     fuel: FuelType,
@@ -905,7 +910,7 @@ private fun PickMap(
         }
     }
 
-    LaunchedEffect(mapRef, origin, destination, candidates, initialCenter, initialZoom) {
+    LaunchedEffect(mapRef, origin, destination, cameraStationKey, initialCenter, initialZoom) {
         val map = mapRef ?: return@LaunchedEffect
         val bounds = routeBounds(origin, destination, candidates)
         val overview = bounds?.let {

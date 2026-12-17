@@ -391,7 +391,7 @@ Only HTTPS URLs are allowed.</string>
     <string name="about_more_subtitle">GPLv3 licence, official sources and legal notices</string>
     <string name="about_github">GitHub</string>
     <string name="map_standard_view">Standard map</string>
-    <string name="route_detour_over_limit_value">Beyond the maximum detour (%1$d min · %2$s)</string>
+    <string name="route_detour_over_limit_value">Exceeds max detour %1$d min · %2$s</string>
     <string name="route_center">Center on route</string>
     <string name="profile_rename_title">Rename favorite</string>
     <string name="profile_rename_label">Custom name</string>

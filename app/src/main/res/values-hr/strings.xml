@@ -391,7 +391,7 @@ Dopušteni su samo HTTPS URL-ovi.</string>
     <string name="about_more_subtitle">Licenca GPLv3, službeni izvori i pravne obavijesti</string>
     <string name="about_github">GitHub</string>
     <string name="map_standard_view">Standardna karta</string>
-    <string name="route_detour_over_limit_value">Izvan maksimalnog obilaska (%1$d min · %2$s)</string>
+    <string name="route_detour_over_limit_value">Premašuje najv. obilazak %1$d min · %2$s</string>
     <string name="route_center">Centriraj na rutu</string>
     <string name="profile_rename_title">Preimenuj favorit</string>
     <string name="profile_rename_label">Prilagođeni naziv</string>

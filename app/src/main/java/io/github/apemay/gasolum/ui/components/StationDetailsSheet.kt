@@ -223,6 +223,7 @@ fun StationDetailsSheet(
 
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
@@ -242,7 +243,11 @@ fun StationDetailsSheet(
                     )
                 }
             }
-            Spacer(modifier = Modifier.width(8.dp))
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
             val showDetourState = detourState == DetourLoadState.CALCULATING ||
                 detourState == DetourLoadState.FAILED
             if (showDetourState) {
@@ -296,6 +301,7 @@ fun StationDetailsSheet(
                         modifier = Modifier.padding(start = 6.dp),
                     )
                 }
+            }
             }
         }
 
