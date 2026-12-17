@@ -79,6 +79,8 @@ data class AppSettings(
     val osmFacilitiesEnabled: Boolean = false,
     /** False until the welcome flow has been completed. */
     val onboardingDone: Boolean = false,
+    /** True once the first-run guided tour has been completed or skipped. */
+    val appTourCompleted: Boolean = false,
     /** Material You colours when the system supports them. */
     val useDynamicColor: Boolean = false,
     /** Corridor around the route used to pre-filter stations, in km. */

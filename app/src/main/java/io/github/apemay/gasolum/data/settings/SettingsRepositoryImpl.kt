@@ -71,6 +71,7 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
             preferences[LANGUAGE] = updated.languageTag.orEmpty()
             preferences[ONLINE_SEARCH] = updated.onlineSearch
             preferences[ONBOARDING] = updated.onboardingDone
+            preferences[APP_TOUR_COMPLETED] = updated.appTourCompleted
             preferences[MAP_THEME] = updated.mapTheme.name
             preferences[DYNAMIC_COLOR] = updated.useDynamicColor
             preferences[ROUTE_RADIUS] = updated.routeRadiusKm
@@ -146,6 +147,7 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         osmFacilitiesEnabled = this[OSM_FACILITIES] ?: false,
         priceRankingAllCountries = this[PRICE_RANKING_ALL_COUNTRIES] ?: false,
         onboardingDone = this[ONBOARDING] ?: false,
+        appTourCompleted = this[APP_TOUR_COMPLETED] ?: false,
         useDynamicColor = this[DYNAMIC_COLOR] ?: false,
         routeRadiusKm = this[ROUTE_RADIUS] ?: 5,
         routeMaxDetourMinutes = this[ROUTE_DETOUR] ?: 5,
@@ -196,6 +198,7 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         val LANGUAGE = stringPreferencesKey("language_tag")
         val ONLINE_SEARCH = booleanPreferencesKey("online_search")
         val ONBOARDING = booleanPreferencesKey("onboarding_done")
+        val APP_TOUR_COMPLETED = booleanPreferencesKey("app_tour_completed")
         val MAP_THEME = stringPreferencesKey("map_theme")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val ROUTE_RADIUS = intPreferencesKey("route_radius_km")

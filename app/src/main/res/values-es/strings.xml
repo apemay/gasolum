@@ -468,4 +468,18 @@ Solo se permiten URLs https.</string>
     <string name="legend_band_very_expensive">20% más caro</string>
     <string name="legend_price_hint">Cada color agrupa un 20% de las gasolineras del mismo combustible, de más barata a más cara. Si falta tu carburante principal, se usa el siguiente disponible y se colorea con la escala de ese combustible.</string>
     <string name="legend_no_fuel">Gris: sin ninguno de los carburantes seleccionados</string>
+    <string name="tour_progress">%1$d / %2$d</string>
+    <string name="tour_skip">Saltar</string>
+    <string name="tour_next">Siguiente</string>
+    <string name="tour_done">Entendido</string>
+    <string name="tour_step_location_title">Ubicación</string>
+    <string name="tour_step_location_body">Consulta precios cerca de tu posición actual o explora cualquier zona moviendo el mapa.</string>
+    <string name="tour_step_route_title">Ruta</string>
+    <string name="tour_step_route_body">Traza un viaje y calcula el tiempo y los kilómetros reales de desvío para repostar sin salirte de camino.</string>
+    <string name="tour_step_account_title">Mi cuenta</string>
+    <string name="tour_step_account_body">Gestiona tus gasolineras favoritas, vehículos, repostajes y descuentos personalizados.</string>
+    <string name="tour_step_controls_title">Carburante, descuentos y filtros</string>
+    <string name="tour_step_controls_body">Cambia de combustible, activa o desactiva tus descuentos con un toque y filtra por estaciones abiertas o desvío máximo.</string>
+    <string name="settings_tour_title">Guía rápida</string>
+    <string name="settings_tour_summary">Vuelve a ver los controles principales de la aplicación.</string>
 </resources>

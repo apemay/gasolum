@@ -97,6 +97,7 @@ fun SettingsScreen(
     onOpenCountries: () -> Unit = {},
     onOpenModeConditions: () -> Unit = {},
     onOpenDownloadedData: () -> Unit = {},
+    onStartTour: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val viewModel: SettingsViewModel = viewModel(factory = settingsViewModelFactory())
@@ -440,6 +441,12 @@ fun SettingsScreen(
         }
 
         Section(stringResource(R.string.settings_section_advanced)) {
+            RowItem(
+                title = stringResource(R.string.settings_tour_title),
+                summary = stringResource(R.string.settings_tour_summary),
+                onClick = onStartTour,
+            )
+            SettingDivider()
             RowItem(
                 title = stringResource(R.string.settings_advanced_title),
                 summary = stringResource(R.string.settings_advanced_warning),

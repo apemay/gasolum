@@ -467,4 +467,18 @@ Only HTTPS URLs are allowed.</string>
     <string name="legend_band_very_expensive">Most expensive 20%</string>
     <string name="legend_price_hint">Each colour groups 20% of the stations offering the same fuel, from cheapest to most expensive. If your primary fuel is missing, the next available one is used and coloured on that fuel’s scale.</string>
     <string name="legend_no_fuel">Grey: none of the selected fuels</string>
+    <string name="tour_progress">%1$d / %2$d</string>
+    <string name="tour_skip">Skip</string>
+    <string name="tour_next">Next</string>
+    <string name="tour_done">Got it</string>
+    <string name="tour_step_location_title">Location</string>
+    <string name="tour_step_location_body">Check prices near your current position or explore any area by moving the map.</string>
+    <string name="tour_step_route_title">Route</string>
+    <string name="tour_step_route_body">Plan a trip and calculate the real detour time and kilometres to refuel without leaving your way.</string>
+    <string name="tour_step_account_title">My account</string>
+    <string name="tour_step_account_body">Manage your favourite stations, vehicles, refuelling records and personalised discounts.</string>
+    <string name="tour_step_controls_title">Fuel, discounts and filters</string>
+    <string name="tour_step_controls_body">Switch fuel, turn your discounts on or off with one tap and filter by open stations or maximum detour.</string>
+    <string name="settings_tour_title">Quick tour</string>
+    <string name="settings_tour_summary">See the main controls of the app again.</string>
 </resources>

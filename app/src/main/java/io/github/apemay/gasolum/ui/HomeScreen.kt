@@ -68,6 +68,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -133,6 +134,8 @@ import io.github.apemay.gasolum.ui.components.FavoriteRemovalDialog
 import io.github.apemay.gasolum.ui.components.StationRow
 import io.github.apemay.gasolum.ui.components.rememberFavoriteRemovalController
 import io.github.apemay.gasolum.ui.settings.SettingsViewModel
+import io.github.apemay.gasolum.ui.tour.HomeTour
+import io.github.apemay.gasolum.ui.tour.HomeTourStep
 import io.github.apemay.gasolum.ui.settings.SwitchRow
 import io.github.apemay.gasolum.ui.settings.settingsViewModelFactory
 import io.github.apemay.gasolum.ui.components.PlaceDropdown
@@ -157,6 +160,10 @@ fun HomeScreen(
     onOpenFuels: () -> Unit,
     onOpenUser: () -> Unit,
     onOpenDiscounts: () -> Unit = {},
+    appTourCompleted: Boolean = true,
+    tourTrigger: Int = 0,
+    onTourCompleted: () -> Unit = {},
+    onTourTriggerConsumed: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val viewModel: HomeViewModel = viewModel(factory = homeViewModelFactory())
@@ -164,6 +171,8 @@ fun HomeScreen(
     val settingsViewModel: SettingsViewModel = viewModel(factory = settingsViewModelFactory())
     val refuelViewModel: RefuelViewModel = viewModel(factory = refuelViewModelFactory())
     var showMap by rememberSaveable { mutableStateOf(true) }
+    var showTour by rememberSaveable { mutableStateOf(false) }
+    val tourTargets = remember { mutableStateMapOf<HomeTourStep, Rect>() }
     var showRouteList by rememberSaveable { mutableStateOf(false) }
     var filtersOpen by rememberSaveable { mutableStateOf(false) }
     var showLegend by remember { mutableStateOf(false) }
@@ -173,6 +182,15 @@ fun HomeScreen(
     var mapViews by remember { mutableStateOf(emptyMap<MapViewMode, GeoPoint>()) }
     @Suppress("UNUSED_VARIABLE")
     var initialZooms by remember { mutableStateOf(emptyMap<MapViewMode, Double>()) }
+    LaunchedEffect(appTourCompleted) {
+        if (!appTourCompleted) showTour = true
+    }
+    LaunchedEffect(tourTrigger) {
+        if (tourTrigger > 0) {
+            showTour = true
+            onTourTriggerConsumed()
+        }
+    }
     LaunchedEffect(Unit) {
         val saved = navigationState.load()
         val savedMode = runCatching { HomeMode.valueOf(saved.lastMode) }.getOrDefault(HomeMode.NEARBY)
@@ -289,6 +307,7 @@ fun HomeScreen(
                         closeSearchDropdown()
                         onOpenSettings()
                     },
+                    onTourTarget = { step, bounds -> tourTargets[step] = bounds },
                 )
                 if (mode == HomeMode.NEARBY) {
                     HomeHeader(
@@ -365,6 +384,7 @@ fun HomeScreen(
                                     viewModel.setDiscountsEnabled(!state.discountsEnabled)
                                 }
                             },
+                            onTourTarget = { step, bounds -> tourTargets[step] = bounds },
                         )
                     },
                     modifier = Modifier.fillMaxSize(),
@@ -389,6 +409,7 @@ fun HomeScreen(
                             viewModel.setDiscountsEnabled(!state.discountsEnabled)
                         }
                     },
+                    onTourTarget = { step, bounds -> tourTargets[step] = bounds },
                 )
                 val movedFromSelection = mapCenter?.let { current ->
                     state.center == null || GeoMath.distanceMetres(current, state.center!!) > 200
@@ -674,6 +695,15 @@ fun HomeScreen(
             renameTarget = null
         },
     )
+    if (showTour) {
+        HomeTour(
+            targets = tourTargets,
+            onComplete = {
+                showTour = false
+                onTourCompleted()
+            },
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -940,45 +970,54 @@ private fun CommonBar(
     stationCount: Int? = null,
     showMap: Boolean = true,
     onToggleView: (() -> Unit)? = null,
+    onTourTarget: (HomeTourStep, Rect) -> Unit = { _, _ -> },
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        IconButton(onClick = onOpenFilters) {
-            Icon(
-                painter = painterResource(R.drawable.ic_tune),
-                contentDescription = stringResource(R.string.search_conditions),
-            )
-        }
-        fuels.firstOrNull()?.let { primaryFuel ->
-            val extra = fuels.size - 1
-            AssistChip(
-                onClick = onOpenFuels,
-                label = {
-                    Row {
-                        Text(
-                            text = fuelLabel(primaryFuel),
-                            maxLines = 1,
-                        )
-                        if (extra > 0) {
+        Row(
+            modifier = Modifier.onGloballyPositioned {
+                onTourTarget(HomeTourStep.CONTROLS, it.boundsInRoot())
+            },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            IconButton(onClick = onOpenFilters) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_tune),
+                    contentDescription = stringResource(R.string.search_conditions),
+                )
+            }
+            fuels.firstOrNull()?.let { primaryFuel ->
+                val extra = fuels.size - 1
+                AssistChip(
+                    onClick = onOpenFuels,
+                    label = {
+                        Row {
                             Text(
-                                text = " +$extra",
-                                color = MaterialTheme.colorScheme.secondary,
-                                fontWeight = FontWeight.SemiBold,
+                                text = fuelLabel(primaryFuel),
                                 maxLines = 1,
                             )
+                            if (extra > 0) {
+                                Text(
+                                    text = " +$extra",
+                                    color = MaterialTheme.colorScheme.secondary,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                )
+                            }
                         }
-                    }
-                },
-            )
-        }
-        onDiscountClick?.let { click ->
-            DiscountQuickButton(
-                enabled = discountsEnabled,
-                onClick = click,
-            )
+                    },
+                )
+            }
+            onDiscountClick?.let { click ->
+                DiscountQuickButton(
+                    enabled = discountsEnabled,
+                    onClick = click,
+                )
+            }
         }
         Spacer(modifier = Modifier.weight(1f))
         if (stationCount != null && onToggleView != null && !busy) {
@@ -1164,7 +1203,13 @@ private fun homeViewModelFactory(): ViewModelProvider.Factory = object : ViewMod
 private enum class HomeMode { NEARBY, ROUTE }
 
 @Composable
-private fun ModeBar(mode: HomeMode, onOpenUser: () -> Unit, onModeChange: (HomeMode) -> Unit, onOpenSettings: () -> Unit) {
+private fun ModeBar(
+    mode: HomeMode,
+    onOpenUser: () -> Unit,
+    onModeChange: (HomeMode) -> Unit,
+    onOpenSettings: () -> Unit,
+    onTourTarget: (HomeTourStep, Rect) -> Unit = { _, _ -> },
+) {
     Row(
         modifier = Modifier.fillMaxWidth().height(38.dp).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1187,7 +1232,12 @@ private fun ModeBar(mode: HomeMode, onOpenUser: () -> Unit, onModeChange: (HomeM
                 },
                 label = stringResource(R.string.mode_nearby),
                 active = mode == HomeMode.NEARBY,
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .onGloballyPositioned {
+                        onTourTarget(HomeTourStep.LOCATION, it.boundsInRoot())
+                    },
                 onClick = { onModeChange(HomeMode.NEARBY) },
             )
             ModeTab(
@@ -1200,11 +1250,23 @@ private fun ModeBar(mode: HomeMode, onOpenUser: () -> Unit, onModeChange: (HomeM
                 },
                 label = stringResource(R.string.mode_route),
                 active = mode == HomeMode.ROUTE,
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .onGloballyPositioned {
+                        onTourTarget(HomeTourStep.ROUTE, it.boundsInRoot())
+                    },
                 onClick = { onModeChange(HomeMode.ROUTE) },
             )
         }
-        IconButton(onClick = onOpenUser, modifier = Modifier.size(38.dp)) {
+        IconButton(
+            onClick = onOpenUser,
+            modifier = Modifier
+                .size(38.dp)
+                .onGloballyPositioned {
+                    onTourTarget(HomeTourStep.ACCOUNT, it.boundsInRoot())
+                },
+        ) {
             Icon(
                 painter = painterResource(R.drawable.ic_person),
                 contentDescription = stringResource(R.string.profile_title),

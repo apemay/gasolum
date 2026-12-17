@@ -468,4 +468,18 @@ Seules les URL https sont autorisées.</string>
     <string name="legend_band_very_expensive">20 % les plus chers</string>
     <string name="legend_price_hint">Chaque couleur regroupe 20 % des stations du même carburant, de la moins chère à la plus chère. Si votre carburant principal manque, le suivant disponible est utilisé et coloré selon l’échelle de ce carburant.</string>
     <string name="legend_no_fuel">Gris : aucun des carburants sélectionnés</string>
+    <string name="tour_progress">%1$d / %2$d</string>
+    <string name="tour_skip">Passer</string>
+    <string name="tour_next">Suivant</string>
+    <string name="tour_done">Compris</string>
+    <string name="tour_step_location_title">Position</string>
+    <string name="tour_step_location_body">Consultez les prix près de votre position ou explorez n’importe quelle zone en déplaçant la carte.</string>
+    <string name="tour_step_route_title">Itinéraire</string>
+    <string name="tour_step_route_body">Planifiez un trajet et calculez le temps et les kilomètres de détour réels pour faire le plein sans quitter votre route.</string>
+    <string name="tour_step_account_title">Mon compte</string>
+    <string name="tour_step_account_body">Gérez vos stations favorites, véhicules, ravitaillements et remises personnalisées.</string>
+    <string name="tour_step_controls_title">Carburant, remises et filtres</string>
+    <string name="tour_step_controls_body">Changez de carburant, activez ou désactivez vos remises d’un geste et filtrez par stations ouvertes ou détour maximal.</string>
+    <string name="settings_tour_title">Visite rapide</string>
+    <string name="settings_tour_summary">Revoyez les principaux contrôles de l’application.</string>
 </resources>

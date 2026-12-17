@@ -468,4 +468,18 @@ Dopušteni su samo HTTPS URL-ovi.</string>
     <string name="legend_band_very_expensive">20% najskupljih</string>
     <string name="legend_price_hint">Svaka boja okuplja 20 % postaja s istim gorivom, od najjeftinije do najskuplje. Ako nema glavnog goriva, koristi se sljedeće dostupno i boji se prema ljestvici tog goriva.</string>
     <string name="legend_no_fuel">Sivo: nijedno od odabranih goriva</string>
+    <string name="tour_progress">%1$d / %2$d</string>
+    <string name="tour_skip">Preskoči</string>
+    <string name="tour_next">Dalje</string>
+    <string name="tour_done">Razumijem</string>
+    <string name="tour_step_location_title">Lokacija</string>
+    <string name="tour_step_location_body">Provjerite cijene u blizini trenutne pozicije ili istražite bilo koje područje pomicanjem karte.</string>
+    <string name="tour_step_route_title">Ruta</string>
+    <string name="tour_step_route_body">Isplanirajte putovanje i izračunajte stvarno vrijeme i kilometre odstupanja za točenje goriva bez napuštanja rute.</string>
+    <string name="tour_step_account_title">Moj račun</string>
+    <string name="tour_step_account_body">Upravljajte omiljenim postajama, vozilima, evidencijom točenja i prilagođenim popustima.</string>
+    <string name="tour_step_controls_title">Gorivo, popusti i filtri</string>
+    <string name="tour_step_controls_body">Promijenite gorivo, uključite ili isključite popuste jednim dodirom i filtrirajte po otvorenim postajama ili najvećem odstupanju.</string>
+    <string name="settings_tour_title">Brzi obilazak</string>
+    <string name="settings_tour_summary">Ponovno pogledajte glavne kontrole aplikacije.</string>
 </resources>

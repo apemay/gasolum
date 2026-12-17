@@ -9,6 +9,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import io.github.apemay.gasolum.core.domain.AppSettings
 import io.github.apemay.gasolum.core.domain.SettingsRepository
 import io.github.apemay.gasolum.ui.onboarding.OnboardingScreen
@@ -25,6 +26,7 @@ import io.github.apemay.gasolum.ui.settings.DownloadedDataScreen
 import io.github.apemay.gasolum.ui.settings.SettingsScreen
 import io.github.apemay.gasolum.ui.settings.VehiclesScreen
 import io.github.apemay.gasolum.data.backup.BackupManager
+import kotlinx.coroutines.launch
 
 private enum class Screen { Home, Fuels, Countries, ModeConditions, Settings, DownloadedData, Offline, About, User, Vehicles }
 
@@ -48,6 +50,8 @@ fun AppRoot() {
     var countriesReturn by remember { mutableStateOf(Screen.Home) }
     var userStartInRefuelings by remember { mutableStateOf(false) }
     var userStartInDiscounts by remember { mutableStateOf(false) }
+    var homeTourTrigger by remember { mutableStateOf(0) }
+    val scope = rememberCoroutineScope()
 
     fun back(): Boolean = when (screen) {
         Screen.Home -> false
@@ -76,6 +80,14 @@ fun AppRoot() {
                 userStartInDiscounts = true
                 screen = Screen.User
             },
+            appTourCompleted = settings.appTourCompleted,
+            tourTrigger = homeTourTrigger,
+            onTourCompleted = {
+                scope.launch {
+                    settingsRepository.update { it.copy(appTourCompleted = true) }
+                }
+            },
+            onTourTriggerConsumed = { homeTourTrigger = 0 },
         )
         Screen.Fuels -> FuelScreen(
             onBack = { back() },
@@ -97,6 +109,10 @@ fun AppRoot() {
             onOpenCountries = { countriesReturn = Screen.Settings; screen = Screen.Countries },
             onOpenModeConditions = { screen = Screen.ModeConditions },
             onOpenDownloadedData = { screen = Screen.DownloadedData },
+            onStartTour = {
+                homeTourTrigger += 1
+                screen = Screen.Home
+            },
             modifier = Modifier.safeDrawingPadding(),
         )
         Screen.DownloadedData -> DownloadedDataScreen(

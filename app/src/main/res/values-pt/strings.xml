@@ -468,4 +468,18 @@ Só são permitidos URLs https.</string>
     <string name="legend_band_very_expensive">20% mais caros</string>
     <string name="legend_price_hint">Cada cor agrupa 20% dos postos do mesmo combustível, do mais barato ao mais caro. Se faltar o teu combustível principal, usa-se o seguinte disponível e colore-se na escala desse combustível.</string>
     <string name="legend_no_fuel">Cinza: sem nenhum dos combustíveis selecionados</string>
+    <string name="tour_progress">%1$d / %2$d</string>
+    <string name="tour_skip">Saltar</string>
+    <string name="tour_next">Seguinte</string>
+    <string name="tour_done">Entendido</string>
+    <string name="tour_step_location_title">Localização</string>
+    <string name="tour_step_location_body">Consulte preços perto da sua posição atual ou explore qualquer zona movendo o mapa.</string>
+    <string name="tour_step_route_title">Rota</string>
+    <string name="tour_step_route_body">Trace uma viagem e calcule o tempo e os quilómetros reais de desvio para abastecer sem sair do caminho.</string>
+    <string name="tour_step_account_title">A minha conta</string>
+    <string name="tour_step_account_body">Gira os seus postos favoritos, veículos, abastecimentos e descontos personalizados.</string>
+    <string name="tour_step_controls_title">Combustível, descontos e filtros</string>
+    <string name="tour_step_controls_body">Mude de combustível, ative ou desative os descontos com um toque e filtre por postos abertos ou desvio máximo.</string>
+    <string name="settings_tour_title">Visita rápida</string>
+    <string name="settings_tour_summary">Volte a ver os controlos principais da aplicação.</string>
 </resources>

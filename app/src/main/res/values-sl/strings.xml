@@ -469,4 +469,18 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="legend_band_very_expensive">20% najdražjih</string>
     <string name="legend_price_hint">Vsaka barva združi 20 % črpalk z istim gorivom, od najcenejše do najdražje. Če glavnega goriva ni, se uporabi naslednje razpoložljivo in obarva po lestvici tega goriva.</string>
     <string name="legend_no_fuel">Sivo: nobenega od izbranih goriv</string>
+    <string name="tour_progress">%1$d / %2$d</string>
+    <string name="tour_skip">Preskoči</string>
+    <string name="tour_next">Naprej</string>
+    <string name="tour_done">Razumem</string>
+    <string name="tour_step_location_title">Lokacija</string>
+    <string name="tour_step_location_body">Preverite cene v bližini trenutnega položaja ali raziščite poljubno območje s premikanjem zemljevida.</string>
+    <string name="tour_step_route_title">Pot</string>
+    <string name="tour_step_route_body">Načrtujte potovanje in izračunajte dejanski čas in kilometre ovinka za točenje goriva brez zapuščanja poti.</string>
+    <string name="tour_step_account_title">Moj račun</string>
+    <string name="tour_step_account_body">Upravljajte priljubljene črpalke, vozila, evidenco točenj in prilagojene popuste.</string>
+    <string name="tour_step_controls_title">Gorivo, popusti in filtri</string>
+    <string name="tour_step_controls_body">Zamenjajte gorivo, vklopite ali izklopite popuste z enim dotikom in filtrirajte po odprtih črpalkah ali največjem ovinku.</string>
+    <string name="settings_tour_title">Hitri ogled</string>
+    <string name="settings_tour_summary">Ponovno si oglejte glavne kontrolnike aplikacije.</string>
 </resources>
