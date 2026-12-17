@@ -108,6 +108,7 @@ import io.github.apemay.gasolum.core.domain.GeoMath
 import io.github.apemay.gasolum.core.domain.GeoPoint
 import io.github.apemay.gasolum.core.domain.PlaceResult
 import io.github.apemay.gasolum.core.domain.favoriteLocationId
+import io.github.apemay.gasolum.core.domain.officialName
 import io.github.apemay.gasolum.core.domain.OpenFilter
 import io.github.apemay.gasolum.core.domain.PriceUnit
 import io.github.apemay.gasolum.core.domain.Station
@@ -121,7 +122,12 @@ import io.github.apemay.gasolum.ui.components.FieldIcon
 import io.github.apemay.gasolum.ui.components.MapPickOverlay
 import io.github.apemay.gasolum.ui.components.StationDetailsSheet
 import io.github.apemay.gasolum.ui.components.DetourCountSelector
+import io.github.apemay.gasolum.ui.components.FavoriteKind
+import io.github.apemay.gasolum.ui.components.FavoriteRenameDialog
+import io.github.apemay.gasolum.ui.components.FavoriteRenameTarget
+import io.github.apemay.gasolum.ui.components.FavoriteRemovalDialog
 import io.github.apemay.gasolum.ui.components.StationRow
+import io.github.apemay.gasolum.ui.components.rememberFavoriteRemovalController
 import io.github.apemay.gasolum.ui.settings.SwitchRow
 import io.github.apemay.gasolum.ui.components.PlaceDropdown
 import io.github.apemay.gasolum.ui.components.PlaceField
@@ -169,6 +175,7 @@ fun HomeScreen(
         viewModel.reloadNavigation()
     }
     var selected by remember { mutableStateOf<Station?>(null) }
+    var renameTarget by remember { mutableStateOf<FavoriteRenameTarget?>(null) }
     var refuelStation by remember { mutableStateOf<Station?>(null) }
     var showLocationDialog by remember { mutableStateOf(false) }
     var pickingOnMap by remember { mutableStateOf(false) }
@@ -183,6 +190,7 @@ fun HomeScreen(
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val favoriteRemoval = rememberFavoriteRemovalController(snackbarHostState, scope)
     val favoritesEmptyMessage = stringResource(R.string.station_favorites_empty)
     LaunchedEffect(mode, mapCenter, mapZoom) {
         if (mode == HomeMode.ROUTE) return@LaunchedEffect
@@ -207,6 +215,15 @@ fun HomeScreen(
             viewModel.toggleFavoritesOnly()
         }
     }
+    fun toggleStationFavorite(station: Station) {
+        val key = "${station.id.country.isoCode}:${station.id.sourceId}"
+        if (key in state.favoriteStations) {
+            favoriteRemoval.removeFavoriteStation(key)
+        } else {
+            viewModel.toggleFavorite(station)
+        }
+    }
+
     fun showStationOnMap(station: Station) {
         val viewMode = MapViewMode.valueOf(mode.name)
         mapViews = mapViews + (viewMode to station.location)
@@ -272,7 +289,14 @@ fun HomeScreen(
                             state.favoriteLocations.any { it.id == favoriteLocationId(point) }
                         } == true,
                         onToggleFavorite = {
-                            state.center?.let { viewModel.toggleFavoriteLocation(it, state.searchQuery) }
+                            state.center?.let { point ->
+                                val id = favoriteLocationId(point)
+                                if (state.favoriteLocations.any { it.id == id }) {
+                                    favoriteRemoval.removeFavoriteLocation(id)
+                                } else {
+                                    viewModel.toggleFavoriteLocation(point, state.searchQuery)
+                                }
+                            }
                         },
                         active = searchFocused,
                         onFocusChanged = { focused ->
@@ -398,7 +422,7 @@ fun HomeScreen(
                             onSelect = { selected = it },
                             onNavigate = viewModel::openStation,
                             onShowOnMap = { showStationOnMap(it) },
-                            onToggleFavorite = viewModel::toggleFavorite,
+                            onToggleFavorite = { toggleStationFavorite(it) },
                         )
                     }
                     if (showSearchArea) {
@@ -514,7 +538,19 @@ fun HomeScreen(
                 fuels = state.fuels,
                 customName = state.favoriteStationNames[key],
                 isFavorite = key in state.favoriteStations,
-                onToggleFavorite = { viewModel.toggleFavorite(station) },
+                onToggleFavorite = {
+                    val wasFavorite = key in state.favoriteStations
+                    toggleStationFavorite(station)
+                    if (wasFavorite) selected = null
+                },
+                onRenameFavorite = {
+                    renameTarget = FavoriteRenameTarget(
+                        kind = FavoriteKind.Station,
+                        id = key,
+                        officialName = station.officialName(),
+                        currentName = state.favoriteStationNames[key].orEmpty(),
+                    )
+                },
                 center = state.center ?: state.userLocation,
                 freshnessAgeMinutes = state.freshnessAgeMinutes,
                 onShowOnMap = {
@@ -572,6 +608,16 @@ fun HomeScreen(
             text = { Text(stringResource(R.string.home_no_location_permission)) },
         )
     }
+
+    FavoriteRemovalDialog(favoriteRemoval)
+    FavoriteRenameDialog(
+        target = renameTarget,
+        onDismiss = { renameTarget = null },
+        onSave = { target, name ->
+            favoriteRemoval.renameFavorite(target, name)
+            renameTarget = null
+        },
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

@@ -39,11 +39,14 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import io.github.apemay.gasolum.ui.components.StationDetailsSheet
 import io.github.apemay.gasolum.ui.CompactSortRow
 import io.github.apemay.gasolum.ui.components.StationRow
+import io.github.apemay.gasolum.ui.components.rememberFavoriteRemovalController
 import io.github.apemay.gasolum.ui.home.StationSort
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -55,6 +58,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
@@ -101,6 +105,7 @@ import io.github.apemay.gasolum.core.domain.GeoPoint
 import io.github.apemay.gasolum.core.domain.PlaceResult
 import io.github.apemay.gasolum.core.domain.favoriteLocationId
 import io.github.apemay.gasolum.core.domain.favoriteRouteId
+import io.github.apemay.gasolum.core.domain.officialName
 import io.github.apemay.gasolum.core.domain.Station
 import io.github.apemay.gasolum.core.domain.routing.DetourResult
 import org.koin.core.context.GlobalContext
@@ -129,6 +134,10 @@ import android.graphics.RectF
 import org.maplibre.geojson.Point
 import androidx.compose.ui.res.painterResource
 import io.github.apemay.gasolum.ui.components.BackButton
+import io.github.apemay.gasolum.ui.components.FavoriteKind
+import io.github.apemay.gasolum.ui.components.FavoriteRemovalDialog
+import io.github.apemay.gasolum.ui.components.FavoriteRenameDialog
+import io.github.apemay.gasolum.ui.components.FavoriteRenameTarget
 import io.github.apemay.gasolum.ui.components.FieldIcon
 import io.github.apemay.gasolum.ui.components.MapPickOverlay
 import io.github.apemay.gasolum.ui.components.PlaceDropdown
@@ -166,6 +175,9 @@ fun RouteScreen(
 ) {
     val viewModel: RouteViewModel = viewModel(factory = routeViewModelFactory())
     val state by viewModel.state.collectAsState()
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val favoriteRemoval = rememberFavoriteRemovalController(snackbarHostState, scope)
     val refuelViewModel: RefuelViewModel = viewModel(factory = refuelViewModelFactory())
     var refuelStation by remember { mutableStateOf<Station?>(null) }
     val originFavorite = state.origin?.let { point ->
@@ -180,6 +192,7 @@ fun RouteScreen(
         }
     } == true
     var selectedStation by remember { mutableStateOf<Station?>(null) }
+    var renameTarget by remember { mutableStateOf<FavoriteRenameTarget?>(null) }
     var focusedField by remember { mutableStateOf<PickMode?>(null) }
     var mapCenter by remember { mutableStateOf<GeoPoint?>(null) }
     var mapZoom by remember { mutableStateOf<Double?>(null) }
@@ -188,6 +201,15 @@ fun RouteScreen(
     fun showStationOnMap(station: Station) {
         routeViewport = MapViewport(center = station.location, zoom = 15.0)
         onShowRouteMap?.invoke()
+    }
+
+    fun toggleStationFavorite(station: Station) {
+        val key = "${station.id.country.isoCode}:${station.id.sourceId}"
+        if (key in state.favoriteStations) {
+            favoriteRemoval.removeFavoriteStation(key)
+        } else {
+            viewModel.toggleFavorite(station)
+        }
     }
     var lastRouteEndpoints by remember { mutableStateOf<Pair<GeoPoint?, GeoPoint?>?>(null) }
     val navigationState: NavigationStateRepository = remember { GlobalContext.get().get() }
@@ -299,7 +321,13 @@ fun RouteScreen(
                                     if (originFavorite) R.string.station_favorite_remove
                                     else R.string.station_favorite_add,
                                 ),
-                                onClick = { viewModel.toggleFavoriteLocation(point, state.originQuery) },
+                                onClick = {
+                                    if (originFavorite) {
+                                        favoriteRemoval.removeFavoriteLocation(favoriteLocationId(point))
+                                    } else {
+                                        viewModel.toggleFavoriteLocation(point, state.originQuery)
+                                    }
+                                },
                             )
                         }
                         if (state.originQuery.isNotEmpty()) {
@@ -355,7 +383,13 @@ fun RouteScreen(
                                         if (destinationFavorite) R.string.station_favorite_remove
                                         else R.string.station_favorite_add,
                                     ),
-                                    onClick = { viewModel.toggleFavoriteLocation(point, state.destinationQuery) },
+                                    onClick = {
+                                        if (destinationFavorite) {
+                                            favoriteRemoval.removeFavoriteLocation(favoriteLocationId(point))
+                                        } else {
+                                            viewModel.toggleFavoriteLocation(point, state.destinationQuery)
+                                        }
+                                    },
                                 )
                             }
                             if (state.destinationQuery.isNotEmpty()) {
@@ -376,7 +410,19 @@ fun RouteScreen(
                             if (routeFavorite) R.string.route_favorite_remove
                             else R.string.route_favorite_add,
                         ),
-                        onClick = viewModel::toggleFavoriteRoute,
+                        onClick = {
+                            if (routeFavorite) {
+                                val origin = state.origin
+                                val destination = state.destination
+                                if (origin != null && destination != null) {
+                                    favoriteRemoval.removeFavoriteRoute(
+                                        favoriteRouteId(origin, destination),
+                                    )
+                                }
+                            } else {
+                                viewModel.toggleFavoriteRoute()
+                            }
+                        },
                         tint = if (routeFavorite) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -412,7 +458,7 @@ fun RouteScreen(
                 onSelect = { openStationDetails(it) },
                 onNavigate = viewModel::openStation,
                 onShowOnMap = { showStationOnMap(it) },
-                onToggleFavorite = viewModel::toggleFavorite,
+                onToggleFavorite = { toggleStationFavorite(it) },
                 onSort = viewModel::setSort,
                 onVisibleRows = { viewModel.startListDetours(it) },
                 modifier = Modifier.fillMaxWidth().weight(1f),
@@ -466,7 +512,19 @@ fun RouteScreen(
                 fuels = listOf(state.fuel),
                 customName = state.favoriteStationNames[key],
                 isFavorite = key in state.favoriteStations,
-                onToggleFavorite = { viewModel.toggleFavorite(station) },
+                onToggleFavorite = {
+                    val wasFavorite = key in state.favoriteStations
+                    toggleStationFavorite(station)
+                    if (wasFavorite) selectedStation = null
+                },
+                onRenameFavorite = {
+                    renameTarget = FavoriteRenameTarget(
+                        kind = FavoriteKind.Station,
+                        id = key,
+                        officialName = station.officialName(),
+                        currentName = state.favoriteStationNames[key].orEmpty(),
+                    )
+                },
                 detour = state.rows.firstOrNull { it.station.id == station.id }?.detour,
                 detourState = state.rows.firstOrNull { it.station.id == station.id }?.state,
                 detourFailure = state.rows.firstOrNull { it.station.id == station.id }?.failure,
@@ -556,7 +614,20 @@ fun RouteScreen(
                 .zIndex(2f),
         )
     }
+    SnackbarHost(
+        hostState = snackbarHostState,
+        modifier = Modifier.align(Alignment.BottomCenter),
+    )
     }
+    FavoriteRemovalDialog(favoriteRemoval)
+    FavoriteRenameDialog(
+        target = renameTarget,
+        onDismiss = { renameTarget = null },
+        onSave = { target, name ->
+            favoriteRemoval.renameFavorite(target, name)
+            renameTarget = null
+        },
+    )
 }
 
 @Composable
@@ -727,11 +798,26 @@ private fun RouteDetourLine(row: RouteStation) {
             )
         }
 
-        DetourLoadState.FAILED -> Text(
-            text = failureText(row.failure, row.detour),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        DetourLoadState.FAILED -> {
+            val overLimit = row.failure == DetourFailure.OVER_LIMIT && row.detour != null
+            Text(
+                text = if (overLimit) {
+                    stringResource(
+                        R.string.route_detour,
+                        row.detour!!.detourTimeSeconds / 60,
+                        detourDistanceLabel(row.detour!!.detourDistanceMetres),
+                    )
+                } else {
+                    failureText(row.failure, row.detour)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (row.failure == DetourFailure.OVER_LIMIT) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
+        }
 
         DetourLoadState.UNKNOWN -> Unit
     }

@@ -72,6 +72,7 @@ fun StationDetailsSheet(
     customName: String? = null,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
+    onRenameFavorite: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     onNavigate: (() -> Unit)? = null,
     onShowOnMap: (() -> Unit)? = null,
@@ -105,12 +106,12 @@ fun StationDetailsSheet(
         )
         else -> stringResource(R.string.station_price_date_unknown)
     }
+    val tripColor = if (detourFailure == DetourFailure.OVER_LIMIT) {
+        MaterialTheme.colorScheme.error
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
     val distanceText = when {
-        detourFailure == DetourFailure.OVER_LIMIT && detour != null -> stringResource(
-            R.string.route_detour_over_limit_value,
-            detour.detourTimeSeconds / 60,
-            distanceLabel(detour.detourDistanceMetres.toDouble()),
-        )
         detour != null -> stringResource(
             R.string.station_detour_summary,
             distanceLabel(detour.detourDistanceMetres.toDouble()),
@@ -149,6 +150,21 @@ fun StationDetailsSheet(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
+                    if (isFavorite) {
+                        onRenameFavorite?.let { rename ->
+                            IconButton(
+                                onClick = rename,
+                                modifier = Modifier.size(32.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_edit),
+                                    contentDescription = stringResource(R.string.profile_rename_edit),
+                                    modifier = Modifier.size(20.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
                     IconButton(
                         onClick = onToggleFavorite,
                         modifier = Modifier.size(32.dp),
@@ -245,11 +261,10 @@ fun StationDetailsSheet(
             }
             Row(
                 modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
             val showDetourState = detourState == DetourLoadState.CALCULATING ||
-                detourState == DetourLoadState.FAILED
+                (detourState == DetourLoadState.FAILED && detour == null)
             if (showDetourState) {
                 if (detourState == DetourLoadState.CALCULATING) {
                     CircularProgressIndicator(
@@ -261,7 +276,7 @@ fun StationDetailsSheet(
                         painter = painterResource(R.drawable.ic_directions_car),
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = tripColor,
                     )
                 }
                 Text(
@@ -277,10 +292,10 @@ fun StationDetailsSheet(
                         },
                     ),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = tripColor,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.End,
+                    textAlign = TextAlign.Start,
                     modifier = Modifier.padding(start = 6.dp),
                 )
             } else {
@@ -289,15 +304,15 @@ fun StationDetailsSheet(
                         painter = painterResource(R.drawable.ic_directions_car),
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = tripColor,
                     )
                     Text(
                         text = text,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = tripColor,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.End,
+                        textAlign = TextAlign.Start,
                         modifier = Modifier.padding(start = 6.dp),
                     )
                 }

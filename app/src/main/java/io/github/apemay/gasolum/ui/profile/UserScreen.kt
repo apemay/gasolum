@@ -29,10 +29,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -71,7 +69,12 @@ import io.github.apemay.gasolum.data.navigation.MapViewMode
 import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
 import io.github.apemay.gasolum.data.routing.NavigatorHandoff
 import io.github.apemay.gasolum.ui.components.BackButton
+import io.github.apemay.gasolum.ui.components.FavoriteKind
+import io.github.apemay.gasolum.ui.components.FavoriteRemovalDialog
+import io.github.apemay.gasolum.ui.components.FavoriteRenameDialog
+import io.github.apemay.gasolum.ui.components.FavoriteRenameTarget
 import io.github.apemay.gasolum.ui.components.StationDetailsSheet
+import io.github.apemay.gasolum.ui.components.rememberFavoriteRemovalController
 import io.github.apemay.gasolum.ui.settings.SettingsViewModel
 import io.github.apemay.gasolum.ui.fuelLabel
 import io.github.apemay.gasolum.ui.settings.settingsViewModelFactory
@@ -111,43 +114,12 @@ fun UserScreen(
     var refuelDeleting by remember { mutableStateOf<RefuelEntry?>(null) }
     var refuelDuplicate by remember { mutableStateOf<RefuelEntry?>(null) }
     var addingVehicle by remember { mutableStateOf(false) }
-    var pendingRemoval by remember { mutableStateOf<(() -> Unit)?>(null) }
-    var renameTarget by remember { mutableStateOf<RenameTarget?>(null) }
-    var renameText by remember { mutableStateOf("") }
+    var renameTarget by remember { mutableStateOf<FavoriteRenameTarget?>(null) }
     val section = runCatching { ProfileSection.valueOf(sectionName) }.getOrDefault(ProfileSection.Favorites)
     val favoriteSection = runCatching { FavoriteSection.valueOf(favoriteSectionName) }
         .getOrDefault(FavoriteSection.Stations)
     val snackbarHostState = remember { SnackbarHostState() }
-    val removedMessage = stringResource(R.string.profile_removed_favorite)
-    val undoMessage = stringResource(R.string.profile_undo)
-
-    fun showRemovedSnackbar(undo: () -> Unit) {
-        scope.launch {
-            val result = snackbarHostState.showSnackbar(
-                message = removedMessage,
-                actionLabel = undoMessage,
-                duration = SnackbarDuration.Long,
-            )
-            if (result == SnackbarResult.ActionPerformed) undo()
-        }
-    }
-
-    fun requestFavoriteRemoval(
-        customName: String?,
-        remove: () -> Unit,
-        undo: () -> Unit,
-    ) {
-        val execute = {
-            remove()
-            showRemovedSnackbar(undo)
-        }
-        if (!customName.isNullOrBlank()) {
-            pendingRemoval = execute
-        } else {
-            execute()
-        }
-    }
-
+    val favoriteRemoval = rememberFavoriteRemovalController(snackbarHostState, scope)
 
     fun openLocation(place: FavoriteLocation) {
         scope.launch {
@@ -287,16 +259,12 @@ fun UserScreen(
                                             modifier = Modifier.weight(1f, fill = false),
                                         )
                                         RenameButton {
-                                            renameTarget = RenameTarget(
+                                            renameTarget = FavoriteRenameTarget(
                                                 kind = FavoriteKind.Station,
                                                 id = key,
                                                 officialName = officialName,
                                                 currentName = customName.orEmpty(),
                                             )
-                                            renameText = customName.orEmpty()
-                                        }
-                                        if (fuel != null && price != null) {
-                                            FuelPriceChip(fuel, price)
                                         }
                                     }
                                     Text(
@@ -306,6 +274,9 @@ fun UserScreen(
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
+                                }
+                                if (fuel != null && price != null) {
+                                    FuelPriceChip(fuel, price)
                                 }
                                 SmallAction(
                                     iconRes = R.drawable.ic_directions,
@@ -323,11 +294,7 @@ fun UserScreen(
                                     color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
                                 )
                                 RemoveButton {
-                                    requestFavoriteRemoval(
-                                        customName = customName,
-                                        remove = { viewModel.removeFavoriteStation(key) },
-                                        undo = { viewModel.restoreFavoriteStation(key, customName) },
-                                    )
+                                    favoriteRemoval.removeFavoriteStation(key)
                                 }
                             }
                             HorizontalDivider()
@@ -354,13 +321,12 @@ fun UserScreen(
                                             modifier = Modifier.weight(1f, fill = false),
                                         )
                                         RenameButton {
-                                            renameTarget = RenameTarget(
+                                            renameTarget = FavoriteRenameTarget(
                                                 kind = FavoriteKind.Location,
                                                 id = place.id,
                                                 officialName = place.name,
                                                 currentName = place.customName.orEmpty(),
                                             )
-                                            renameText = place.customName.orEmpty()
                                         }
                                     }
                                     Text(
@@ -392,11 +358,7 @@ fun UserScreen(
                                     color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
                                 )
                                 RemoveButton {
-                                    requestFavoriteRemoval(
-                                        customName = place.customName,
-                                        remove = { viewModel.removeFavoriteLocation(place.id) },
-                                        undo = { viewModel.restoreFavoriteLocation(place) },
-                                    )
+                                    favoriteRemoval.removeFavoriteLocation(place.id)
                                 }
                             }
                             HorizontalDivider()
@@ -424,13 +386,12 @@ fun UserScreen(
                                             modifier = Modifier.weight(1f, fill = false),
                                         )
                                         RenameButton {
-                                            renameTarget = RenameTarget(
+                                            renameTarget = FavoriteRenameTarget(
                                                 kind = FavoriteKind.Route,
                                                 id = route.id,
                                                 officialName = officialName,
                                                 currentName = route.customName.orEmpty(),
                                             )
-                                            renameText = route.customName.orEmpty()
                                         }
                                     }
                                 }
@@ -444,11 +405,7 @@ fun UserScreen(
                                     color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
                                 )
                                 RemoveButton {
-                                    requestFavoriteRemoval(
-                                        customName = route.customName,
-                                        remove = { viewModel.removeFavoriteRoute(route.id) },
-                                        undo = { viewModel.restoreFavoriteRoute(route) },
-                                    )
+                                    favoriteRemoval.removeFavoriteRoute(route.id)
                                 }
                             }
                             HorizontalDivider()
@@ -464,75 +421,16 @@ fun UserScreen(
         )
     }
 
-    pendingRemoval?.let { remove ->
-        AlertDialog(
-            onDismissRequest = { pendingRemoval = null },
-            title = {
-                Text(
-                    text = stringResource(R.string.profile_remove_title),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            },
-            text = { Text(stringResource(R.string.profile_remove_confirmation)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    remove()
-                    pendingRemoval = null
-                }) {
-                    Text(stringResource(R.string.profile_remove_action))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingRemoval = null }) {
-                    Text(stringResource(R.string.route_cancel_pick))
-                }
-            },
-        )
-    }
+    FavoriteRemovalDialog(favoriteRemoval)
 
-    renameTarget?.let { target ->
-        AlertDialog(
-            onDismissRequest = { renameTarget = null },
-            title = { Text(stringResource(R.string.profile_rename_title)) },
-            text = {
-                Column {
-                    Text(
-                        text = stringResource(R.string.profile_rename_official, target.officialName),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    OutlinedTextField(
-                        value = renameText,
-                        onValueChange = { renameText = it },
-                        label = { Text(stringResource(R.string.profile_rename_label)) },
-                        singleLine = true,
-                        supportingText = {
-                            Text(stringResource(R.string.profile_rename_helper))
-                        },
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    when (target.kind) {
-                        FavoriteKind.Station -> viewModel.renameFavoriteStation(target.id, renameText)
-                        FavoriteKind.Location -> viewModel.renameFavoriteLocation(target.id, renameText)
-                        FavoriteKind.Route -> viewModel.renameFavoriteRoute(target.id, renameText)
-                    }
-                    renameTarget = null
-                }) {
-                    Text(stringResource(R.string.profile_rename_save))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { renameTarget = null }) {
-                    Text(stringResource(R.string.profile_rename_cancel))
-                }
-            },
-        )
-    }
+    FavoriteRenameDialog(
+        target = renameTarget,
+        onDismiss = { renameTarget = null },
+        onSave = { target, name ->
+            favoriteRemoval.renameFavorite(target, name)
+            renameTarget = null
+        },
+    )
 
     selectedStation?.let { station ->
         val key = "${station.id.country.isoCode}:${station.id.sourceId}"
@@ -547,15 +445,19 @@ fun UserScreen(
                 fuels = state.settings.fuels,
                 customName = customName,
                 isFavorite = true,
+                onRenameFavorite = {
+                    renameTarget = FavoriteRenameTarget(
+                        kind = FavoriteKind.Station,
+                        id = key,
+                        officialName = station.officialName(),
+                        currentName = customName.orEmpty(),
+                    )
+                },
                 activeVehicle = state.settings.activeVehicle,
                 osmDetailsEnabled = state.settings.osmFacilitiesEnabled,
                 onToggleFavorite = {
                     selectedStation = null
-                    requestFavoriteRemoval(
-                        customName = customName,
-                        remove = { viewModel.removeFavoriteStation(key) },
-                        undo = { viewModel.restoreFavoriteStation(key, customName) },
-                    )
+                    favoriteRemoval.removeFavoriteStation(key)
                 },
                 onNavigate = {
                     navigator.openStation(
@@ -642,15 +544,6 @@ fun UserScreen(
         )
     }
 }
-
-private enum class FavoriteKind { Station, Location, Route }
-
-private data class RenameTarget(
-    val kind: FavoriteKind,
-    val id: String,
-    val officialName: String,
-    val currentName: String,
-)
 
 @Composable
 private fun RenameButton(onClick: () -> Unit) {

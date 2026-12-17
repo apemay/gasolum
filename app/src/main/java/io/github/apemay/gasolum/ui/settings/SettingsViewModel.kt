@@ -20,8 +20,6 @@ import io.github.apemay.gasolum.core.domain.SettingsRepository
 import io.github.apemay.gasolum.core.domain.SnapshotStore
 import io.github.apemay.gasolum.core.domain.StationRepository
 import io.github.apemay.gasolum.core.domain.StationId
-import io.github.apemay.gasolum.core.domain.FavoriteLocation
-import io.github.apemay.gasolum.core.domain.FavoriteRoute
 import io.github.apemay.gasolum.core.domain.Station
 import io.github.apemay.gasolum.core.parsers.PriceEndpoints
 import io.github.apemay.gasolum.data.backup.BackupManager
@@ -97,71 +95,6 @@ class SettingsViewModel(
 
     fun updateDraft(country: Country, value: String) {
         _state.update { it.copy(drafts = it.drafts + (country to value), errorCountry = null, saved = false) }
-    }
-
-    fun removeFavoriteStation(key: String) = save {
-        it.copy(
-            favoriteStations = it.favoriteStations - key,
-            favoriteStationNames = it.favoriteStationNames - key,
-        )
-    }
-
-    fun restoreFavoriteStation(key: String, customName: String?) = save {
-        it.copy(
-            favoriteStations = it.favoriteStations + key,
-            favoriteStationNames = if (!customName.isNullOrBlank()) {
-                it.favoriteStationNames + (key to customName)
-            } else {
-                it.favoriteStationNames
-            },
-        )
-    }
-
-    fun restoreFavoriteLocation(location: FavoriteLocation) = save {
-        if (it.favoriteLocations.any { favorite -> favorite.id == location.id }) it
-        else it.copy(favoriteLocations = it.favoriteLocations + location)
-    }
-
-    fun restoreFavoriteRoute(route: FavoriteRoute) = save {
-        if (it.favoriteRoutes.any { favorite -> favorite.id == route.id }) it
-        else it.copy(favoriteRoutes = it.favoriteRoutes + route)
-    }
-
-    fun renameFavoriteStation(key: String, name: String) = save {
-        val cleaned = name.trim()
-        it.copy(
-            favoriteStationNames = if (cleaned.isEmpty()) {
-                it.favoriteStationNames - key
-            } else {
-                it.favoriteStationNames + (key to cleaned)
-            },
-        )
-    }
-
-    fun removeFavoriteLocation(id: String) = save {
-        it.copy(favoriteLocations = it.favoriteLocations.filterNot { location -> location.id == id })
-    }
-
-    fun renameFavoriteLocation(id: String, name: String) = save {
-        val cleaned = name.trim().takeIf { it.isNotEmpty() }
-        it.copy(
-            favoriteLocations = it.favoriteLocations.map { location ->
-                if (location.id == id) location.copy(customName = cleaned) else location
-            },
-        )
-    }
-
-    fun removeFavoriteRoute(id: String) = save {
-        it.copy(favoriteRoutes = it.favoriteRoutes.filterNot { route -> route.id == id })
-    }
-
-    fun renameFavoriteRoute(id: String, name: String) = save {
-        val cleaned = name.trim().takeIf { it.isNotEmpty() }
-        it.copy(
-            favoriteRoutes = it.favoriteRoutes.map { route ->
-                if (route.id == id) route.copy(customName = cleaned) else route
-            },
-        )
     }
 
     fun setInterval(minutes: Int) = save { it.copy(refreshIntervalMinutes = minutes) }
