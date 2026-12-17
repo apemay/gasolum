@@ -96,6 +96,9 @@ fun StationMapView(
     onRequestLocation: () -> Unit,
     initialCenter: GeoPoint? = null,
     initialZoom: Double? = null,
+    focus: GeoPoint? = null,
+    focusZoom: Double = 15.0,
+    onFocusConsumed: () -> Unit = {},
     favoritesOnly: Boolean = false,
     onToggleFavorites: (() -> Unit)? = null,
     onCenterChanged: (GeoPoint) -> Unit = {},
@@ -122,6 +125,7 @@ fun StationMapView(
     val currentOnCenterChanged by rememberUpdatedState(onCenterChanged)
     val currentOnCameraChanged by rememberUpdatedState(onCameraChanged)
     val currentOnVisibleRegionChanged by rememberUpdatedState(onVisibleRegionChanged)
+    val currentOnFocusConsumed by rememberUpdatedState(onFocusConsumed)
     var lastCenter by remember { mutableStateOf<GeoPoint?>(null) }
 
     val mapView = remember {
@@ -206,8 +210,19 @@ fun StationMapView(
         }
     }
 
-    LaunchedEffect(mapRef, center, initialCenter, initialZoom) {
+    LaunchedEffect(mapRef, center, initialCenter, initialZoom, focus) {
         val map = mapRef ?: return@LaunchedEffect
+        if (focus != null) {
+            map.animateCamera(
+                CameraUpdateFactory.newLatLngZoom(
+                    LatLng(focus.latitude, focus.longitude),
+                    focusZoom,
+                ),
+            )
+            lastCenter = center
+            currentOnFocusConsumed()
+            return@LaunchedEffect
+        }
         val centerChanged = center != lastCenter
         if (centerChanged && center == null) {
             // Removing the selected location must leave the camera where it is.

@@ -257,6 +257,7 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="station_favorite_add">Dodaj med priljubljene</string>
     <string name="station_favorite_remove">Odstrani iz priljubljenih</string>
     <string name="station_directions">Navodila za pot</string>
+    <string name="station_show_on_map">Prikaži na zemljevidu</string>
     <string name="station_list_count">Prikaži seznam (%1$d)</string>
     <string name="station_map_view">Prikaži zemljevid</string>
     <string name="sort_price">Cena</string>

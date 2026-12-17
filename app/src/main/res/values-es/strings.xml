@@ -257,6 +257,7 @@ Solo se permiten URLs https.</string>
     <string name="station_favorite_add">Añadir a favoritos</string>
     <string name="station_favorite_remove">Quitar de favoritos</string>
     <string name="station_directions">Cómo llegar</string>
+    <string name="station_show_on_map">Ver en el mapa</string>
     <string name="station_list_count">Ver lista (%1$d)</string>
     <string name="station_map_view">Ver mapa</string>
     <string name="sort_price">Precio</string>

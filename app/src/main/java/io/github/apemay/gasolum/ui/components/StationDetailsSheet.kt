@@ -38,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,6 +74,7 @@ fun StationDetailsSheet(
     onToggleFavorite: () -> Unit,
     onDismiss: () -> Unit,
     onNavigate: (() -> Unit)? = null,
+    onShowOnMap: (() -> Unit)? = null,
     center: GeoPoint? = null,
     detour: DetourResult? = null,
     detourState: DetourLoadState? = null,
@@ -165,6 +167,19 @@ fun StationDetailsSheet(
                             else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                    onShowOnMap?.let { showOnMap ->
+                        IconButton(
+                            onClick = showOnMap,
+                            modifier = Modifier.size(32.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_map),
+                                contentDescription = stringResource(R.string.station_show_on_map),
+                                modifier = Modifier.size(20.dp),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
                 }
                 Text(
                     text = listOfNotNull(
@@ -176,21 +191,6 @@ fun StationDetailsSheet(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OpeningChip(opening.state)
-                    opening.schedule?.let { schedule ->
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = schedule,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(
@@ -221,9 +221,28 @@ fun StationDetailsSheet(
             }
         }
 
-        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StationStatusChip(opening.state)
+                opening.schedule?.let { schedule ->
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = schedule,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(8.dp))
             val showDetourState = detourState != null && detour == null
             if (showDetourState) {
                 if (detourState == DetourLoadState.CALCULATING) {
@@ -253,7 +272,10 @@ fun StationDetailsSheet(
                     ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f).padding(start = 6.dp),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.padding(start = 6.dp),
                 )
             } else {
                 distanceText?.let { text ->
@@ -267,56 +289,70 @@ fun StationDetailsSheet(
                         text = text,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(start = 6.dp),
-                    )
-                } ?: Spacer(modifier = Modifier.weight(1f))
-            }
-            onNavigate?.let { navigate ->
-                Button(
-                    onClick = navigate,
-                    modifier = Modifier.height(34.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_directions),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Text(
-                        text = stringResource(R.string.station_directions),
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(start = 4.dp),
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.padding(start = 6.dp),
                     )
                 }
             }
         }
 
-        onAddRefuel?.let { register ->
+        if (onAddRefuel != null || onNavigate != null) {
             Spacer(modifier = Modifier.height(8.dp))
-            OutlinedButton(
-                onClick = register,
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_local_gas_station),
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                )
-                Text(
-                    text = stringResource(R.string.refuel_register),
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.padding(start = 8.dp),
-                )
+                onAddRefuel?.let { register ->
+                    OutlinedButton(
+                        onClick = register,
+                        modifier = Modifier.weight(1f).height(34.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_local_gas_station),
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.refuel_register),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(start = 6.dp),
+                        )
+                    }
+                }
+                onNavigate?.let { navigate ->
+                    Button(
+                        onClick = navigate,
+                        modifier = Modifier.weight(1f).height(34.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_directions),
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.station_directions),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(start = 6.dp),
+                        )
+                    }
+                }
             }
         }
+
+        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
         activeVehicle?.let { vehicle ->
             Spacer(modifier = Modifier.height(8.dp))
@@ -486,34 +522,6 @@ private fun OsmFacilityChip(label: String) {
             text = label,
             style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-        )
-    }
-}
-
-@Composable
-private fun OpeningChip(state: StationOpenState) {
-    val container = when (state) {
-        StationOpenState.OPEN -> MaterialTheme.colorScheme.primaryContainer
-        StationOpenState.CLOSED -> MaterialTheme.colorScheme.errorContainer
-        StationOpenState.UNKNOWN -> MaterialTheme.colorScheme.surfaceVariant
-    }
-    val content = when (state) {
-        StationOpenState.OPEN -> MaterialTheme.colorScheme.onPrimaryContainer
-        StationOpenState.CLOSED -> MaterialTheme.colorScheme.onErrorContainer
-        StationOpenState.UNKNOWN -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    Surface(color = container, shape = RoundedCornerShape(50)) {
-        Text(
-            text = stringResource(
-                when (state) {
-                    StationOpenState.OPEN -> R.string.station_open
-                    StationOpenState.CLOSED -> R.string.station_closed
-                    StationOpenState.UNKNOWN -> R.string.station_hours_unknown
-                },
-            ),
-            style = MaterialTheme.typography.labelSmall,
-            color = content,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
         )
     }
 }

@@ -173,6 +173,7 @@ fun HomeScreen(
     var showLocationDialog by remember { mutableStateOf(false) }
     var pickingOnMap by remember { mutableStateOf(false) }
     var mapCenter by remember { mutableStateOf<io.github.apemay.gasolum.core.domain.GeoPoint?>(null) }
+    var mapFocus by remember { mutableStateOf<Station?>(null) }
     var mapZoom by remember { mutableStateOf<Double?>(null) }
     var mapBounds by remember { mutableStateOf<LatLngBounds?>(null) }
     var searchFocused by remember { mutableStateOf(false) }
@@ -206,6 +207,16 @@ fun HomeScreen(
             viewModel.toggleFavoritesOnly()
         }
     }
+    fun showStationOnMap(station: Station) {
+        val viewMode = MapViewMode.valueOf(mode.name)
+        mapViews = mapViews + (viewMode to station.location)
+        initialZooms = initialZooms + (viewMode to 15.0)
+        mapCenter = station.location
+        mapZoom = 15.0
+        mapFocus = station
+        showMap = true
+    }
+
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted -> viewModel.onLocationPermissionResult(granted) }
@@ -289,6 +300,7 @@ fun HomeScreen(
                     onBack = null,
                     listMode = showRouteList,
                     onToggleFavorites = { toggleFavoriteFilter() },
+                    onShowRouteMap = { showRouteList = false },
                     freshnessAgeMinutes = state.freshnessAgeMinutes,
                     bar = { status, progress, done, total, visibleStations ->
                         val busy = status == RouteStatus.Downloading || status == RouteStatus.Calculating
@@ -347,6 +359,8 @@ fun HomeScreen(
                             onMapTap = { /* only explicit search / pick-on-map changes the center */ },
                             initialCenter = mapViews[MapViewMode.valueOf(mode.name)],
                             initialZoom = initialZooms[MapViewMode.valueOf(mode.name)],
+                            focus = mapFocus?.location,
+                            onFocusConsumed = { mapFocus = null },
                             favoritesOnly = state.favoritesOnly,
                             onToggleFavorites = { toggleFavoriteFilter() },
                             onCenterChanged = { mapCenter = it },
@@ -383,6 +397,7 @@ fun HomeScreen(
                             onSort = viewModel::setSort,
                             onSelect = { selected = it },
                             onNavigate = viewModel::openStation,
+                            onShowOnMap = { showStationOnMap(it) },
                             onToggleFavorite = viewModel::toggleFavorite,
                         )
                     }
@@ -502,6 +517,10 @@ fun HomeScreen(
                 onToggleFavorite = { viewModel.toggleFavorite(station) },
                 center = state.center ?: state.userLocation,
                 freshnessAgeMinutes = state.freshnessAgeMinutes,
+                onShowOnMap = {
+                    showStationOnMap(station)
+                    selected = null
+                },
                 activeVehicle = state.activeVehicle,
                 osmDetailsEnabled = state.osmFacilitiesEnabled,
                 onNavigate = { viewModel.openStation(station) },
@@ -918,6 +937,7 @@ private fun StationList(
     onSort: (StationSort) -> Unit,
     onSelect: (Station) -> Unit,
     onNavigate: (Station) -> Unit,
+    onShowOnMap: (Station) -> Unit,
     onToggleFavorite: (Station) -> Unit,
 ) {
     LazyColumn(
@@ -956,6 +976,7 @@ private fun StationList(
                 showCountryCode = state.countries.size > 1,
                 onClick = { onSelect(station) },
                 onNavigate = { onNavigate(station) },
+                onShowOnMap = { onShowOnMap(station) },
                 isFavorite = "${station.id.country.isoCode}:${station.id.sourceId}" in state.favoriteStations,
                 onToggleFavorite = { onToggleFavorite(station) },
             )

@@ -159,6 +159,7 @@ fun RouteScreen(
     onBack: (() -> Unit)? = null,
     listMode: Boolean = false,
     onToggleFavorites: (() -> Unit)? = null,
+    onShowRouteMap: (() -> Unit)? = null,
     freshnessAgeMinutes: Long? = null,
     bar: (@Composable (RouteStatus, Int, Int, Int, Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -184,6 +185,10 @@ fun RouteScreen(
     var mapZoom by remember { mutableStateOf<Double?>(null) }
     var routeViewport by remember { mutableStateOf<MapViewport?>(null) }
     var routeViewportLoaded by remember { mutableStateOf(false) }
+    fun showStationOnMap(station: Station) {
+        routeViewport = MapViewport(center = station.location, zoom = 15.0)
+        onShowRouteMap?.invoke()
+    }
     var lastRouteEndpoints by remember { mutableStateOf<Pair<GeoPoint?, GeoPoint?>?>(null) }
     val navigationState: NavigationStateRepository = remember { GlobalContext.get().get() }
     LaunchedEffect(Unit) {
@@ -399,6 +404,7 @@ fun RouteScreen(
                 rows = visibleRows,
                 onSelect = { openStationDetails(it) },
                 onNavigate = viewModel::openStation,
+                onShowOnMap = { showStationOnMap(it) },
                 onToggleFavorite = viewModel::toggleFavorite,
                 onSort = viewModel::setSort,
                 onVisibleRows = { viewModel.startListDetours(it) },
@@ -458,6 +464,10 @@ fun RouteScreen(
                 detourFailure = state.rows.firstOrNull { it.station.id == station.id }?.failure,
                 center = state.userLocation ?: state.origin,
                 freshnessAgeMinutes = freshnessAgeMinutes,
+                onShowOnMap = {
+                    showStationOnMap(station)
+                    selectedStation = null
+                },
                 activeVehicle = state.activeVehicle,
                 osmDetailsEnabled = state.osmFacilitiesEnabled,
                 onNavigate = { viewModel.openStation(station) },
@@ -547,6 +557,7 @@ private fun RouteStationList(
     rows: List<RouteStation>,
     onSelect: (Station) -> Unit,
     onNavigate: (Station) -> Unit,
+    onShowOnMap: (Station) -> Unit,
     onToggleFavorite: (Station) -> Unit,
     onSort: (StationSort) -> Unit,
     onVisibleRows: (Int) -> Unit,
@@ -639,6 +650,7 @@ private fun RouteStationList(
                         row = row,
                         onSelect = onSelect,
                         onNavigate = onNavigate,
+                        onShowOnMap = onShowOnMap,
                         onToggleFavorite = onToggleFavorite,
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -660,6 +672,7 @@ private fun RouteStationRow(
     row: RouteStation,
     onSelect: (Station) -> Unit,
     onNavigate: (Station) -> Unit,
+    onShowOnMap: (Station) -> Unit,
     onToggleFavorite: (Station) -> Unit,
 ) {
     val key = "${row.station.id.country.isoCode}:${row.station.id.sourceId}"
@@ -670,6 +683,7 @@ private fun RouteStationRow(
         showCountryCode = state.countries.size > 1,
         onClick = { onSelect(row.station) },
         onNavigate = { onNavigate(row.station) },
+        onShowOnMap = { onShowOnMap(row.station) },
         isFavorite = key in state.favoriteStations,
         onToggleFavorite = { onToggleFavorite(row.station) },
         striped = row.failure == DetourFailure.OVER_LIMIT,

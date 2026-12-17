@@ -45,6 +45,7 @@ internal fun StationRow(
     showCountryCode: Boolean,
     onClick: () -> Unit,
     onNavigate: () -> Unit,
+    onShowOnMap: () -> Unit,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier,
@@ -122,6 +123,17 @@ internal fun StationRow(
                         )
                     }
                     IconButton(
+                        onClick = onShowOnMap,
+                        modifier = Modifier.size(28.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_map),
+                            contentDescription = stringResource(R.string.station_show_on_map),
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    IconButton(
                         onClick = onNavigate,
                         modifier = Modifier.size(28.dp),
                     ) {
@@ -132,16 +144,21 @@ internal fun StationRow(
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     }
-                    Spacer(modifier = Modifier.width(4.dp))
-                    StationStatusChip(opening.state)
                 }
-                Text(
-                    text = prefix + detail,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                Row(
                     modifier = Modifier.padding(top = 1.dp),
-                )
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    StationStatusChip(opening.state)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = prefix + detail,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 extraInfo?.invoke()
             }
             Spacer(modifier = Modifier.width(8.dp))
@@ -166,34 +183,6 @@ internal fun StationRow(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun StationStatusChip(state: StationOpenState) {
-    val container = when (state) {
-        StationOpenState.OPEN -> MaterialTheme.colorScheme.primaryContainer
-        StationOpenState.CLOSED -> MaterialTheme.colorScheme.errorContainer
-        StationOpenState.UNKNOWN -> MaterialTheme.colorScheme.surfaceVariant
-    }
-    val content = when (state) {
-        StationOpenState.OPEN -> MaterialTheme.colorScheme.onPrimaryContainer
-        StationOpenState.CLOSED -> MaterialTheme.colorScheme.onErrorContainer
-        StationOpenState.UNKNOWN -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    Surface(color = container, shape = RoundedCornerShape(50)) {
-        Text(
-            text = stringResource(
-                when (state) {
-                    StationOpenState.OPEN -> R.string.station_open_female
-                    StationOpenState.CLOSED -> R.string.station_closed_female
-                    StationOpenState.UNKNOWN -> R.string.station_hours_unknown
-                },
-            ),
-            style = MaterialTheme.typography.labelSmall,
-            color = content,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-        )
     }
 }
 
