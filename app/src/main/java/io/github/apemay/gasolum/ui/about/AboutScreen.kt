@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -81,6 +82,15 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     stringResource(R.string.source_natural_earth),
                 ),
             )
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 12.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+            )
+            Text(
+                text = stringResource(R.string.about_osm),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         InfoCard(title = stringResource(R.string.about_libraries)) {
@@ -93,12 +103,6 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 ),
             )
         }
-
-        Text(
-            text = stringResource(R.string.about_osm),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
 
         InfoCard(title = stringResource(R.string.about_acknowledgements)) {
             Text(
