@@ -75,14 +75,14 @@ Solo se permiten URLs https.</string>
     <string name="offline_installing">Instalando… %1$d %%</string>
     <string name="offline_installed">%1$s · %2$d lugares indexados</string>
     <string name="settings_about">Acerca de y licencias</string>
-    <string name="about_title">Acerca de y licencias</string>
+    <string name="about_title">Más información</string>
     <string name="about_version">Versión %1$s</string>
     <string name="about_app_license">Gasolum es software libre bajo GNU GPL v3. Puedes redistribuirlo y modificarlo bajo la misma licencia.</string>
     <string name="about_source_code">Código fuente</string>
     <string name="about_gpl">Texto de la GPL-3.0</string>
     <string name="about_data_sources">Fuentes de datos</string>
     <string name="about_libraries">Bibliotecas</string>
-    <string name="about_osm">Datos de mapa © colaboradores de OpenStreetMap (ODbL). Estilos y teselas de OpenFreeMap.</string>
+    <string name="about_osm">Datos de mapa © colaboradores de OpenStreetMap (ODbL). Estilos y teselas de OpenFreeMap. Imágenes satélite © Esri (cuando se activa el modo satélite).</string>
     <string name="source_miteco">MITECO (España) · CC BY 4.0</string>
     <string name="source_roulez">Roulez-Éco (Francia) · Licence Ouverte 2.0</string>
     <string name="source_dgeg">DGEG (Portugal) · fuente no oficial, sin licencia explícita</string>
@@ -456,4 +456,8 @@ Solo se permiten URLs https.</string>
     <string name="downloaded_services_deleted">Caché de servicios borrada</string>
     <string name="downloaded_routes_deleted">Datos de rutas borrados</string>
     <string name="about_version_badge">v%1$s</string>
+    <string name="about_license_title">Licencia</string>
+    <string name="source_mimit">MIMIT (Italia) · datos abiertos oficiales</string>
+    <string name="source_goriva">Goriva.si / Ministerio de Medio Ambiente (Eslovenia) · datos abiertos oficiales</string>
+    <string name="source_mzoe">MZOE (Croacia) · datos abiertos oficiales</string>
 </resources>

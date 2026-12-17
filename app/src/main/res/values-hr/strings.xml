@@ -75,14 +75,14 @@ Dopušteni su samo HTTPS URL-ovi.</string>
     <string name="offline_installing">Instaliranje… %1$d %%</string>
     <string name="offline_installed">%1$s · %2$d indeksiranih mjesta</string>
     <string name="settings_about">O aplikaciji i licencama</string>
-    <string name="about_title">O aplikaciji i licencama</string>
+    <string name="about_title">Više informacija</string>
     <string name="about_version">Verzija %1$s</string>
     <string name="about_app_license">Gasolum je slobodan softver pod licencom GNU GPL v3. Možeš ga distribuirati i mijenjati pod istom licencom.</string>
     <string name="about_source_code">Izvorni kod</string>
     <string name="about_gpl">Tekst GPL-3.0</string>
     <string name="about_data_sources">Izvori podataka</string>
     <string name="about_libraries">Biblioteke</string>
-    <string name="about_osm">Podaci karte © OpenStreetMap i suradnici (ODbL). Stilovi i pločice: OpenFreeMap.</string>
+    <string name="about_osm">Podaci karte © suradnici OpenStreetMap (ODbL). Stilovi i pločice OpenFreeMap. Satelitske snimke © Esri (kada je omogućen satelitski način).</string>
     <string name="source_miteco">MITECO (Španjolska) · CC BY 4.0</string>
     <string name="source_roulez">Roulez-Éco (Francuska) · Licence Ouverte 2.0</string>
     <string name="source_dgeg">DGEG (Portugal) · neslužbeni izvor, bez izričite licence</string>
@@ -456,4 +456,8 @@ Dopušteni su samo HTTPS URL-ovi.</string>
     <string name="downloaded_services_deleted">Predmemorija usluga očišćena</string>
     <string name="downloaded_routes_deleted">Podaci ruta izbrisani</string>
     <string name="about_version_badge">v%1$s</string>
+    <string name="about_license_title">Licenca</string>
+    <string name="source_mimit">MIMIT (Italija) · službeni otvoreni podaci</string>
+    <string name="source_goriva">Goriva.si / Ministarstvo okoliša (Slovenija) · službeni otvoreni podaci</string>
+    <string name="source_mzoe">MZOE (Hrvatska) · službeni otvoreni podaci</string>
 </resources>

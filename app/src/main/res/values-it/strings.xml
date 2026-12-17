@@ -75,14 +75,14 @@ Sono consentiti solo URL https.</string>
     <string name="offline_installing">Installazione… %1$d %%</string>
     <string name="offline_installed">%1$s · %2$d luoghi indicizzati</string>
     <string name="settings_about">Informazioni e licenze</string>
-    <string name="about_title">Informazioni e licenze</string>
+    <string name="about_title">Maggiori informazioni</string>
     <string name="about_version">Versione %1$s</string>
     <string name="about_app_license">Gasolum è software libero con licenza GNU GPL v3. Puoi ridistribuirlo e modificarlo con la stessa licenza.</string>
     <string name="about_source_code">Codice sorgente</string>
     <string name="about_gpl">Testo GPL-3.0</string>
     <string name="about_data_sources">Fonti dei dati</string>
     <string name="about_libraries">Librerie</string>
-    <string name="about_osm">Dati mappa © collaboratori di OpenStreetMap (ODbL). Stili e tile di OpenFreeMap.</string>
+    <string name="about_osm">Dati mappa © contributori OpenStreetMap (ODbL). Stili e tessere OpenFreeMap. Immagini satellite © Esri (quando è attiva la modalità satellite).</string>
     <string name="source_miteco">MITECO (Spagna) · CC BY 4.0</string>
     <string name="source_roulez">Roulez-Éco (Francia) · Licence Ouverte 2.0</string>
     <string name="source_dgeg">DGEG (Portogallo) · fonte non ufficiale, senza licenza esplicita</string>
@@ -456,4 +456,8 @@ Sono consentiti solo URL https.</string>
     <string name="downloaded_services_deleted">Cache servizi svuotata</string>
     <string name="downloaded_routes_deleted">Dati percorsi eliminati</string>
     <string name="about_version_badge">v%1$s</string>
+    <string name="about_license_title">Licenza</string>
+    <string name="source_mimit">MIMIT (Italia) · dati aperti ufficiali</string>
+    <string name="source_goriva">Goriva.si / Ministero dell’Ambiente (Slovenia) · dati aperti ufficiali</string>
+    <string name="source_mzoe">MZOE (Croazia) · dati aperti ufficiali</string>
 </resources>

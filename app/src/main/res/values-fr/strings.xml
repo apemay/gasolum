@@ -75,14 +75,14 @@ Seules les URL https sont autorisées.</string>
     <string name="offline_installing">Installation… %1$d %%</string>
     <string name="offline_installed">%1$s · %2$d lieux indexés</string>
     <string name="settings_about">À propos et licences</string>
-    <string name="about_title">À propos et licences</string>
+    <string name="about_title">Plus d’informations</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_app_license">Gasolum est un logiciel libre sous GNU GPL v3. Vous pouvez le redistribuer et le modifier sous la même licence.</string>
     <string name="about_source_code">Code source</string>
     <string name="about_gpl">Texte de la GPL-3.0</string>
     <string name="about_data_sources">Sources de données</string>
     <string name="about_libraries">Bibliothèques</string>
-    <string name="about_osm">Données cartographiques © contributeurs OpenStreetMap (ODbL). Styles et tuiles par OpenFreeMap.</string>
+    <string name="about_osm">Données de carte © contributeurs OpenStreetMap (ODbL). Styles et tuiles OpenFreeMap. Images satellite © Esri (quand le mode satellite est activé).</string>
     <string name="source_miteco">MITECO (Espagne) · CC BY 4.0</string>
     <string name="source_roulez">Roulez-Éco (France) · Licence Ouverte 2.0</string>
     <string name="source_dgeg">DGEG (Portugal) · source non officielle, sans licence explicite</string>
@@ -456,4 +456,8 @@ Seules les URL https sont autorisées.</string>
     <string name="downloaded_services_deleted">Cache des services vidé</string>
     <string name="downloaded_routes_deleted">Données d’itinéraires supprimées</string>
     <string name="about_version_badge">v%1$s</string>
+    <string name="about_license_title">Licence</string>
+    <string name="source_mimit">MIMIT (Italie) · données ouvertes officielles</string>
+    <string name="source_goriva">Goriva.si / Ministère de l’Environnement (Slovénie) · données ouvertes officielles</string>
+    <string name="source_mzoe">MZOE (Croatie) · données ouvertes officielles</string>
 </resources>

@@ -16,9 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -75,6 +73,9 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     stringResource(R.string.source_miteco),
                     stringResource(R.string.source_roulez),
                     stringResource(R.string.source_dgeg),
+                    stringResource(R.string.source_mimit),
+                    stringResource(R.string.source_goriva),
+                    stringResource(R.string.source_mzoe),
                     stringResource(R.string.source_geofabrik),
                     stringResource(R.string.source_photon),
                     stringResource(R.string.source_natural_earth),
@@ -111,12 +112,17 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
 
 @Composable
 private fun LicenseCard(source: () -> Unit, gpl: () -> Unit) {
-    Card(
+    Surface(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                text = stringResource(R.string.about_license_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
             Text(
                 text = stringResource(R.string.about_app_license),
                 style = MaterialTheme.typography.bodySmall,
@@ -165,17 +171,18 @@ private fun LicenseCard(source: () -> Unit, gpl: () -> Unit) {
 
 @Composable
 private fun InfoCard(title: String, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    Card(
+    Surface(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(bottom = 6.dp),
+                modifier = Modifier.padding(bottom = 8.dp),
             )
             content()
         }
@@ -184,14 +191,8 @@ private fun InfoCard(title: String, content: @Composable androidx.compose.founda
 
 @Composable
 private fun LicenceLines(items: List<String>) {
-    items.forEachIndexed { index, text ->
-        LicenceLine(text)
-        if (index < items.lastIndex) {
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 2.dp),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-            )
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.forEach { text -> LicenceLine(text) }
     }
 }
 
