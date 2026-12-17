@@ -336,7 +336,6 @@ Dopušteni su samo HTTPS URL-ovi.</string>
     <string name="mode_conditions_nearby">Lokacija</string>
     <string name="mode_conditions_nearby_hint">Radijus oko tvoje pozicije ili odabrane točke. Bez odabrane lokacije prikazuju se samo postaje vidljive na karti.</string>
     <string name="mode_conditions_route">Ruta</string>
-    <string name="route_detour_uncalculated">Dodirni za izračun</string>
     <string name="route_detour_calculating">Izračun obilaska…</string>
     <string name="route_detour_failed">Obilazak nije dostupan</string>
     <string name="settings_hide_unreachable">Sakrij nedostupne postaje</string>

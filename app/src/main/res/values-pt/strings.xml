@@ -336,7 +336,6 @@ Só são permitidos URLs https.</string>
     <string name="mode_conditions_nearby">Localização</string>
     <string name="mode_conditions_nearby_hint">Raio à volta da tua posição ou do ponto escolhido. Sem uma localização selecionada, são listados apenas os postos visíveis no mapa.</string>
     <string name="mode_conditions_route">Rota</string>
-    <string name="route_detour_uncalculated">Toque para calcular</string>
     <string name="route_detour_calculating">A calcular o desvio…</string>
     <string name="route_detour_failed">Desvio não disponível</string>
     <string name="settings_hide_unreachable">Ocultar postos inacessíveis</string>

@@ -243,7 +243,8 @@ fun StationDetailsSheet(
                 }
             }
             Spacer(modifier = Modifier.width(8.dp))
-            val showDetourState = detourState != null && detour == null
+            val showDetourState = detourState == DetourLoadState.CALCULATING ||
+                detourState == DetourLoadState.FAILED
             if (showDetourState) {
                 if (detourState == DetourLoadState.CALCULATING) {
                     CircularProgressIndicator(
@@ -267,7 +268,7 @@ fun StationDetailsSheet(
                                 DetourFailure.OVER_LIMIT -> R.string.route_detour_over_limit
                                 null -> R.string.route_detour_failed
                             }
-                            else -> R.string.route_detour_uncalculated
+                            else -> R.string.route_detour_failed
                         },
                     ),
                     style = MaterialTheme.typography.labelSmall,

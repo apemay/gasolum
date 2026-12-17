@@ -336,7 +336,6 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="mode_conditions_nearby">Lokacija</string>
     <string name="mode_conditions_nearby_hint">Polmer okoli tvoje lokacije ali izbrane točke. Brez izbrane lokacije so naštete samo postaje, vidne na zemljevidu.</string>
     <string name="mode_conditions_route">Pot</string>
-    <string name="route_detour_uncalculated">Dotakni se za izračun</string>
     <string name="route_detour_calculating">Izračunavanje obvoza…</string>
     <string name="route_detour_failed">Obvoz ni na voljo</string>
     <string name="settings_hide_unreachable">Skrij nedosegljive postaje</string>

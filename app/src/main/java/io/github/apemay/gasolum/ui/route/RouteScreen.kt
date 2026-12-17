@@ -220,9 +220,6 @@ fun RouteScreen(
         viewModel.reloadNavigation()
         viewModel.resumeRouteIfNeeded()
     }
-    DisposableEffect(Unit) {
-        onDispose { viewModel.cancelCalculation() }
-    }
     fun openStationDetails(station: Station) {
         selectedStation = station
         viewModel.calculateStationDetour(station)
@@ -395,8 +392,15 @@ fun RouteScreen(
             state.candidatesTotal,
             visibleRows.size,
         )
+        var listWasOpen by remember { mutableStateOf(false) }
         LaunchedEffect(listMode) {
-            if (listMode) viewModel.startListDetours() else viewModel.stopListDetours()
+            if (listMode) {
+                viewModel.startListDetours()
+                listWasOpen = true
+            } else if (listWasOpen) {
+                viewModel.stopListDetours()
+                listWasOpen = false
+            }
         }
         if (listMode) {
             RouteStationList(
@@ -725,11 +729,7 @@ private fun RouteDetourLine(row: RouteStation) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        DetourLoadState.UNKNOWN -> Text(
-            text = stringResource(R.string.route_detour_uncalculated),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        DetourLoadState.UNKNOWN -> Unit
     }
 }
 
