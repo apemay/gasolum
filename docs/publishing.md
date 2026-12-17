@@ -37,8 +37,8 @@ APK, which is what contributors and pull-request checks use.
 - Local keystore generated for signing tests; it is **not** in the repository.
 - Signed ARM release APK: about 26 MB.
 - `./gradlew test` and `./gradlew lint` pass.
-- Fastlane has ES/EN/PT/FR metadata and four Spanish screenshots; screenshots
-  still need a per-language pass before public release.
+- Fastlane has metadata for all seven languages; screenshots still need a
+  per-language pass before public release.
 
 ## 3. Build
 

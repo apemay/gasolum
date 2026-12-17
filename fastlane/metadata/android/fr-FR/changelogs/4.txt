@@ -1,0 +1,8 @@
+Version 1.0.0
+
+• Remises locales par marque ou station, en €/L ou pourcentage, avec exceptions par station.
+• Prix finaux sur la carte, la liste, l’itinéraire et les ravitaillements.
+• Visite guidée des principaux contrôles.
+• Réglages unifiés des données et de la confidentialité pour permissions, sauvegardes et téléchargements.
+• Légende de la carte, carburant de repli et améliorations des fiches et itinéraires.
+• Anglais, espagnol, français, croate, italien, portugais et slovène.

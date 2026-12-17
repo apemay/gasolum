@@ -482,4 +482,5 @@ Sono consentiti solo URL https.</string>
     <string name="tour_step_controls_body">Cambia carburante, attiva o disattiva gli sconti con un tocco e filtra per stazioni aperte o deviazione massima.</string>
     <string name="settings_tour_title">Tour rapido</string>
     <string name="settings_tour_summary">Rivedi i principali controlli dell’app.</string>
+    <string name="about_legal_disclaimer">Gasolum è un progetto indipendente open source e non è affiliato a enti governativi, marchi di carburante, fornitori di dati sui carburanti o servizi di mappe e percorsi di terze parti citati.</string>
 </resources>

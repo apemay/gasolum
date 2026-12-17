@@ -4,9 +4,9 @@
 
 # Gasolum
 
-**Precios oficiales de carburante y desvíos reales calculados en el móvil para España, Francia, Portugal, Italia, Eslovenia y Croacia.**
+**Precios oficiales de carburante y desvíos reales calculados en el móvil en el sur de Europa.**
 
-Android nativo · software libre (GPLv3) · sin anuncios, rastreadores ni servidores propios.
+Android nativo · código abierto (GPLv3) · sin anuncios, sin rastreadores, sin servidores propios.
 
 **Español** · [**English**](README.md)
 
@@ -27,10 +27,10 @@ Hay decenas de apps de precios de carburante en Android. La mayoría comparte lo
 
 **Gasolum se creó para solucionarlo:**
 
-- **Desvíos reales, no mentiras en línea recta.** Una gasolinera a 300 metros al otro lado de la mediana de una autovía puede costarte 10 minutos. Gasolum calcula el tiempo y la distancia extra reales de salir de tu ruta, repostar y volver a ella, directamente en tu móvil y 100 % sin conexión.
+- **Desvíos reales, no mentiras en línea recta.** Una gasolinera a 300 metros al otro lado de la mediana de una autovía puede costarte 10 minutos. Gasolum calcula el tiempo y la distancia extra reales de salir de tu ruta, repostar y volver a ella directamente en tu móvil. Las rutas se calculan en local con BRouter, así que, una vez cacheados los segmentos necesarios, el cálculo de rutas y desvíos funciona sin conexión.
 - **Sin anuncios, cuentas ni rastreo.** Abre la app, consulta el precio y conduce. Cero telemetría, cero analíticas y ningún servidor propio que recoja tus rutas o tu ubicación.
 - **Pensada para viajes transfronterizos.** Un mapa unificado con precios oficiales de **España, Francia, Portugal, Italia, Eslovenia y Croacia**; no necesitas instalar otra app local cada vez que cruzas una frontera.
-- **Uso sin conexión opcional.** Puedes descargar mapas por región para buscar direcciones y calcular rutas o desvíos sin gastar datos móviles ni depender de cobertura.
+- **Rutas sin conexión, calculadas en local.** Las rutas y los desvíos se calculan en local con BRouter una vez cacheados en el dispositivo los segmentos de carretera necesarios. La búsqueda de municipios y gasolineras funciona sin conexión; la de calles requiere el índice opcional de calles sin conexión. Las teselas del mapa y los precios oficiales actualizados siguen necesitando conexión.
 - **Nativa, rápida y de código abierto.** Escrita desde cero en Kotlin y Jetpack Compose (Material 3) con MapLibre. Licencia **GPLv3**.
 
 ## Países disponibles
@@ -60,6 +60,9 @@ Precios de carburante en directo descargados directamente de fuentes oficiales, 
 ## Más funciones incluidas
 
 - **Vehículos y repostajes:** Gestiona varios vehículos (consumo, capacidad del depósito y repostaje habitual), registra tus repostajes y consulta el ahorro estimado frente al precio medio local.
+- **Descuentos de carburante personalizados:** Crea reglas locales por marca o por una gasolinera concreta. Usa importes fijos en €/L o porcentajes, todos los combustibles o una selección y una excepción o exclusión por estación. Los precios finales se usan en el mapa, la lista, la ruta y los repostajes.
+- **Tour guiado inicial:** Un recorrido de cuatro pasos explica los controles principales en el primer uso; puedes repetirlo desde **Ajustes → Avanzado → Guía rápida**.
+- **Datos y privacidad en un solo lugar:** Ajustes reúne permisos, controles de datos en línea y sin conexión, consultas a OpenStreetMap, descargas de mapas y rutas, copias de seguridad y gestión de caché.
 - **Colores de precio inteligentes:** Destaca las gasolineras baratas y caras usando la escala propia de cada país o una escala unificada al cruzar fronteras.
 - **Servicios de OpenStreetMap (opcional):** Consulta si una estación tiene aseos, tienda, lavado, aire, agua o acceso para autocaravanas (desactivado por defecto; más detalles en [Privacidad](#privacidad)).
 
@@ -83,7 +86,7 @@ Gasolum no tiene cuentas, anuncios, rastreadores ni servidores propios. Todo se 
 - **Ubicación:** solo se usa para centrar el mapa y encontrar gasolineras cercanas; nunca se envía a ningún sitio.
 - **Rutas y desvíos:** se calculan 100 % en local con **BRouter** una vez descargados los segmentos de navegación. Tus rutas nunca salen del móvil.
 - **Red:** se usa estrictamente para descargar precios oficiales, teselas de mapa (OpenFreeMap / Esri satélite), búsquedas opcionales de direcciones con Photon y —solo si se activa— consultas de servicios de OpenStreetMap mediante Overpass. Estos servicios reciben tu IP y, en el caso de Overpass, las coordenadas de la gasolinera; las consultas opcionales se pueden desactivar en Ajustes.
-- **Copias de seguridad:** archivos JSON exportados e importados localmente mediante el selector de archivos de Android. Incluyen ajustes, favoritos, estado de navegación, vehículos e historial de repostajes; los precios descargados y los mapas no se incluyen.
+- **Copias de seguridad:** archivos JSON exportados e importados localmente mediante el selector de archivos de Android. Incluyen ajustes, favoritos, estado de navegación, vehículos, historial de repostajes y reglas de descuento.
 
 
 ## Instalación
@@ -107,7 +110,7 @@ Consulta [`docs/publishing.md`](docs/publishing.md) para las compilaciones firma
 
 - **Errores y solicitudes de nuevas funciones:** abre una incidencia en **[GitHub Issues](https://github.com/apemay/gasolum/issues)**.
 - **Fuentes oficiales:** informa de fuentes caídas o propón portales gubernamentales abiertos para nuevos países mediante una incidencia.
-- **Traducciones:** ayuda a traducir Gasolum a más idiomas abriendo una incidencia.
+- **Traducciones:** la interfaz ya está disponible en 7 idiomas: English, Español, Français, Hrvatski, Italiano, Português y Slovenščina. Ayuda a mejorar las traducciones existentes o a añadir más abriendo una incidencia.
 
 
 
@@ -120,4 +123,4 @@ Gasolum es software libre con licencia **[GNU GPL v3.0](LICENSE)**. Si te ahorra
 
 ---
 
-<sub>Gasolum es un proyecto independiente de código abierto y no está afiliado a ninguna agencia gubernamental, proveedor de datos de carburante ni servicio de mapas o rutas de terceros mencionado.</sub>
+<sub>Gasolum es un proyecto independiente de código abierto y no está afiliado con ningún organismo oficial, marca de carburante, proveedor de datos ni servicio externo de mapas o rutas mencionado.</sub>

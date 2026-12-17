@@ -1,14 +1,17 @@
 Gasolum affiche les prix officiels des carburants d’Espagne (MITECO), de France (Roulez-Éco), du Portugal (DGEG), d’Italie (MIMIT), de Slovénie (Goriva.si) et de Croatie (MZOE), et trouve les stations les moins chères près de vous ou sur votre trajet, en calculant le vrai détour sur votre téléphone.
 
-• Prix officiels téléchargés directement depuis les sources publiques. Sans compte, sans publicité, sans traqueur ni analyse d’usage.
-• Stations proches triées par prix ou distance, avec un rayon configurable.
-• Mode itinéraire : choisissez le départ et l’arrivée et voyez les stations du trajet avec le temps et la distance supplémentaires réels de chaque arrêt, pas une estimation à vol d’oiseau.
+• Prix officiels téléchargés directement depuis les sources publiques. Sans compte, sans publicité, sans traqueur, sans analyse d’usage et sans serveur propre.
+• Stations proches triées par prix ou distance, avec rayon configurable et filtres d’horaires et de favoris.
+• Mode itinéraire avec le temps et la distance supplémentaires réels de chaque arrêt, pas une estimation à vol d’oiseau.
+• Règles de remise locales par marque ou station précise : montant fixe en €/L ou pourcentage, tous les carburants ou une sélection, avec exceptions ou exclusions par station. Les prix finaux sont utilisés sur la carte, la liste, l’itinéraire et les ravitaillements.
+• Plusieurs véhicules, historique des ravitaillements, économies estimées et sauvegardes JSON incluant réglages, favoris, navigation, véhicules, ravitaillements et règles de remise.
+• Visite guidée des contrôles principaux au premier lancement, rejouable depuis les réglages.
+• Réglages données et confidentialité pour les autorisations, recherches en ligne, services OpenStreetMap, données de cartes et d’itinéraires, téléchargements et gestion du cache.
+• Services OpenStreetMap optionnels dans les stations : toilettes, boutique, lavage, air, eau et accès camping-cars.
+• Itinéraires hors ligne avec BRouter une fois les segments nécessaires mis en cache. La recherche de communes et de stations fonctionne hors ligne ; celle de rues nécessite l’index de rues hors ligne facultatif. Les tuiles de carte et les prix officiels actualisés nécessitent toujours une connexion.
+• Échelles de couleurs par pays ou entre les pays sélectionnés, avec légende de la carte et carburant de repli.
 • Compatible avec votre application de navigation : OsmAnd, Organic Maps, Google Maps, Waze…, y compris les itinéraires avec arrêt.
-• Plusieurs véhicules, historique des ravitaillements et économies estimées, avec une sauvegarde JSON de toutes les données utilisateur.
-• Services OpenStreetMap optionnels dans les stations (toilettes, boutique, lavage, air, eau, accès camping-cars).
-• Échelles de couleurs par pays ou entre les pays sélectionnés.
-• Carte MapLibre avec des styles libres basés sur OpenStreetMap.
-• Recherche d’adresses hors ligne : téléchargez une région et cherchez rues et communes sans internet.
-• Anglais, espagnol, portugais, français, italien, slovène et croate.
+• Carte MapLibre avec des styles libres basés sur OpenStreetMap et imagerie satellite facultative.
+• Interface en anglais, espagnol, français, croate, italien, portugais et slovène.
 
 Gasolum est un logiciel libre (GPLv3). Son code est public et il n’a aucun serveur propre : chaque téléchargement va de la source officielle à votre téléphone.

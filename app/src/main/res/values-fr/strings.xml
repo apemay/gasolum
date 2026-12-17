@@ -482,4 +482,5 @@ Seules les URL https sont autorisées.</string>
     <string name="tour_step_controls_body">Changez de carburant, activez ou désactivez vos remises d’un geste et filtrez par stations ouvertes ou détour maximal.</string>
     <string name="settings_tour_title">Visite rapide</string>
     <string name="settings_tour_summary">Revoyez les principaux contrôles de l’application.</string>
+    <string name="about_legal_disclaimer">Gasolum est un projet indépendant à code source ouvert et n’est affilié à aucune agence gouvernementale, marque de carburant, fournisseur de données sur les carburants ni service de cartographie ou d’itinéraires tiers mentionné.</string>
 </resources>

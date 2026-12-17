@@ -483,4 +483,5 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="tour_step_controls_body">Zamenjajte gorivo, vklopite ali izklopite popuste z enim dotikom in filtrirajte po odprtih črpalkah ali največjem ovinku.</string>
     <string name="settings_tour_title">Hitri ogled</string>
     <string name="settings_tour_summary">Ponovno si oglejte glavne kontrolnike aplikacije.</string>
+    <string name="about_legal_disclaimer">Gasolum je neodvisen projekt odprte kode in ni povezan z nobeno vladno agencijo, blagovno znamko goriva, ponudnikom podatkov o gorivih ali omenjeno storitvijo zemljevidov in načrtovanja poti.</string>
 </resources>

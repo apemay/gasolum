@@ -1,0 +1,8 @@
+Versione 1.0.0
+
+• Sconti locali per marca o stazione, in €/L o percentuale, con eccezioni per stazione.
+• Prezzi finali su mappa, elenco, percorso e rifornimenti.
+• Tour guidato dei controlli principali.
+• Impostazioni unificate di dati e privacy per autorizzazioni, backup e download.
+• Legenda della mappa, carburante alternativo e rifiniture di stazioni e percorsi.
+• Inglese, spagnolo, francese, croato, italiano, portoghese e sloveno.

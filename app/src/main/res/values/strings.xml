@@ -481,4 +481,5 @@ Only HTTPS URLs are allowed.</string>
     <string name="tour_step_controls_body">Switch fuel, turn your discounts on or off with one tap and filter by open stations or maximum detour.</string>
     <string name="settings_tour_title">Quick tour</string>
     <string name="settings_tour_summary">See the main controls of the app again.</string>
+    <string name="about_legal_disclaimer">Gasolum is an independent open-source project and is not affiliated with any government agency, fuel brand, fuel data provider, or third-party mapping and routing service mentioned.</string>
 </resources>
