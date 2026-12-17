@@ -96,6 +96,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.apemay.gasolum.R
 import io.github.apemay.gasolum.ui.profile.RefuelDialog
 import io.github.apemay.gasolum.ui.profile.RefuelViewModel
+import io.github.apemay.gasolum.ui.settings.SettingsViewModel
+import io.github.apemay.gasolum.ui.settings.settingsViewModelFactory
 import io.github.apemay.gasolum.ui.profile.refuelViewModelFactory
 import io.github.apemay.gasolum.core.domain.Country
 import io.github.apemay.gasolum.core.domain.FuelType
@@ -143,6 +145,7 @@ import io.github.apemay.gasolum.ui.components.MapPickOverlay
 import io.github.apemay.gasolum.ui.components.PlaceDropdown
 import io.github.apemay.gasolum.ui.components.PlaceField
 import io.github.apemay.gasolum.ui.components.MapControl
+import io.github.apemay.gasolum.ui.components.DiscountRuleDialog
 import io.github.apemay.gasolum.ui.components.MapAttribution
 import io.github.apemay.gasolum.ui.components.PriceLegendButton
 import io.github.apemay.gasolum.ui.components.PriceLegendSheet
@@ -177,6 +180,7 @@ fun RouteScreen(
 ) {
     val viewModel: RouteViewModel = viewModel(factory = routeViewModelFactory())
     val state by viewModel.state.collectAsState()
+    val settingsViewModel: SettingsViewModel = viewModel(factory = settingsViewModelFactory())
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val favoriteRemoval = rememberFavoriteRemovalController(snackbarHostState, scope)
@@ -194,6 +198,7 @@ fun RouteScreen(
         }
     } == true
     var selectedStation by remember { mutableStateOf<Station?>(null) }
+    var discountStation by remember { mutableStateOf<Station?>(null) }
     var renameTarget by remember { mutableStateOf<FavoriteRenameTarget?>(null) }
     var focusedField by remember { mutableStateOf<PickMode?>(null) }
     var mapCenter by remember { mutableStateOf<GeoPoint?>(null) }
@@ -547,9 +552,30 @@ fun RouteScreen(
                 osmDetailsEnabled = state.osmFacilitiesEnabled,
                 onNavigate = { viewModel.openStation(station) },
                 onAddRefuel = { refuelStation = station },
+                onConfigureDiscount = {
+                    selectedStation = null
+                    discountStation = station
+                },
                 onDismiss = { selectedStation = null },
             )
         }
+    }
+
+    discountStation?.let { station ->
+        val key = "${station.id.country.isoCode}:${station.id.sourceId}"
+        DiscountRuleDialog(
+            initial = state.discountRules.firstOrNull { it.stationKey == key },
+            stationKey = key,
+            stationName = station.officialName(),
+            stationBrand = station.brand,
+            existingRules = state.discountRules,
+            discountsEnabled = state.discountsEnabled,
+            onDismiss = { discountStation = null },
+            onSave = { rule ->
+                settingsViewModel.saveDiscountRule(rule)
+                discountStation = null
+            },
+        )
     }
 
     refuelStation?.let { station ->

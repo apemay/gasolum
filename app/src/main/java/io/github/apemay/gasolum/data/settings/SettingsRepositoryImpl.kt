@@ -16,6 +16,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.apemay.gasolum.core.domain.AppSettings
 import io.github.apemay.gasolum.core.domain.Country
+import io.github.apemay.gasolum.core.domain.DiscountRule
 import io.github.apemay.gasolum.core.domain.FavoriteLocation
 import io.github.apemay.gasolum.core.domain.FavoriteRoute
 import io.github.apemay.gasolum.core.domain.FuelType
@@ -81,12 +82,17 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
             preferences[PRICE_RANKING_ALL_COUNTRIES] = updated.priceRankingAllCountries
             preferences[VEHICLES] = Json.encodeToString(updated.vehicles)
             preferences[ACTIVE_VEHICLE_ID] = updated.activeVehicleId.orEmpty()
+            preferences[DISCOUNTS_ENABLED] = updated.discountsEnabled
+            preferences[DISCOUNT_RULES] = Json.encodeToString(updated.discountRules)
         }
     }
 
     private fun Preferences.toSettings(): AppSettings {
         val vehicles = this[VEHICLES]?.let { raw ->
             runCatching { Json.decodeFromString<List<VehicleProfile>>(raw) }.getOrNull()
+        } ?: emptyList()
+        val discountRules = this[DISCOUNT_RULES]?.let { raw ->
+            runCatching { Json.decodeFromString<List<DiscountRule>>(raw) }.getOrNull()
         } ?: emptyList()
         val storedActiveId = this[ACTIVE_VEHICLE_ID]?.takeIf { it.isNotBlank() }
         return AppSettings(
@@ -155,6 +161,8 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         vehicles = vehicles,
         activeVehicleId = storedActiveId?.takeIf { id -> vehicles.any { it.id == id } }
             ?: vehicles.firstOrNull()?.id,
+        discountsEnabled = this[DISCOUNTS_ENABLED] ?: false,
+        discountRules = discountRules,
     )
     }
 
@@ -199,5 +207,7 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         val PRICE_RANKING_ALL_COUNTRIES = booleanPreferencesKey("price_ranking_all_countries")
         val VEHICLES = stringPreferencesKey("vehicles")
         val ACTIVE_VEHICLE_ID = stringPreferencesKey("active_vehicle_id")
+        val DISCOUNTS_ENABLED = booleanPreferencesKey("discounts_enabled")
+        val DISCOUNT_RULES = stringPreferencesKey("discount_rules")
     }
 }

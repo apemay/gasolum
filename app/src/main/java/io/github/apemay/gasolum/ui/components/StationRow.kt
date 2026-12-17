@@ -168,14 +168,24 @@ internal fun StationRow(
                 horizontalAlignment = Alignment.End,
                 modifier = Modifier.widthIn(max = 140.dp),
             ) {
-                Text(
-                    text = price?.let {
-                        "${formatPrice(it.price.value)} €/${unitSuffix(it.unit)}"
-                    } ?: "—",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = price?.let {
+                            "${formatPrice(it.price.value)} €/${unitSuffix(it.unit)}"
+                        } ?: "—",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                    )
+                    if (price?.appliedDiscount != null) {
+                        Icon(
+                            imageVector = PercentIcon,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.size(14.dp).padding(start = 2.dp),
+                        )
+                    }
+                }
                 fuel?.let {
                     Text(
                         text = fuelLabel(it),

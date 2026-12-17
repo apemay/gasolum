@@ -10,6 +10,7 @@ import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
 import io.github.apemay.gasolum.core.domain.AppSettings
 import io.github.apemay.gasolum.core.domain.Country
+import io.github.apemay.gasolum.core.domain.DiscountRule
 import io.github.apemay.gasolum.core.domain.FavoriteLocation
 import io.github.apemay.gasolum.core.domain.FavoriteRoute
 import io.github.apemay.gasolum.core.domain.FuelType
@@ -35,7 +36,7 @@ import kotlinx.serialization.json.Json
 @Serializable
 data class SettingsBackup(
     val app: String = "gasolum",
-    val version: Int = 4,
+    val version: Int = 5,
     val createdAt: String,
     val settings: SettingsBackupData,
     val navigation: NavigationBackupData? = null,
@@ -139,6 +140,8 @@ data class SettingsBackupData(
     val vehicles: List<BackupVehicle>? = null,
     val activeVehicleId: String? = null,
     val onboardingDone: Boolean? = null,
+    val discountsEnabled: Boolean? = null,
+    val discountRules: List<DiscountRule>? = null,
 )
 
 class BackupManager(
@@ -261,6 +264,8 @@ class BackupManager(
                     } ?: current.vehicles,
                     activeVehicleId = if (data.vehicles != null) data.activeVehicleId else current.activeVehicleId,
                     onboardingDone = data.onboardingDone ?: current.onboardingDone,
+                    discountsEnabled = data.discountsEnabled ?: current.discountsEnabled,
+                    discountRules = data.discountRules ?: current.discountRules,
                 ).let { restored ->
                     val active = restored.activeVehicle
                     if (active == null) restored else restored.withPrimaryFuel(active.fuel)
@@ -374,6 +379,8 @@ class BackupManager(
         vehicles = vehicles.map { it.toBackupVehicle() },
         activeVehicleId = activeVehicleId,
         onboardingDone = onboardingDone,
+        discountsEnabled = discountsEnabled,
+        discountRules = discountRules,
     )
 }
 

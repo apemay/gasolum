@@ -46,6 +46,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -53,6 +54,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.apemay.gasolum.R
 import io.github.apemay.gasolum.core.domain.FuelPrice
@@ -69,6 +71,8 @@ import io.github.apemay.gasolum.data.navigation.MapViewMode
 import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
 import io.github.apemay.gasolum.data.routing.NavigatorHandoff
 import io.github.apemay.gasolum.ui.components.BackButton
+import io.github.apemay.gasolum.ui.components.DiscountRuleDialog
+import io.github.apemay.gasolum.ui.components.PercentIcon
 import io.github.apemay.gasolum.ui.components.FavoriteKind
 import io.github.apemay.gasolum.ui.components.FavoriteRemovalDialog
 import io.github.apemay.gasolum.ui.components.FavoriteRenameDialog
@@ -83,7 +87,7 @@ import java.util.Locale
 import kotlinx.coroutines.launch
 import org.koin.core.context.GlobalContext
 
-private enum class ProfileSection { Favorites, Refuelings }
+private enum class ProfileSection { Favorites, Refuelings, Discounts }
 private enum class FavoriteSection { Stations, Locations, Routes }
 private enum class Endpoint { Origin, Destination }
 
@@ -92,6 +96,7 @@ private enum class Endpoint { Origin, Destination }
 fun UserScreen(
     onBack: () -> Unit,
     startInRefuelings: Boolean = false,
+    startInDiscounts: Boolean = false,
     onOpenVehicles: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -104,11 +109,16 @@ fun UserScreen(
     val scope = rememberCoroutineScope()
     var sectionName by rememberSaveable {
         mutableStateOf(
-            if (startInRefuelings) ProfileSection.Refuelings.name else ProfileSection.Favorites.name,
+            when {
+                startInDiscounts -> ProfileSection.Discounts.name
+                startInRefuelings -> ProfileSection.Refuelings.name
+                else -> ProfileSection.Favorites.name
+            },
         )
     }
     var favoriteSectionName by rememberSaveable { mutableStateOf(FavoriteSection.Stations.name) }
     var selectedStation by remember { mutableStateOf<Station?>(null) }
+    var discountStation by remember { mutableStateOf<Station?>(null) }
     var refuelStation by remember { mutableStateOf<Station?>(null) }
     var refuelEditing by remember { mutableStateOf<RefuelEntry?>(null) }
     var refuelDeleting by remember { mutableStateOf<RefuelEntry?>(null) }
@@ -193,9 +203,27 @@ fun UserScreen(
                 modifier = Modifier.weight(1f),
                 onClick = { sectionName = ProfileSection.Refuelings.name },
             )
+            ProfileTab(
+                label = stringResource(R.string.profile_tab_discounts),
+                iconVector = PercentIcon,
+                active = section == ProfileSection.Discounts,
+                modifier = Modifier.weight(1f),
+                onClick = { sectionName = ProfileSection.Discounts.name },
+            )
         }
 
-        if (section == ProfileSection.Refuelings) {
+        if (section == ProfileSection.Discounts) {
+            DiscountsTab(
+                rules = state.settings.discountRules,
+                enabled = state.settings.discountsEnabled,
+                onEnabledChange = viewModel::setDiscountsEnabled,
+                onSave = viewModel::saveDiscountRule,
+                onDelete = { viewModel.deleteDiscountRule(it.id) },
+                onToggleRule = { rule, enabled ->
+                    viewModel.setDiscountRuleEnabled(rule.id, enabled)
+                },
+            )
+        } else if (section == ProfileSection.Refuelings) {
             RefuelHistoryTab(
                 entries = refuelEntries,
                 vehicles = state.settings.vehicles,
@@ -455,6 +483,10 @@ fun UserScreen(
                 },
                 activeVehicle = state.settings.activeVehicle,
                 osmDetailsEnabled = state.settings.osmFacilitiesEnabled,
+                onConfigureDiscount = {
+                    selectedStation = null
+                    discountStation = station
+                },
                 onToggleFavorite = {
                     selectedStation = null
                     favoriteRemoval.removeFavoriteStation(key)
@@ -470,6 +502,23 @@ fun UserScreen(
             )
         }
     }
+    discountStation?.let { station ->
+        val key = "${station.id.country.isoCode}:${station.id.sourceId}"
+        DiscountRuleDialog(
+            initial = state.settings.discountRules.firstOrNull { it.stationKey == key },
+            stationKey = key,
+            stationName = station.officialName(),
+            stationBrand = station.brand,
+            existingRules = state.settings.discountRules,
+            discountsEnabled = state.settings.discountsEnabled,
+            onDismiss = { discountStation = null },
+            onSave = { rule ->
+                viewModel.saveDiscountRule(rule)
+                discountStation = null
+            },
+        )
+    }
+
     refuelStation?.let { station ->
         RefuelDialog(
             station = station,
@@ -601,6 +650,7 @@ private fun priceLabel(price: FuelPrice): String {
 private fun ProfileTab(
     label: String,
     iconRes: Int? = null,
+    iconVector: ImageVector? = null,
     active: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -618,21 +668,34 @@ private fun ProfileTab(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 10.dp),
         ) {
-            iconRes?.let { icon ->
+            if (iconVector != null) {
                 Icon(
-                    painter = painterResource(icon),
+                    imageVector = iconVector,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                 )
+            } else {
+                iconRes?.let { icon ->
+                    Icon(
+                        painter = painterResource(icon),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
             }
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
+                fontSize = 12.sp,
                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.padding(start = if (iconRes != null) 6.dp else 0.dp),
+                modifier = Modifier.padding(
+                    start = if (iconRes != null || iconVector != null) 6.dp else 0.dp,
+                ),
             )
         }
     }

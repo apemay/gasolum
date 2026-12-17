@@ -11,6 +11,8 @@ import io.github.apemay.gasolum.core.domain.AppSettings
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import io.github.apemay.gasolum.core.domain.Country
+import io.github.apemay.gasolum.core.domain.DiscountEngine
+import io.github.apemay.gasolum.core.domain.DiscountRule
 import io.github.apemay.gasolum.core.domain.GeocodingRepository
 import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.core.domain.MapTheme
@@ -90,7 +92,10 @@ class SettingsViewModel(
                     val country = Country.entries.firstOrNull { it.isoCode == parts[0] } ?: return@mapNotNull null
                     StationId(country, parts[1])
                 }
-                val details = runCatching { stations.byIds(ids) }.getOrDefault(emptyList())
+                val details = DiscountEngine.applyAll(
+                    runCatching { stations.byIds(ids) }.getOrDefault(emptyList()),
+                    settings,
+                )
                 _state.update {
                     it.copy(
                         settings = settings,
@@ -141,6 +146,49 @@ class SettingsViewModel(
             runCatching { snapshots.get(country) }.getOrNull()
         }.maxOfOrNull { (it.officialUpdatedAt ?: it.fetchedAt).toEpochMilliseconds() }
         _state.update { it.copy(lastPriceUpdateAt = latest) }
+    }
+
+    fun setDiscountsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.update { it.copy(discountsEnabled = enabled) }
+        }
+    }
+
+    fun saveDiscountRule(rule: DiscountRule) {
+        viewModelScope.launch {
+            repository.update { current ->
+                val existing = current.discountRules
+                val index = existing.indexOfFirst { it.id == rule.id }
+                val updated = if (index >= 0) {
+                    existing.toMutableList().also { it[index] = rule }
+                } else {
+                    existing + rule
+                }
+                current.copy(discountRules = updated)
+            }
+        }
+    }
+
+    fun setDiscountRuleEnabled(id: String, enabled: Boolean) {
+        saveDiscountRuleUpdate { rule ->
+            if (rule.id == id) rule.copy(enabled = enabled) else rule
+        }
+    }
+
+    fun deleteDiscountRule(id: String) {
+        viewModelScope.launch {
+            repository.update { current ->
+                current.copy(discountRules = current.discountRules.filterNot { it.id == id })
+            }
+        }
+    }
+
+    private fun saveDiscountRuleUpdate(transform: (DiscountRule) -> DiscountRule) {
+        viewModelScope.launch {
+            repository.update { current ->
+                current.copy(discountRules = current.discountRules.map(transform))
+            }
+        }
     }
 
     fun updateMapStyleDraft(value: String) {

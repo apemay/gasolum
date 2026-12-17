@@ -17,6 +17,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Typeface
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
@@ -304,7 +305,12 @@ fun StationMapView(
     }
 }
 
-internal fun pinBitmap(context: Context, color: Int, striped: Boolean = false): Bitmap {
+internal fun pinBitmap(
+    context: Context,
+    color: Int,
+    striped: Boolean = false,
+    discounted: Boolean = false,
+): Bitmap {
     val density = context.resources.displayMetrics.density
     val size = (38 * density).toInt().coerceAtLeast(48)
     val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
@@ -355,6 +361,35 @@ internal fun pinBitmap(context: Context, color: Int, striped: Boolean = false): 
         icon.setBounds(leftIcon, topIcon, leftIcon + iconSize, topIcon + iconSize)
         icon.draw(canvas)
     }
+    if (discounted) {
+        val badgeRadius = size * 0.19f
+        val badgeX = cx + r * 0.92f
+        val badgeY = cy - r * 0.52f
+        val badgeFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = 0xFFF2C46D.toInt()
+            style = Paint.Style.FILL
+        }
+        canvas.drawCircle(badgeX, badgeY, badgeRadius, badgeFill)
+        val badgeBorder = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = android.graphics.Color.WHITE
+            style = Paint.Style.STROKE
+            strokeWidth = size * 0.035f
+        }
+        canvas.drawCircle(badgeX, badgeY, badgeRadius, badgeBorder)
+        val percent = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = 0xFF143624.toInt()
+            textSize = size * 0.25f
+            typeface = Typeface.DEFAULT_BOLD
+            textAlign = Paint.Align.CENTER
+        }
+        val metrics = percent.fontMetrics
+        canvas.drawText(
+            "%",
+            badgeX,
+            badgeY - (metrics.ascent + metrics.descent) / 2,
+            percent,
+        )
+    }
     return bitmap
 }
 
@@ -393,6 +428,10 @@ private fun updateStations(
         feature.addNumberProperty(PROPERTY_TIER, tier)
         feature.addNumberProperty(PROPERTY_CLUSTER_TIER, if (tier >= 0) tier else 0)
         feature.addNumberProperty(PROPERTY_CLUSTER_PRICED, if (tier >= 0) 1 else 0)
+        feature.addNumberProperty(
+            PROPERTY_DISCOUNTED,
+            if (priceFuel?.let { station.priceOf(it)?.appliedDiscount != null } == true) 1 else 0,
+        )
         feature
     }
     val collection = FeatureCollection.fromFeatures(features)
@@ -458,7 +497,7 @@ private fun updateStations(
                 PropertyFactory.textIgnorePlacement(true),
             ),
     )
-    val iconExpression = Expression.match(
+    val baseIconExpression = Expression.match(
         Expression.get(PROPERTY_TIER),
         Expression.literal(0), Expression.literal(PIN_VERY_CHEAP),
         Expression.literal(1), Expression.literal(PIN_CHEAP),
@@ -466,6 +505,20 @@ private fun updateStations(
         Expression.literal(3), Expression.literal(PIN_EXPENSIVE),
         Expression.literal(4), Expression.literal(PIN_VERY_EXPENSIVE),
         Expression.literal(PIN_NEUTRAL),
+    )
+    val discountedIconExpression = Expression.match(
+        Expression.get(PROPERTY_TIER),
+        Expression.literal(0), Expression.literal(PIN_VERY_CHEAP_DISCOUNT),
+        Expression.literal(1), Expression.literal(PIN_CHEAP_DISCOUNT),
+        Expression.literal(2), Expression.literal(PIN_MID_DISCOUNT),
+        Expression.literal(3), Expression.literal(PIN_EXPENSIVE_DISCOUNT),
+        Expression.literal(4), Expression.literal(PIN_VERY_EXPENSIVE_DISCOUNT),
+        Expression.literal(PIN_NEUTRAL_DISCOUNT),
+    )
+    val iconExpression = Expression.match(
+        Expression.get(PROPERTY_DISCOUNTED),
+        Expression.literal(1), discountedIconExpression,
+        baseIconExpression,
     )
     style.addLayer(
         SymbolLayer(STATION_LAYER, SOURCE_ID)
@@ -610,13 +663,19 @@ private fun circlePolygon(center: GeoPoint, radiusMetres: Int): Polygon {
 }
 
 private fun ensurePinImages(context: Context, style: Style) {
-    if (style.getImage(PIN_CHEAP) != null) return
+    if (style.getImage(PIN_CHEAP_DISCOUNT) != null) return
     style.addImage(PIN_VERY_CHEAP, pinBitmap(context, COLOR_VERY_CHEAP))
     style.addImage(PIN_CHEAP, pinBitmap(context, COLOR_CHEAP))
     style.addImage(PIN_MID, pinBitmap(context, COLOR_MID))
     style.addImage(PIN_EXPENSIVE, pinBitmap(context, COLOR_EXPENSIVE))
     style.addImage(PIN_VERY_EXPENSIVE, pinBitmap(context, COLOR_VERY_EXPENSIVE))
     style.addImage(PIN_NEUTRAL, pinBitmap(context, COLOR_NEUTRAL))
+    style.addImage(PIN_VERY_CHEAP_DISCOUNT, pinBitmap(context, COLOR_VERY_CHEAP, discounted = true))
+    style.addImage(PIN_CHEAP_DISCOUNT, pinBitmap(context, COLOR_CHEAP, discounted = true))
+    style.addImage(PIN_MID_DISCOUNT, pinBitmap(context, COLOR_MID, discounted = true))
+    style.addImage(PIN_EXPENSIVE_DISCOUNT, pinBitmap(context, COLOR_EXPENSIVE, discounted = true))
+    style.addImage(PIN_VERY_EXPENSIVE_DISCOUNT, pinBitmap(context, COLOR_VERY_EXPENSIVE, discounted = true))
+    style.addImage(PIN_NEUTRAL_DISCOUNT, pinBitmap(context, COLOR_NEUTRAL, discounted = true))
 }
 
 private fun overviewCenter(countries: Set<Country>): GeoPoint = when {
@@ -663,12 +722,19 @@ internal const val PIN_MID = "pin-mid"
 internal const val PIN_EXPENSIVE = "pin-expensive"
 internal const val PIN_VERY_EXPENSIVE = "pin-very-expensive"
 internal const val PIN_NEUTRAL = "pin-neutral"
+private const val PIN_VERY_CHEAP_DISCOUNT = "pin-very-cheap-discount"
+private const val PIN_CHEAP_DISCOUNT = "pin-cheap-discount"
+private const val PIN_MID_DISCOUNT = "pin-mid-discount"
+private const val PIN_EXPENSIVE_DISCOUNT = "pin-expensive-discount"
+private const val PIN_VERY_EXPENSIVE_DISCOUNT = "pin-very-expensive-discount"
+private const val PIN_NEUTRAL_DISCOUNT = "pin-neutral-discount"
 internal const val COLOR_VERY_CHEAP = 0xFF1B5E20.toInt()
 internal const val COLOR_CHEAP = 0xFF43A047.toInt()
 internal const val COLOR_MID = 0xFFF9A825.toInt()
 internal const val COLOR_EXPENSIVE = 0xFFEF6C00.toInt()
 internal const val COLOR_VERY_EXPENSIVE = 0xFFC62828.toInt()
 internal const val COLOR_NEUTRAL = 0xFF607D8B.toInt()
+private const val PROPERTY_DISCOUNTED = "discounted"
 private const val PROPERTY_CLUSTER_COUNT = "point_count"
 private const val MAX_MARKERS = 25_000
 private const val MAX_ZOOM = 16.0

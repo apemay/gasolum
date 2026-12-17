@@ -118,6 +118,8 @@ import io.github.apemay.gasolum.ui.home.HomeStatus
 import io.github.apemay.gasolum.ui.home.HomeUiState
 import io.github.apemay.gasolum.ui.home.HomeViewModel
 import io.github.apemay.gasolum.ui.home.StationSort
+import io.github.apemay.gasolum.ui.components.DiscountQuickButton
+import io.github.apemay.gasolum.ui.components.DiscountRuleDialog
 import io.github.apemay.gasolum.ui.components.FieldIcon
 import io.github.apemay.gasolum.ui.components.PriceLegendButton
 import io.github.apemay.gasolum.ui.components.PriceLegendSheet
@@ -130,7 +132,9 @@ import io.github.apemay.gasolum.ui.components.FavoriteRenameTarget
 import io.github.apemay.gasolum.ui.components.FavoriteRemovalDialog
 import io.github.apemay.gasolum.ui.components.StationRow
 import io.github.apemay.gasolum.ui.components.rememberFavoriteRemovalController
+import io.github.apemay.gasolum.ui.settings.SettingsViewModel
 import io.github.apemay.gasolum.ui.settings.SwitchRow
+import io.github.apemay.gasolum.ui.settings.settingsViewModelFactory
 import io.github.apemay.gasolum.ui.components.PlaceDropdown
 import io.github.apemay.gasolum.ui.components.PlaceField
 import io.github.apemay.gasolum.ui.map.StationMapView
@@ -152,10 +156,12 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenFuels: () -> Unit,
     onOpenUser: () -> Unit,
+    onOpenDiscounts: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val viewModel: HomeViewModel = viewModel(factory = homeViewModelFactory())
     val state by viewModel.state.collectAsState()
+    val settingsViewModel: SettingsViewModel = viewModel(factory = settingsViewModelFactory())
     val refuelViewModel: RefuelViewModel = viewModel(factory = refuelViewModelFactory())
     var showMap by rememberSaveable { mutableStateOf(true) }
     var showRouteList by rememberSaveable { mutableStateOf(false) }
@@ -178,6 +184,7 @@ fun HomeScreen(
         viewModel.reloadNavigation()
     }
     var selected by remember { mutableStateOf<Station?>(null) }
+    var discountStation by remember { mutableStateOf<Station?>(null) }
     var renameTarget by remember { mutableStateOf<FavoriteRenameTarget?>(null) }
     var refuelStation by remember { mutableStateOf<Station?>(null) }
     var showLocationDialog by remember { mutableStateOf(false) }
@@ -350,6 +357,14 @@ fun HomeScreen(
                                 closeSearchDropdown()
                                 filtersOpen = true
                             },
+                            discountsEnabled = state.discountsEnabled,
+                            onDiscountClick = {
+                                if (state.discountRules.isEmpty()) {
+                                    onOpenDiscounts()
+                                } else {
+                                    viewModel.setDiscountsEnabled(!state.discountsEnabled)
+                                }
+                            },
                         )
                     },
                     modifier = Modifier.fillMaxSize(),
@@ -365,6 +380,14 @@ fun HomeScreen(
                     onOpenFilters = {
                         closeSearchDropdown()
                         filtersOpen = true
+                    },
+                    discountsEnabled = state.discountsEnabled,
+                    onDiscountClick = {
+                        if (state.discountRules.isEmpty()) {
+                            onOpenDiscounts()
+                        } else {
+                            viewModel.setDiscountsEnabled(!state.discountsEnabled)
+                        }
                     },
                 )
                 val movedFromSelection = mapCenter?.let { current ->
@@ -569,9 +592,30 @@ fun HomeScreen(
                 osmDetailsEnabled = state.osmFacilitiesEnabled,
                 onNavigate = { viewModel.openStation(station) },
                 onAddRefuel = { refuelStation = station },
+                onConfigureDiscount = {
+                    selected = null
+                    discountStation = station
+                },
                 onDismiss = { selected = null },
             )
         }
+    }
+
+    discountStation?.let { station ->
+        val key = "${station.id.country.isoCode}:${station.id.sourceId}"
+        DiscountRuleDialog(
+            initial = state.discountRules.firstOrNull { it.stationKey == key },
+            stationKey = key,
+            stationName = station.officialName(),
+            stationBrand = station.brand,
+            existingRules = state.discountRules,
+            discountsEnabled = state.discountsEnabled,
+            onDismiss = { discountStation = null },
+            onSave = { rule ->
+                settingsViewModel.saveDiscountRule(rule)
+                discountStation = null
+            },
+        )
     }
 
     refuelStation?.let { station ->
@@ -890,6 +934,8 @@ private fun CommonBar(
     onOpenFuels: () -> Unit,
     status: String?,
     onOpenFilters: () -> Unit,
+    discountsEnabled: Boolean = false,
+    onDiscountClick: (() -> Unit)? = null,
     busy: Boolean = false,
     stationCount: Int? = null,
     showMap: Boolean = true,
@@ -926,6 +972,12 @@ private fun CommonBar(
                         }
                     }
                 },
+            )
+        }
+        onDiscountClick?.let { click ->
+            DiscountQuickButton(
+                enabled = discountsEnabled,
+                onClick = click,
             )
         }
         Spacer(modifier = Modifier.weight(1f))

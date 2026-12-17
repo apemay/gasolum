@@ -47,6 +47,7 @@ fun AppRoot() {
     var fuelsReturn by remember { mutableStateOf(Screen.Home) }
     var countriesReturn by remember { mutableStateOf(Screen.Home) }
     var userStartInRefuelings by remember { mutableStateOf(false) }
+    var userStartInDiscounts by remember { mutableStateOf(false) }
 
     fun back(): Boolean = when (screen) {
         Screen.Home -> false
@@ -67,6 +68,12 @@ fun AppRoot() {
             onOpenFuels = { fuelsReturn = Screen.Home; screen = Screen.Fuels },
             onOpenUser = {
                 userStartInRefuelings = false
+                userStartInDiscounts = false
+                screen = Screen.User
+            },
+            onOpenDiscounts = {
+                userStartInRefuelings = false
+                userStartInDiscounts = true
                 screen = Screen.User
             },
         )
@@ -107,6 +114,7 @@ fun AppRoot() {
         Screen.User -> UserScreen(
             onBack = { back() },
             startInRefuelings = userStartInRefuelings,
+            startInDiscounts = userStartInDiscounts,
             onOpenVehicles = {
                 userStartInRefuelings = true
                 screen = Screen.Vehicles

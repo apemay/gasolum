@@ -8,6 +8,8 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.apemay.gasolum.core.domain.Country
+import io.github.apemay.gasolum.core.domain.DiscountEngine
+import io.github.apemay.gasolum.core.domain.DiscountRule
 import io.github.apemay.gasolum.core.domain.GeoMath
 import io.github.apemay.gasolum.core.domain.FavoriteLocation
 import io.github.apemay.gasolum.core.domain.FavoriteRoute
@@ -49,6 +51,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -59,6 +62,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class PickMode { Origin, Destination }
 
@@ -89,6 +93,8 @@ data class RouteUiState(
     val hideUnreachable: Boolean = true,
     val hideOverLimit: Boolean = false,
     val priceTiersByCountry: Map<Country, Map<FuelType, PriceTiers?>> = emptyMap(),
+    val discountsEnabled: Boolean = false,
+    val discountRules: List<DiscountRule> = emptyList(),
     val favoriteStations: Set<String> = emptySet(),
     val favoriteStationNames: Map<String, String> = emptyMap(),
     val favoriteLocations: List<FavoriteLocation> = emptyList(),
@@ -168,6 +174,8 @@ class RouteViewModel(
                 val countriesChanged = previous.countries != settings.countries
                 val filtersChanged = previous.openFilter != settings.openFilter
                 val rankingChanged = previous.priceRankingAllCountries != settings.priceRankingAllCountries
+                val discountsChanged = previous.discountsEnabled != settings.discountsEnabled ||
+                    previous.discountRules != settings.discountRules
                 _state.update {
                     it.copy(
                         countries = settings.countries,
@@ -192,11 +200,13 @@ class RouteViewModel(
                         activeVehicle = settings.activeVehicle,
                         osmFacilitiesEnabled = settings.osmFacilitiesEnabled,
                         priceRankingAllCountries = settings.priceRankingAllCountries,
+                        discountsEnabled = settings.discountsEnabled,
+                        discountRules = settings.discountRules,
                         routeDetourCount = settings.routeDetourCount,
                     )
                 }
                 lastRouteConfig = config
-                if ((configChanged || fuelChanged || countriesChanged || filtersChanged || rankingChanged) &&
+                if ((configChanged || fuelChanged || countriesChanged || filtersChanged || rankingChanged || discountsChanged) &&
                     previous.origin != null && previous.destination != null
                 ) {
                     scheduleRoute()
@@ -515,48 +525,81 @@ class RouteViewModel(
             all = stations.allFor(countries)
             attempts++
         }
-        val filtered = all
-            .filter { station ->
-                when (settings.openFilter) {
-                    OpenFilter.ALL -> true
-                    OpenFilter.OPEN -> stationOpening(station).state == StationOpenState.OPEN
-                    OpenFilter.CLOSED -> stationOpening(station).state == StationOpenState.CLOSED
+        val activeDiscounts = settings.discountsEnabled &&
+            settings.discountRules.any { it.enabled }
+        val pricePreparation = withContext(Dispatchers.Default) {
+            val pricedAll = if (activeDiscounts) DiscountEngine.applyAll(all, settings) else all
+            val filtered = pricedAll
+                .filter { station ->
+                    when (settings.openFilter) {
+                        OpenFilter.ALL -> true
+                        OpenFilter.OPEN -> stationOpening(station).state == StationOpenState.OPEN
+                        OpenFilter.CLOSED -> stationOpening(station).state == StationOpenState.CLOSED
+                    }
+                }
+            val tiersByCountry = if (!activeDiscounts) {
+                if (settings.priceRankingAllCountries) {
+                    val global = mapOf(
+                        fuel to runCatching { stations.priceTiers(countries, fuel) }.getOrNull(),
+                    )
+                    countries.associateWith { global }
+                } else {
+                    countries.associateWith { country ->
+                        mapOf(
+                            fuel to runCatching { stations.priceTiers(country, fuel) }.getOrNull(),
+                        )
+                    }
+                }
+            } else if (settings.priceRankingAllCountries) {
+                val global = mapOf(
+                    fuel to PriceTiers.fromPrices(
+                        pricedAll.mapNotNull { station -> station.priceOf(fuel)?.price?.value },
+                    ),
+                )
+                countries.associateWith { global }
+            } else {
+                countries.associateWith { country ->
+                    mapOf(
+                        fuel to PriceTiers.fromPrices(
+                            pricedAll
+                                .filter { it.id.country == country }
+                                .mapNotNull { station -> station.priceOf(fuel)?.price?.value },
+                        ),
+                    )
                 }
             }
-        val tiersByCountry = if (settings.priceRankingAllCountries) {
-            val global = mapOf(fuel to runCatching { stations.priceTiers(countries, fuel) }.getOrNull())
-            countries.associateWith { global }
-        } else {
-            countries.associateWith { country ->
-                mapOf(fuel to runCatching { stations.priceTiers(country, fuel) }.getOrNull())
-            }
+            filtered to tiersByCountry
         }
+        val filtered = pricePreparation.first
+        val tiersByCountry = pricePreparation.second
         _state.update { it.copy(priceTiersByCountry = tiersByCountry) }
 
         var rows: List<RouteStation> = emptyList()
-        val plan = detours.prepare(
-            origin = origin,
-            destination = destination,
-            stations = filtered,
-            fuel = fuel,
-            config = config,
-            onBaseRoute = { base ->
-                _state.update {
-                    it.copy(route = base.geometry, baseMinutes = base.timeSeconds / 60)
-                }
-            },
-            onCandidates = { candidates ->
-                rows = candidates
-                    .map { station ->
-                        RouteStation(
-                            station = station,
-                            priceMillesimal = station.priceOf(fuel)?.price?.value,
-                        )
+        val plan = withContext(Dispatchers.Default) {
+            detours.prepare(
+                origin = origin,
+                destination = destination,
+                stations = filtered,
+                fuel = fuel,
+                config = config,
+                onBaseRoute = { base ->
+                    _state.update {
+                        it.copy(route = base.geometry, baseMinutes = base.timeSeconds / 60)
                     }
-                    .let { sortRouteRows(it, _state.value.sort, _state.value.userLocation ?: origin) }
-                _state.update { it.copy(rows = rows, candidatesTotal = rows.size) }
-            },
-        )
+                },
+                onCandidates = { candidates ->
+                    rows = candidates
+                        .map { station ->
+                            RouteStation(
+                                station = station,
+                                priceMillesimal = station.priceOf(fuel)?.price?.value,
+                            )
+                        }
+                        .let { sortRouteRows(it, _state.value.sort, _state.value.userLocation ?: origin) }
+                    _state.update { it.copy(rows = rows, candidatesTotal = rows.size) }
+                },
+            )
+        }
         currentCoroutineContext().ensureActive()
         if (plan == null) {
             _state.update { it.copy(status = RouteStatus.Error, error = RouteError.NoRoute) }

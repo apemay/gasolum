@@ -6,6 +6,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.apemay.gasolum.core.domain.AppSettings
 import io.github.apemay.gasolum.core.domain.Country
+import io.github.apemay.gasolum.core.domain.DiscountEngine
+import io.github.apemay.gasolum.core.domain.DiscountRule
 import io.github.apemay.gasolum.core.domain.FavoriteLocation
 import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.core.domain.VehicleProfile
@@ -31,6 +33,7 @@ import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
 import io.github.apemay.gasolum.data.network.ConnectivityChecker
 import io.github.apemay.gasolum.data.routing.NavigatorHandoff
 import io.github.apemay.gasolum.data.theme.SystemThemeResolver
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.debounce
@@ -42,6 +45,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.time.ExperimentalTime
 
 enum class HomeStatus { Idle, Loading, Updated, NotModified, Error }
@@ -82,6 +86,8 @@ data class HomeUiState(
     val activeVehicle: VehicleProfile? = null,
     val osmFacilitiesEnabled: Boolean = false,
     val priceRankingAllCountries: Boolean = false,
+    val discountsEnabled: Boolean = false,
+    val discountRules: List<DiscountRule> = emptyList(),
 )
 
 @OptIn(ExperimentalTime::class)
@@ -378,6 +384,12 @@ class HomeViewModel(
         loadList()
     }
 
+    fun setDiscountsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.update { it.copy(discountsEnabled = enabled) }
+        }
+    }
+
     fun refresh(force: Boolean = false) {
         if (_state.value.status == HomeStatus.Loading) return
         val startedAt = System.nanoTime()
@@ -459,7 +471,9 @@ class HomeViewModel(
                 filtersChanged = filtersChanged ||
                     previous.favoritesOnly != settings.favoritesOnly ||
                     previous.openFilter != settings.openFilter ||
-                    previous.priceRankingAllCountries != settings.priceRankingAllCountries
+                    previous.priceRankingAllCountries != settings.priceRankingAllCountries ||
+                    previous.discountsEnabled != settings.discountsEnabled ||
+                    previous.discountRules != settings.discountRules
                 val favoritesChanged = previous.favoriteStations != settings.favoriteStations
                 if (settings.favoritesOnly && settings.favoriteStations.isEmpty()) {
                     settingsRepository.update { it.copy(favoritesOnly = false) }
@@ -483,6 +497,8 @@ class HomeViewModel(
                         activeVehicle = settings.activeVehicle,
                         osmFacilitiesEnabled = settings.osmFacilitiesEnabled,
                         priceRankingAllCountries = settings.priceRankingAllCountries,
+                        discountsEnabled = settings.discountsEnabled,
+                        discountRules = settings.discountRules,
                     )
                 }
                 if (filtersChanged || favoritesChanged) loadList()
@@ -537,74 +553,120 @@ class HomeViewModel(
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             val current = _state.value
-            val all = if (current.center != null) {
-                stations.nearby(current.center, current.radiusKm * 1000)
-                    .filter { station -> station.id.country in current.countries }
-            } else {
-                stations.allFor(current.countries)
-            }
-            val filtered = all
-                .filter { station -> station.prices.any { it.fuel in current.fuels } }
-                .filter { station ->
-                    !current.favoritesOnly || "${station.id.country.isoCode}:${station.id.sourceId}" in current.favoriteStations
+            val settings = settingsRepository.current()
+            // All ranking, sorting and discount matching can touch thousands of
+            // stations. Keep that work off the main thread so changing a
+            // discount cannot freeze the account screen.
+            val loaded = withContext(Dispatchers.Default) {
+                val rawAll = if (current.center != null) {
+                    stations.nearby(current.center, current.radiusKm * 1000)
+                        .filter { station -> station.id.country in current.countries }
+                } else {
+                    stations.allFor(current.countries)
                 }
-                .filter { station ->
-                    when (current.openFilter) {
-                        OpenFilter.ALL -> true
-                        OpenFilter.OPEN -> stationOpening(station).state == StationOpenState.OPEN
-                        OpenFilter.CLOSED -> stationOpening(station).state == StationOpenState.CLOSED
+                val activeDiscounts = settings.discountsEnabled &&
+                    settings.discountRules.any { it.enabled }
+                val all = if (activeDiscounts) DiscountEngine.applyAll(rawAll, settings) else rawAll
+                val filtered = all
+                    .filter { station -> station.prices.any { it.fuel in current.fuels } }
+                    .filter { station ->
+                        !current.favoritesOnly || "${station.id.country.isoCode}:${station.id.sourceId}" in current.favoriteStations
+                    }
+                    .filter { station ->
+                        when (current.openFilter) {
+                            OpenFilter.ALL -> true
+                            OpenFilter.OPEN -> stationOpening(station).state == StationOpenState.OPEN
+                            OpenFilter.CLOSED -> stationOpening(station).state == StationOpenState.CLOSED
+                        }
+                    }
+                val primary = current.activeVehicle?.fuel ?: current.fuels.firstOrNull() ?: FuelType.DIESEL_A
+                val sorted = when (current.sort) {
+                    StationSort.PRICE -> filtered.sortedWith(
+                        compareBy(
+                            { station: Station -> station.priceOf(primary)?.price?.value ?: Int.MAX_VALUE },
+                            { station: Station -> station.brand.ifBlank { station.city } },
+                        ),
+                    )
+                    StationSort.DISTANCE -> filtered.sortedBy { station ->
+                        current.center?.let { GeoMath.distanceMetres(it, station.location) } ?: Double.MAX_VALUE
+                    }
+                    StationSort.NAME -> filtered.sortedBy { station ->
+                        station.brand.ifBlank { station.city }.lowercase()
+                    }
+                    StationSort.DETOUR -> filtered.sortedWith(
+                        compareBy(
+                            { station: Station -> station.priceOf(primary)?.price?.value ?: Int.MAX_VALUE },
+                            { station: Station -> station.brand.ifBlank { station.city } },
+                        ),
+                    )
+                }
+                val priceFuels = listOfNotNull(current.activeVehicle?.fuel) +
+                    current.fuels.filterNot { it == current.activeVehicle?.fuel }
+                val tiersByCountry = if (!activeDiscounts) {
+                    if (current.priceRankingAllCountries) {
+                        val global = priceFuels.associateWith { fuel ->
+                            runCatching { stations.priceTiers(current.countries, fuel) }.getOrNull()
+                        }
+                        current.countries.associateWith { global }
+                    } else {
+                        current.countries.associateWith { country ->
+                            priceFuels.associateWith { fuel ->
+                                runCatching { stations.priceTiers(country, fuel) }.getOrNull()
+                            }
+                        }
+                    }
+                } else {
+                    val allForTiers = if (current.center == null) {
+                        all
+                    } else {
+                        DiscountEngine.applyAll(stations.allFor(current.countries), settings)
+                    }
+                    if (current.priceRankingAllCountries) {
+                        val global = priceFuels.associateWith { fuel ->
+                            PriceTiers.fromPrices(
+                                allForTiers.mapNotNull { station -> station.priceOf(fuel)?.price?.value },
+                            )
+                        }
+                        current.countries.associateWith { global }
+                    } else {
+                        current.countries.associateWith { country ->
+                            val countryStations = allForTiers.filter { it.id.country == country }
+                            priceFuels.associateWith { fuel ->
+                                PriceTiers.fromPrices(
+                                    countryStations.mapNotNull { station -> station.priceOf(fuel)?.price?.value },
+                                )
+                            }
+                        }
                     }
                 }
-            val primary = current.activeVehicle?.fuel ?: current.fuels.firstOrNull() ?: FuelType.DIESEL_A
-            val sorted = when (current.sort) {
-                StationSort.PRICE -> filtered.sortedWith(
-                    compareBy(
-                        { station: Station -> station.priceOf(primary)?.price?.value ?: Int.MAX_VALUE },
-                        { station: Station -> station.brand.ifBlank { station.city } },
-                    ),
-                )
-                StationSort.DISTANCE -> filtered.sortedBy { station ->
-                    current.center?.let { GeoMath.distanceMetres(it, station.location) } ?: Double.MAX_VALUE
-                }
-                StationSort.NAME -> filtered.sortedBy { station ->
-                    station.brand.ifBlank { station.city }.lowercase()
-                }
-                StationSort.DETOUR -> filtered.sortedWith(
-                    compareBy(
-                        { station: Station -> station.priceOf(primary)?.price?.value ?: Int.MAX_VALUE },
-                        { station: Station -> station.brand.ifBlank { station.city } },
-                    ),
+                val snapshot = current.countries.mapNotNull { snapshots.get(it) }
+                    .maxByOrNull { it.officialUpdatedAt ?: it.fetchedAt }
+                LoadedList(
+                    stations = sorted,
+                    tiers = tiersByCountry,
+                    timestamp = snapshot?.officialUpdatedAt ?: snapshot?.fetchedAt,
+                    official = snapshot?.officialUpdatedAt != null,
                 )
             }
-            val priceFuels = listOfNotNull(current.activeVehicle?.fuel) +
-                current.fuels.filterNot { it == current.activeVehicle?.fuel }
-            val tiersByCountry = if (current.priceRankingAllCountries) {
-                val global = priceFuels.associateWith { fuel ->
-                    runCatching { stations.priceTiers(current.countries, fuel) }.getOrNull()
-                }
-                current.countries.associateWith { global }
-            } else {
-                current.countries.associateWith { country ->
-                    priceFuels.associateWith { fuel ->
-                        runCatching { stations.priceTiers(country, fuel) }.getOrNull()
-                    }
-                }
-            }
-            val snapshot = current.countries.mapNotNull { snapshots.get(it) }
-                .maxByOrNull { it.officialUpdatedAt ?: it.fetchedAt }
-            val timestamp = snapshot?.officialUpdatedAt ?: snapshot?.fetchedAt
             if (!isActive || generation != loadGeneration) return@launch
-            val ageMinutes = timestamp?.let { (kotlin.time.Clock.System.now() - it).inWholeMinutes }
+            val ageMinutes = loaded.timestamp?.let { (kotlin.time.Clock.System.now() - it).inWholeMinutes }
             _state.update {
                 it.copy(
-                    stations = sorted,
-                    priceTiersByCountry = tiersByCountry,
+                    stations = loaded.stations,
+                    priceTiersByCountry = loaded.tiers,
                     freshnessAgeMinutes = ageMinutes,
-                    freshnessIsOfficial = snapshot?.officialUpdatedAt != null,
+                    freshnessIsOfficial = loaded.official,
                 )
             }
         }
     }
+
+    private data class LoadedList(
+        val stations: List<Station>,
+        val tiers: Map<Country, Map<FuelType, PriceTiers?>>,
+        val timestamp: kotlin.time.Instant?,
+        val official: Boolean,
+    )
 
     private companion object {
         const val REGION_RADIUS_METRES = 80_000

@@ -98,6 +98,9 @@ data class AppSettings(
     /** User vehicles. The active one determines the global primary fuel. */
     val vehicles: List<VehicleProfile> = emptyList(),
     val activeVehicleId: String? = null,
+    /** Local fuel discount rules and the global apply switch. */
+    val discountsEnabled: Boolean = false,
+    val discountRules: List<DiscountRule> = emptyList(),
 ) {
     val activeVehicle: VehicleProfile?
         get() = vehicles.firstOrNull { it.id == activeVehicleId } ?: vehicles.firstOrNull()

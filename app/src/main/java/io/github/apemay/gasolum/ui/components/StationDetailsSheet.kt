@@ -37,7 +37,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -83,6 +86,7 @@ fun StationDetailsSheet(
     freshnessAgeMinutes: Long? = null,
     activeVehicle: VehicleProfile? = null,
     onAddRefuel: (() -> Unit)? = null,
+    onConfigureDiscount: (() -> Unit)? = null,
     osmDetailsEnabled: Boolean = false,
 ) {
     val now = remember { ZonedDateTime.now() }
@@ -184,6 +188,19 @@ fun StationDetailsSheet(
                             )
                         }
                     }
+                    onConfigureDiscount?.let { configureDiscount ->
+                        IconButton(
+                            onClick = configureDiscount,
+                            modifier = Modifier.size(32.dp),
+                        ) {
+                            Icon(
+                                imageVector = PercentIcon,
+                                contentDescription = stringResource(R.string.discounts_station_action),
+                                modifier = Modifier.size(20.dp),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
                 }
                 Text(
                     text = listOfNotNull(
@@ -202,13 +219,23 @@ fun StationDetailsSheet(
                 modifier = Modifier.widthIn(min = 96.dp, max = 128.dp),
             ) {
                 if (primaryPrice != null) {
-                    Text(
-                        text = priceText(primaryPrice.price.value, primaryPrice.unit),
-                        fontSize = 20.sp,
-                        lineHeight = 22.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = priceText(primaryPrice.price.value, primaryPrice.unit),
+                            fontSize = 20.sp,
+                            lineHeight = 22.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                        )
+                        if (primaryPrice.appliedDiscount != null) {
+                            Icon(
+                                imageVector = PercentIcon,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(14.dp).padding(start = 3.dp),
+                            )
+                        }
+                    }
                     Text(
                         text = fuelLabel(primaryFuel),
                         style = MaterialTheme.typography.labelSmall,
@@ -222,6 +249,29 @@ fun StationDetailsSheet(
                     )
                 }
             }
+        }
+
+        primaryPrice?.appliedDiscount?.let { discount ->
+            val prefix = if (discount.stationOverride) {
+                stringResource(R.string.discounts_applied_station)
+            } else {
+                stringResource(R.string.discounts_applied_brand, discount.name)
+            }
+            val discountText = formatAppliedDiscount(discount)
+            val discountColor = MaterialTheme.colorScheme.secondary
+            Text(
+                text = buildAnnotatedString {
+                    append(prefix)
+                    append(" (")
+                    withStyle(SpanStyle(color = discountColor)) {
+                        append(discountText)
+                    }
+                    append(")")
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 4.dp),
+            )
         }
 
         Row(
@@ -412,18 +462,28 @@ fun StationDetailsSheet(
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f),
                                 )
-                                Text(
-                                    text = priceText(price.price.value, price.unit),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (selected) {
-                                        MaterialTheme.colorScheme.onPrimaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurface
-                                    },
-                                    maxLines = 1,
-                                    modifier = Modifier.padding(start = 4.dp),
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = priceText(price.price.value, price.unit),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (selected) {
+                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
+                                        },
+                                        maxLines = 1,
+                                        modifier = Modifier.padding(start = 4.dp),
+                                    )
+                                    if (price.appliedDiscount != null) {
+                                        Icon(
+                                            imageVector = PercentIcon,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.secondary,
+                                            modifier = Modifier.size(14.dp).padding(start = 2.dp),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
