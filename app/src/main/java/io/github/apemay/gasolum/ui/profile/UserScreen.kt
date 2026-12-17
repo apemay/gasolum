@@ -29,6 +29,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -105,6 +109,7 @@ fun UserScreen(
     var refuelStation by remember { mutableStateOf<Station?>(null) }
     var refuelEditing by remember { mutableStateOf<RefuelEntry?>(null) }
     var refuelDeleting by remember { mutableStateOf<RefuelEntry?>(null) }
+    var refuelDuplicate by remember { mutableStateOf<RefuelEntry?>(null) }
     var addingVehicle by remember { mutableStateOf(false) }
     var pendingRemoval by remember { mutableStateOf<(() -> Unit)?>(null) }
     var renameTarget by remember { mutableStateOf<RenameTarget?>(null) }
@@ -112,6 +117,37 @@ fun UserScreen(
     val section = runCatching { ProfileSection.valueOf(sectionName) }.getOrDefault(ProfileSection.Favorites)
     val favoriteSection = runCatching { FavoriteSection.valueOf(favoriteSectionName) }
         .getOrDefault(FavoriteSection.Stations)
+    val snackbarHostState = remember { SnackbarHostState() }
+    val removedMessage = stringResource(R.string.profile_removed_favorite)
+    val undoMessage = stringResource(R.string.profile_undo)
+
+    fun showRemovedSnackbar(undo: () -> Unit) {
+        scope.launch {
+            val result = snackbarHostState.showSnackbar(
+                message = removedMessage,
+                actionLabel = undoMessage,
+                duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) undo()
+        }
+    }
+
+    fun requestFavoriteRemoval(
+        customName: String?,
+        remove: () -> Unit,
+        undo: () -> Unit,
+    ) {
+        val execute = {
+            remove()
+            showRemovedSnackbar(undo)
+        }
+        if (!customName.isNullOrBlank()) {
+            pendingRemoval = execute
+        } else {
+            execute()
+        }
+    }
+
 
     fun openLocation(place: FavoriteLocation) {
         scope.launch {
@@ -151,9 +187,10 @@ fun UserScreen(
         }
     }
 
-    Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
-    ) {
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
+        ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(start = 4.dp, top = 4.dp),
@@ -192,6 +229,7 @@ fun UserScreen(
                 vehicles = state.settings.vehicles,
                 onAddVehicle = { addingVehicle = true },
                 onManageVehicles = onOpenVehicles,
+                onDuplicate = { refuelDuplicate = it },
                 onEdit = { refuelEditing = it },
                 onDelete = { refuelDeleting = it },
             )
@@ -246,7 +284,7 @@ fun UserScreen(
                                             style = MaterialTheme.typography.titleSmall,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f),
+                                            modifier = Modifier.weight(1f, fill = false),
                                         )
                                         RenameButton {
                                             renameTarget = RenameTarget(
@@ -285,7 +323,11 @@ fun UserScreen(
                                     color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
                                 )
                                 RemoveButton {
-                                    pendingRemoval = { viewModel.removeFavoriteStation(key) }
+                                    requestFavoriteRemoval(
+                                        customName = customName,
+                                        remove = { viewModel.removeFavoriteStation(key) },
+                                        undo = { viewModel.restoreFavoriteStation(key, customName) },
+                                    )
                                 }
                             }
                             HorizontalDivider()
@@ -309,7 +351,7 @@ fun UserScreen(
                                             style = MaterialTheme.typography.titleSmall,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f),
+                                            modifier = Modifier.weight(1f, fill = false),
                                         )
                                         RenameButton {
                                             renameTarget = RenameTarget(
@@ -350,7 +392,11 @@ fun UserScreen(
                                     color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
                                 )
                                 RemoveButton {
-                                    pendingRemoval = { viewModel.removeFavoriteLocation(place.id) }
+                                    requestFavoriteRemoval(
+                                        customName = place.customName,
+                                        remove = { viewModel.removeFavoriteLocation(place.id) },
+                                        undo = { viewModel.restoreFavoriteLocation(place) },
+                                    )
                                 }
                             }
                             HorizontalDivider()
@@ -375,7 +421,7 @@ fun UserScreen(
                                             style = MaterialTheme.typography.titleSmall,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f),
+                                            modifier = Modifier.weight(1f, fill = false),
                                         )
                                         RenameButton {
                                             renameTarget = RenameTarget(
@@ -398,7 +444,11 @@ fun UserScreen(
                                     color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
                                 )
                                 RemoveButton {
-                                    pendingRemoval = { viewModel.removeFavoriteRoute(route.id) }
+                                    requestFavoriteRemoval(
+                                        customName = route.customName,
+                                        remove = { viewModel.removeFavoriteRoute(route.id) },
+                                        undo = { viewModel.restoreFavoriteRoute(route) },
+                                    )
                                 }
                             }
                             HorizontalDivider()
@@ -407,6 +457,11 @@ fun UserScreen(
                 }
             }
         }
+        }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
     }
 
     pendingRemoval?.let { remove ->
@@ -486,16 +541,21 @@ fun UserScreen(
             sheetState = rememberModalBottomSheetState(),
             dragHandle = null,
         ) {
+            val customName = state.settings.favoriteStationNames[key]
             StationDetailsSheet(
                 station = station,
                 fuels = state.settings.fuels,
-                customName = state.settings.favoriteStationNames[key],
+                customName = customName,
                 isFavorite = true,
                 activeVehicle = state.settings.activeVehicle,
                 osmDetailsEnabled = state.settings.osmFacilitiesEnabled,
                 onToggleFavorite = {
-                    viewModel.removeFavoriteStation(key)
                     selectedStation = null
+                    requestFavoriteRemoval(
+                        customName = customName,
+                        remove = { viewModel.removeFavoriteStation(key) },
+                        undo = { viewModel.restoreFavoriteStation(key, customName) },
+                    )
                 },
                 onNavigate = {
                     navigator.openStation(
@@ -530,6 +590,20 @@ fun UserScreen(
             onSave = { updated ->
                 refuelViewModel.update(updated)
                 refuelEditing = null
+            },
+        )
+    }
+
+    refuelDuplicate?.let { entry ->
+        RefuelDialog(
+            initial = entry,
+            duplicate = true,
+            vehicles = state.settings.vehicles,
+            activeVehicle = state.settings.activeVehicle,
+            onDismiss = { refuelDuplicate = null },
+            onSave = { copied ->
+                refuelViewModel.add(copied)
+                refuelDuplicate = null
             },
         )
     }

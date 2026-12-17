@@ -52,6 +52,7 @@
     <string name="refuel_monthly_chart">Dépenses par mois</string>
     <string name="refuel_history">Historique</string>
     <string name="refuel_edit">Modifier</string>
+    <string name="refuel_duplicate">Dupliquer</string>
     <string name="refuel_delete">Supprimer</string>
     <string name="refuel_delete_title">Supprimer le ravitaillement</string>
     <string name="refuel_delete_body">Supprimer ce ravitaillement ?</string>

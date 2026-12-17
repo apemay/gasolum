@@ -52,6 +52,7 @@
     <string name="refuel_monthly_chart">Stroški po mesecih</string>
     <string name="refuel_history">Zgodovina</string>
     <string name="refuel_edit">Uredi</string>
+    <string name="refuel_duplicate">Podvoji</string>
     <string name="refuel_delete">Izbriši</string>
     <string name="refuel_delete_title">Izbriši tankanje</string>
     <string name="refuel_delete_body">Ali želiš izbrisati to tankanje?</string>

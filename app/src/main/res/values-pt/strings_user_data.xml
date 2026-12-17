@@ -52,6 +52,7 @@
     <string name="refuel_monthly_chart">Gastos por mês</string>
     <string name="refuel_history">Histórico</string>
     <string name="refuel_edit">Editar</string>
+    <string name="refuel_duplicate">Duplicar</string>
     <string name="refuel_delete">Eliminar</string>
     <string name="refuel_delete_title">Eliminar abastecimento</string>
     <string name="refuel_delete_body">Eliminar este abastecimento?</string>

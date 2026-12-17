@@ -377,6 +377,8 @@ Only HTTPS URLs are allowed.</string>
     <string name="profile_remove_title">Remove from favorites</string>
     <string name="profile_remove_confirmation">Are you sure you want to remove this item from favorites?</string>
     <string name="profile_remove_action">Remove</string>
+    <string name="profile_removed_favorite">Removed from favourites</string>
+    <string name="profile_undo">Undo</string>
     <string name="onboarding_download_processing">Processing downloaded data…</string>
     <string name="onboarding_download_progress">Downloading… %1$s of %2$s MB</string>
     <string name="onboarding_download_progress_unknown">Downloading… %1$s MB</string>

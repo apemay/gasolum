@@ -52,6 +52,7 @@
     <string name="refuel_monthly_chart">Spesa mensile</string>
     <string name="refuel_history">Storico</string>
     <string name="refuel_edit">Modifica</string>
+    <string name="refuel_duplicate">Duplica</string>
     <string name="refuel_delete">Elimina</string>
     <string name="refuel_delete_title">Elimina rifornimento</string>
     <string name="refuel_delete_body">Eliminare questo rifornimento?</string>

@@ -106,6 +106,27 @@ class SettingsViewModel(
         )
     }
 
+    fun restoreFavoriteStation(key: String, customName: String?) = save {
+        it.copy(
+            favoriteStations = it.favoriteStations + key,
+            favoriteStationNames = if (!customName.isNullOrBlank()) {
+                it.favoriteStationNames + (key to customName)
+            } else {
+                it.favoriteStationNames
+            },
+        )
+    }
+
+    fun restoreFavoriteLocation(location: FavoriteLocation) = save {
+        if (it.favoriteLocations.any { favorite -> favorite.id == location.id }) it
+        else it.copy(favoriteLocations = it.favoriteLocations + location)
+    }
+
+    fun restoreFavoriteRoute(route: FavoriteRoute) = save {
+        if (it.favoriteRoutes.any { favorite -> favorite.id == route.id }) it
+        else it.copy(favoriteRoutes = it.favoriteRoutes + route)
+    }
+
     fun renameFavoriteStation(key: String, name: String) = save {
         val cleaned = name.trim()
         it.copy(

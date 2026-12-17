@@ -52,6 +52,7 @@
     <string name="refuel_monthly_chart">Gasto por mes</string>
     <string name="refuel_history">Historial</string>
     <string name="refuel_edit">Editar</string>
+    <string name="refuel_duplicate">Duplicar</string>
     <string name="refuel_delete">Eliminar</string>
     <string name="refuel_delete_title">Eliminar repostaje</string>
     <string name="refuel_delete_body">¿Seguro que quieres eliminar este repostaje?</string>

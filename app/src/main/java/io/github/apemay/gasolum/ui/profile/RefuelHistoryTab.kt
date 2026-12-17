@@ -36,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -59,6 +60,7 @@ fun RefuelHistoryTab(
     vehicles: List<VehicleProfile>,
     onAddVehicle: () -> Unit,
     onManageVehicles: () -> Unit,
+    onDuplicate: (RefuelEntry) -> Unit,
     onEdit: (RefuelEntry) -> Unit,
     onDelete: (RefuelEntry) -> Unit,
     modifier: Modifier = Modifier,
@@ -250,6 +252,12 @@ fun RefuelHistoryTab(
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IconButton(onClick = { onDuplicate(entry) }) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_copy),
+                            contentDescription = stringResource(R.string.refuel_duplicate),
                         )
                     }
                     IconButton(onClick = { onEdit(entry) }) {

@@ -377,6 +377,8 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="profile_remove_title">Odstrani iz priljubljenih</string>
     <string name="profile_remove_confirmation">Ali si prepričan, da želiš ta element odstraniti iz priljubljenih?</string>
     <string name="profile_remove_action">Odstrani</string>
+    <string name="profile_removed_favorite">Odstranjeno iz priljubljenih</string>
+    <string name="profile_undo">Razveljavi</string>
     <string name="onboarding_download_processing">Obdelava prenesenih podatkov…</string>
     <string name="onboarding_download_progress">Prenašanje… %1$s od %2$s MB</string>
     <string name="onboarding_download_progress_unknown">Prenašanje… %1$s MB</string>

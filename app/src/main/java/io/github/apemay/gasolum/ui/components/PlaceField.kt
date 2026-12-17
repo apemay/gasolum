@@ -120,7 +120,11 @@ fun FieldIcon(
             painter = painterResource(iconRes),
             contentDescription = description,
             modifier = Modifier.size(18.dp),
-            tint = tint,
+            tint = if (tint == Color.Unspecified) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                tint
+            },
         )
     }
 }

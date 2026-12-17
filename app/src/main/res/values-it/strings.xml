@@ -377,6 +377,8 @@ Sono consentiti solo URL https.</string>
     <string name="profile_remove_title">Rimuovi dai preferiti</string>
     <string name="profile_remove_confirmation">Vuoi davvero rimuovere questo elemento dai preferiti?</string>
     <string name="profile_remove_action">Rimuovi</string>
+    <string name="profile_removed_favorite">Rimosso dai preferiti</string>
+    <string name="profile_undo">Annulla</string>
     <string name="onboarding_download_processing">Elaborazione dei dati scaricati…</string>
     <string name="onboarding_download_progress">Scaricamento… %1$s di %2$s MB</string>
     <string name="onboarding_download_progress_unknown">Scaricamento… %1$s MB</string>

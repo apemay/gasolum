@@ -61,6 +61,7 @@ import kotlin.math.roundToLong
 fun RefuelDialog(
     station: Station? = null,
     initial: RefuelEntry? = null,
+    duplicate: Boolean = false,
     vehicles: List<VehicleProfile>,
     activeVehicle: VehicleProfile?,
     onDismiss: () -> Unit,
@@ -156,7 +157,7 @@ fun RefuelDialog(
             ) {
                 Text(
                     text = stringResource(
-                        if (initial == null) R.string.refuel_new_title else R.string.refuel_edit_title,
+                        if (initial == null || duplicate) R.string.refuel_new_title else R.string.refuel_edit_title,
                     ),
                     style = MaterialTheme.typography.titleLarge,
                 )
@@ -355,7 +356,7 @@ fun RefuelDialog(
                             }
                             val source = station
                             val entry = RefuelEntry(
-                                id = initial?.id ?: 0,
+                                id = if (duplicate) 0 else initial?.id ?: 0,
                                 vehicleId = selectedVehicleId,
                                 filledAt = filledAt,
                                 stationKey = source?.let { "${it.id.country.isoCode}:${it.id.sourceId}" }
