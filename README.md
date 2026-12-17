@@ -71,10 +71,10 @@ Live fuel prices downloaded directly from official government sources — no mid
 <div align="center">
 <table>
 <tr>
-<td><img src="fastlane/metadata/android/es-ES/images/phoneScreenshots/1_mapa.png" alt="Map and nearby stations" width="240" /></td>
-<td><img src="fastlane/metadata/android/es-ES/images/phoneScreenshots/2_lista.png" alt="Station list" width="240" /></td>
-<td><img src="fastlane/metadata/android/es-ES/images/phoneScreenshots/3_ficha.png" alt="Station details" width="240" /></td>
-<td><img src="fastlane/metadata/android/es-ES/images/phoneScreenshots/4_ruta.png" alt="Route detours" width="240" /></td>
+<td><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_mapa.png" alt="Map and nearby stations" width="240" /></td>
+<td><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_lista.png" alt="Station list" width="240" /></td>
+<td><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_ficha.png" alt="Station details" width="240" /></td>
+<td><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_ruta.png" alt="Route detours" width="240" /></td>
 </tr>
 </table>
 </div>
