@@ -55,6 +55,9 @@ Checks before publishing:
 - `versionCode`/`versionName` updated.
 - `fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt` exists.
 - APK size below 30 MB (currently ~26 MB with ARM ABIs).
+- The APK contains `Gasolum/<versionName> (+https://github.com/apemay/gasolum)`;
+  the release workflow checks this automatically. Do not hardcode version
+  strings in HTTP clients: the value is derived from `BuildConfig.VERSION_NAME`.
 - No `usesCleartextTraffic`, no GMS/Firebase in the merged manifest.
 - Brand new install and upgrade over the previous version both work.
 

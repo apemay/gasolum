@@ -63,6 +63,21 @@ jobs:
       - name: Test, lint and build release
         run: ./gradlew test lint :app:assembleRelease --console=plain
 
+      - name: Verify dynamic User-Agent in APK
+        shell: bash
+        run: |
+          version="$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts | head -1)"
+          expected="Gasolum/${version} (+https://github.com/apemay/gasolum)"
+          if grep -RInE --include='*.kt' 'Gasolum/[0-9]' app/src/main core/*/src/main; then
+            echo "Hardcoded versioned User-Agent found; use AppUserAgent instead." >&2
+            exit 1
+          fi
+          if ! unzip -p app/build/outputs/apk/release/app-release.apk 'classes*.dex' | grep -aFq "$expected"; then
+            echo "Release APK is missing the expected User-Agent: $expected" >&2
+            exit 1
+          fi
+          echo "APK contains expected User-Agent: $expected"
+
       - name: Resolve Fastlane release notes
         id: release_notes
         shell: bash
