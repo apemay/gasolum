@@ -9,12 +9,10 @@
     <string name="discounts_empty">Nessuno sconto configurato.</string>
     <string name="discounts_empty_hint">Aggiungi una marca o configura una stazione specifica.</string>
     <string name="discounts_excluded">Esclusa dagli sconti di marca</string>
-    <string name="discounts_own_override">Sconto personalizzato</string>
     <string name="discounts_all_fuels">Tutti i carburanti</string>
     <string name="discounts_rule_new">Nuovo sconto</string>
     <string name="discounts_rule_edit">Modifica sconto</string>
     <string name="discounts_station_title">Sconto stazione</string>
-    <string name="discounts_brand_label">Marca o parola chiave</string>
     <string name="discounts_brand_other">Altra</string>
     <string name="discounts_brand_presets">Marche comuni</string>
     <string name="discounts_brand_custom_hint">Es. cooperativa, bonarea</string>
@@ -35,7 +33,6 @@
     <string name="discounts_error_percent" formatted="false">La percentuale non può superare 100 %.</string>
     <string name="discounts_error_fuels">Scegli almeno un carburante.</string>
     <string name="discounts_station_fallback_name">Stazione</string>
-    <string name="discounts_applied_line">Include sconto %1$s (%2$s)</string>
     <string name="discounts_station_action">Sconto per questa stazione</string>
     <string name="discounts_quick_description">Sconti carburante</string>
     <string name="discounts_delete_title">Elimina sconto</string>
@@ -44,8 +41,6 @@
     <string name="discounts_edit_action">Modifica</string>
     <string name="discounts_cancel">Annulla</string>
     <string name="discounts_save">Salva sconto</string>
-    <string name="discounts_saved">Sconto salvato</string>
-    <string name="discounts_deleted">Sconto eliminato</string>
     <string name="discounts_brand_keywords">Parole corrispondenti</string>
     <string name="discounts_brand_keywords_hint">Separa più parole con virgole; ignora maiuscole, accenti e segni e basta parte del nome (reps → Repsol).</string>
     <string name="discounts_error_conflict">Esiste già un altro sconto con parole sovrapposte.</string>

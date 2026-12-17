@@ -32,6 +32,8 @@ import io.github.apemay.gasolum.ui.components.DiscountRuleDialog
 import io.github.apemay.gasolum.ui.components.PercentIcon
 import io.github.apemay.gasolum.ui.components.formatDiscountValue
 import io.github.apemay.gasolum.ui.fuelLabel
+import androidx.compose.foundation.layout.PaddingValues
+import io.github.apemay.gasolum.ui.components.AppCard
 
 @Composable
 fun DiscountsTab(
@@ -73,7 +75,7 @@ fun DiscountsTab(
         Surface(
             color = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            shape = RoundedCornerShape(12.dp),
+            shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
         ) {
             Text(
@@ -196,12 +198,10 @@ private fun DiscountRuleCard(
     onDelete: () -> Unit,
     onToggle: (Boolean) -> Unit,
 ) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+    AppCard(
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        contentPadding = PaddingValues(16.dp),
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -256,7 +256,6 @@ private fun DiscountRuleCard(
                     Text(stringResource(R.string.discounts_delete_action))
                 }
             }
-        }
     }
 }
 

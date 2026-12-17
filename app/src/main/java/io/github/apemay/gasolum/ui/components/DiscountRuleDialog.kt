@@ -189,7 +189,7 @@ fun DiscountRuleDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             tonalElevation = 6.dp,
             modifier = Modifier.fillMaxWidth().padding(16.dp),
         ) {

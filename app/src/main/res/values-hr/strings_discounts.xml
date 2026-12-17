@@ -9,12 +9,10 @@
     <string name="discounts_empty">Nema postavljenih popusta.</string>
     <string name="discounts_empty_hint">Dodajte marku ili postavite određenu postaju.</string>
     <string name="discounts_excluded">Isključena iz popusta marki</string>
-    <string name="discounts_own_override">Vlastiti popust</string>
     <string name="discounts_all_fuels">Sva goriva</string>
     <string name="discounts_rule_new">Novi popust</string>
     <string name="discounts_rule_edit">Uredi popust</string>
     <string name="discounts_station_title">Popust postaje</string>
-    <string name="discounts_brand_label">Marka ili ključna riječ</string>
     <string name="discounts_brand_other">Druga</string>
     <string name="discounts_brand_presets">Uobičajene marke</string>
     <string name="discounts_brand_custom_hint">Npr. zadruga, bonarea</string>
@@ -35,7 +33,6 @@
     <string name="discounts_error_percent" formatted="false">Postotak ne može premašiti 100 %.</string>
     <string name="discounts_error_fuels">Odaberite barem jedno gorivo.</string>
     <string name="discounts_station_fallback_name">Postaja</string>
-    <string name="discounts_applied_line">Uključuje popust %1$s (%2$s)</string>
     <string name="discounts_station_action">Popust za ovu postaju</string>
     <string name="discounts_quick_description">Popusti na goriva</string>
     <string name="discounts_delete_title">Izbriši popust</string>
@@ -44,8 +41,6 @@
     <string name="discounts_edit_action">Uredi</string>
     <string name="discounts_cancel">Odustani</string>
     <string name="discounts_save">Spremi popust</string>
-    <string name="discounts_saved">Popust spremljen</string>
-    <string name="discounts_deleted">Popust izbrisan</string>
     <string name="discounts_brand_keywords">Odgovarajuće riječi</string>
     <string name="discounts_brand_keywords_hint">Više riječi odvojite zarezima; ne razlikuje velika i mala slova, naglaske ni znakove i dovoljan je dio naziva (reps → Repsol).</string>
     <string name="discounts_error_conflict">Drugi popust već koristi preklapajuće riječi.</string>

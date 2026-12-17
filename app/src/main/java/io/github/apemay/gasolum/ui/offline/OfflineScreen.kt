@@ -28,6 +28,7 @@ import io.github.apemay.gasolum.R
 import io.github.apemay.gasolum.core.domain.OfflineRegion
 import io.github.apemay.gasolum.ui.components.BackButton
 import org.koin.core.context.GlobalContext
+import io.github.apemay.gasolum.ui.formatDate
 
 @Composable
 fun OfflineScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
@@ -153,11 +154,6 @@ fun OfflineScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 private fun formatSize(bytes: Long): String =
     android.text.format.Formatter.formatFileSize(androidx.compose.ui.platform.LocalContext.current, bytes)
-
-private fun formatDate(epochMillis: Long): String =
-    java.time.Instant.ofEpochMilli(epochMillis)
-        .atZone(java.time.ZoneId.systemDefault())
-        .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
 
 @Composable
 private fun RegionRow(

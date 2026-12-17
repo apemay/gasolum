@@ -9,12 +9,10 @@
     <string name="discounts_empty">Não há descontos configurados.</string>
     <string name="discounts_empty_hint">Adicione uma marca ou configure um posto específico.</string>
     <string name="discounts_excluded">Excluído dos descontos de marca</string>
-    <string name="discounts_own_override">Desconto próprio</string>
     <string name="discounts_all_fuels">Todos os combustíveis</string>
     <string name="discounts_rule_new">Novo desconto</string>
     <string name="discounts_rule_edit">Editar desconto</string>
     <string name="discounts_station_title">Desconto de posto</string>
-    <string name="discounts_brand_label">Marca ou palavra-chave</string>
     <string name="discounts_brand_other">Outra</string>
     <string name="discounts_brand_presets">Marcas habituais</string>
     <string name="discounts_brand_custom_hint">Ex. cooperativa, bonarea</string>
@@ -35,7 +33,6 @@
     <string name="discounts_error_percent" formatted="false">A percentagem não pode exceder 100 %.</string>
     <string name="discounts_error_fuels">Escolha pelo menos um combustível.</string>
     <string name="discounts_station_fallback_name">Posto</string>
-    <string name="discounts_applied_line">Inclui desconto %1$s (%2$s)</string>
     <string name="discounts_station_action">Desconto deste posto</string>
     <string name="discounts_quick_description">Descontos de combustível</string>
     <string name="discounts_delete_title">Eliminar desconto</string>
@@ -44,8 +41,6 @@
     <string name="discounts_edit_action">Editar</string>
     <string name="discounts_cancel">Cancelar</string>
     <string name="discounts_save">Guardar desconto</string>
-    <string name="discounts_saved">Desconto guardado</string>
-    <string name="discounts_deleted">Desconto eliminado</string>
     <string name="discounts_brand_keywords">Palavras coincidentes</string>
     <string name="discounts_brand_keywords_hint">Separa várias com vírgulas; não distingue maiúsculas, acentos nem sinais e basta parte do nome (reps → Repsol).</string>
     <string name="discounts_error_conflict">Já existe outro desconto com palavras coincidentes.</string>

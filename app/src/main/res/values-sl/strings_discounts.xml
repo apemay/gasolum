@@ -9,12 +9,10 @@
     <string name="discounts_empty">Ni nastavljenih popustov.</string>
     <string name="discounts_empty_hint">Dodajte blagovno znamko ali nastavite določeno črpalko.</string>
     <string name="discounts_excluded">Izključena iz popustov blagovnih znamk</string>
-    <string name="discounts_own_override">Lasten popust</string>
     <string name="discounts_all_fuels">Vsa goriva</string>
     <string name="discounts_rule_new">Nov popust</string>
     <string name="discounts_rule_edit">Uredi popust</string>
     <string name="discounts_station_title">Popust črpalke</string>
-    <string name="discounts_brand_label">Blagovna znamka ali ključna beseda</string>
     <string name="discounts_brand_other">Druga</string>
     <string name="discounts_brand_presets">Pogoste blagovne znamke</string>
     <string name="discounts_brand_custom_hint">Npr. zadruga, bonarea</string>
@@ -35,7 +33,6 @@
     <string name="discounts_error_percent" formatted="false">Odstotek ne sme presegati 100 %.</string>
     <string name="discounts_error_fuels">Izberite vsaj eno gorivo.</string>
     <string name="discounts_station_fallback_name">Črpalka</string>
-    <string name="discounts_applied_line">Vključuje popust %1$s (%2$s)</string>
     <string name="discounts_station_action">Popust za to črpalko</string>
     <string name="discounts_quick_description">Popusti na goriva</string>
     <string name="discounts_delete_title">Izbriši popust</string>
@@ -44,8 +41,6 @@
     <string name="discounts_edit_action">Uredi</string>
     <string name="discounts_cancel">Prekliči</string>
     <string name="discounts_save">Shrani popust</string>
-    <string name="discounts_saved">Popust shranjen</string>
-    <string name="discounts_deleted">Popust izbrisan</string>
     <string name="discounts_brand_keywords">Ujemajoče besede</string>
     <string name="discounts_brand_keywords_hint">Več besed ločite z vejicami; ne razlikuje velikih črk, naglasov in znakov, zadošča del imena (reps → Repsol).</string>
     <string name="discounts_error_conflict">Drug popust že uporablja prekrivajoče se besede.</string>

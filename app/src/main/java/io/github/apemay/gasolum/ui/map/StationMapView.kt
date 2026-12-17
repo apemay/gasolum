@@ -37,6 +37,8 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withClip
 import io.github.apemay.gasolum.R
 import io.github.apemay.gasolum.ui.components.MapControl
 import io.github.apemay.gasolum.ui.components.MapAttribution
@@ -313,7 +315,7 @@ internal fun pinBitmap(
 ): Bitmap {
     val density = context.resources.displayMetrics.density
     val size = (38 * density).toInt().coerceAtLeast(48)
-    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val bitmap = createBitmap(size, size)
     val canvas = Canvas(bitmap)
     val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.color = color
@@ -340,14 +342,13 @@ internal fun pinBitmap(
             strokeCap = Paint.Cap.ROUND
         }
         fun drawHatch(clip: Path) {
-            canvas.save()
-            canvas.clipPath(clip)
-            var offset = -size.toFloat()
-            while (offset < size * 2f) {
-                canvas.drawLine(cx - size, cy + offset, cx + size, cy + offset - size * 2f, hatch)
-                offset += size * 0.12f
+            canvas.withClip(clip) {
+                var offset = -size.toFloat()
+                while (offset < size * 2f) {
+                    drawLine(cx - size, cy + offset, cx + size, cy + offset - size * 2f, hatch)
+                    offset += size * 0.12f
+                }
             }
-            canvas.restore()
         }
         drawHatch(Path().apply { addCircle(cx, cy, r, Path.Direction.CW) })
         drawHatch(tail)

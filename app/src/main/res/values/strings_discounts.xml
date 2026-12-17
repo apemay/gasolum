@@ -9,12 +9,10 @@
     <string name="discounts_empty">No discounts configured.</string>
     <string name="discounts_empty_hint">Add a brand or configure a specific station.</string>
     <string name="discounts_excluded">Excluded from brand discounts</string>
-    <string name="discounts_own_override">Custom discount</string>
     <string name="discounts_all_fuels">All fuels</string>
     <string name="discounts_rule_new">New discount</string>
     <string name="discounts_rule_edit">Edit discount</string>
     <string name="discounts_station_title">Station discount</string>
-    <string name="discounts_brand_label">Brand or keyword</string>
     <string name="discounts_brand_other">Other</string>
     <string name="discounts_brand_presets">Common brands</string>
     <string name="discounts_brand_custom_hint">e.g. cooperative, bonarea</string>
@@ -35,7 +33,6 @@
     <string name="discounts_error_percent" formatted="false">The percentage cannot exceed 100 %.</string>
     <string name="discounts_error_fuels">Choose at least one fuel.</string>
     <string name="discounts_station_fallback_name">Station</string>
-    <string name="discounts_applied_line">Includes discount %1$s (%2$s)</string>
     <string name="discounts_station_action">Discount for this station</string>
     <string name="discounts_quick_description">Fuel discounts</string>
     <string name="discounts_delete_title">Delete discount</string>
@@ -44,8 +41,6 @@
     <string name="discounts_edit_action">Edit</string>
     <string name="discounts_cancel">Cancel</string>
     <string name="discounts_save">Save discount</string>
-    <string name="discounts_saved">Discount saved</string>
-    <string name="discounts_deleted">Discount deleted</string>
     <string name="discounts_brand_keywords">Matching words</string>
     <string name="discounts_brand_keywords_hint">Separate several with commas; matching ignores case, accents and punctuation, and part of the name is enough (reps → Repsol).</string>
     <string name="discounts_error_conflict">Another discount already uses overlapping matching words.</string>

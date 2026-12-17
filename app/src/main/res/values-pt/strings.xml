@@ -1,61 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Gasolum</string>
-    <string name="home_subtitle">Estrutura em construção. Os preços, o mapa e as rotas chegam nas próximas fases.</string>
-    <string name="home_countries">Países suportados: %1$s</string>
-    <string-array name="country_names">
-        <item>Espanha</item>
-        <item>França</item>
-        <item>Portugal</item>
-        <item>Itália</item>
-        <item>Eslovénia</item>
-        <item>Croácia</item>
-    </string-array>
-    <string name="home_refresh">Atualizar preços (Espanha)</string>
-    <string name="home_stations_cached">%1$d estações em cache</string>
-    <string name="home_loading">A descarregar preços…</string>
-    <string name="home_updated">%1$d estações e %2$d preços atualizados</string>
-    <string name="home_not_modified">A fonte não sofreu alterações</string>
     <string name="home_error">Não foi possível descarregar os preços. Verifique a ligação e tente novamente.</string>
     <string name="home_empty">Ainda não há preços. Toque em «Atualizar preços».</string>
-    <string name="home_price">%1$d,%2$03d €</string>
-    <string name="home_no_price">—</string>
-    <string name="home_use_location">Usar a minha localização</string>
-    <string name="fuel_diesel">Gasóleo</string>
-    <string name="fuel_gasoline_95">Gasolina 95 E5</string>
-    <string name="home_radius_km">%1$d km</string>
-    <string name="home_stations_count">%1$d estações</string>
-    <string name="home_settings">Definições</string>
-    <string name="home_freshness_official">Atualizado há %1$s</string>
-    <string name="home_freshness_fetched">Descarregado há %1$s</string>
-    <string name="home_age_minutes">%1$d min</string>
-    <string name="home_age_hours">%1$d h</string>
-    <string name="home_age_days">%1$d dias</string>
     <string name="settings_title">Definições</string>
-    <string name="settings_back">Voltar</string>
-    <string name="settings_interval">Frequência de atualização</string>
-    <string name="settings_interval_minutes">%1$d min</string>
     <string name="settings_wifi_only">Atualizar apenas com Wi-Fi</string>
-    <string name="settings_urls_title">URLs das fontes</string>
-    <string name="settings_urls_hint">Deixe vazio para usar o URL predefinido.
-Só são permitidos URLs https.</string>
     <string name="settings_invalid_url">Tem de começar por https://</string>
-    <string name="settings_save">Guardar URLs</string>
-    <string name="settings_reset">Restaurar</string>
-    <string name="settings_clear_data">Eliminar preços</string>
-    <string name="settings_cleared">Preços descarregados eliminados</string>
     <string name="country_spain">Espanha</string>
     <string name="country_france">França</string>
     <string name="country_portugal">Portugal</string>
-    <string name="home_map">Mapa</string>
-    <string name="settings_map_style">Estilo do mapa (URL)</string>
     <string name="common_close">Fechar</string>
-    <string name="home_route">Rota</string>
     <string name="route_title">Rota</string>
-    <string name="route_pick_origin">Origem</string>
-    <string name="route_pick_destination">Destino</string>
     <string name="route_use_location">A minha localização</string>
-    <string name="route_hint">Toque no mapa para definir o destino ou use a sua localização como origem.</string>
     <string name="route_downloading">A descarregar %1$d%%</string>
     <string name="route_calculating">A calcular a rota…</string>
     <string name="route_no_location">Sem localização. Defina a origem no mapa.</string>
@@ -63,18 +19,13 @@ Só são permitidos URLs https.</string>
     <string name="route_no_map">Não foi possível descarregar os mapas da rota.</string>
     <string name="route_base">Rota base: %1$d min</string>
     <string name="route_detour">+%1$d min · %2$s</string>
-    <string name="route_go">Ir</string>
-    <string name="route_route_with_stop">Rota com paragem</string>
-    <string name="route_search">Procurar endereço</string>
     <string name="settings_offline_maps">Índice de ruas offline</string>
     <string name="offline_title">Pesquisa de ruas offline</string>
     <string name="offline_hint">Opcional: descarregue uma região para procurar ruas sem internet. Os municípios e os postos já funcionam sem descarregar nada. Apenas uma região de cada vez.</string>
     <string name="offline_download">Descarregar</string>
     <string name="offline_delete">Apagar</string>
     <string name="offline_size">%1$d MB aprox.</string>
-    <string name="offline_installing">A instalar… %1$d %%</string>
     <string name="offline_installed">%1$s · %2$d locais indexados</string>
-    <string name="settings_about">Acerca e licenças</string>
     <string name="about_title">Mais informações</string>
     <string name="about_version">Versão %1$s</string>
     <string name="about_app_license">Gasolum é software livre sob GNU GPL v3. Pode redistribuí-lo e modificá-lo sob a mesma licença.</string>
@@ -93,16 +44,8 @@ Só são permitidos URLs https.</string>
     <string name="lib_androidx">AndroidX, Compose, Room, WorkManager, Ktor, Koin · Apache-2.0</string>
     <string name="search_hint">Procurar endereço ou município</string>
     <string name="search_clear">Limpar procura</string>
-    <string name="toggle_list">Ver lista</string>
-    <string name="toggle_map">Ver mapa</string>
-    <string name="home_clear_area">Toda a zona</string>
     <string name="home_no_location_permission">É necessária permissão de localização para usar a sua posição. Pode ativá-la nas definições do sistema.</string>
-    <string name="station_distance">a %1$s km</string>
-    <string name="station_open_24h">Aberto 24 horas</string>
-    <string name="settings_radius_value">%1$d km</string>
-    <string name="settings_section_general">Geral</string>
     <string name="settings_section_appearance">Aparência</string>
-    <string name="settings_section_updates">Atualização de dados</string>
     <string name="settings_section_advanced">Avançado</string>
     <string name="settings_section_about">Acerca</string>
     <string name="settings_country">Países</string>
@@ -113,7 +56,6 @@ Só são permitidos URLs https.</string>
     <string name="settings_language">Idioma</string>
     <string name="language_system">Idioma do sistema</string>
     <string name="settings_fuels">Combustíveis</string>
-    <string name="settings_radius">Raio de procura</string>
     <string name="settings_url_country">URL de %1$s</string>
     <string name="fuel_screen_title">Combustíveis</string>
     <string name="fuel_screen_hint">Escolha até %1$d combustíveis. O primeiro será o principal e será usado para ordenar os postos e mostrar os preços.</string>
@@ -142,23 +84,16 @@ Só são permitidos URLs https.</string>
     <string name="common_back">Voltar</string>
     <string name="settings_country_hint">Escolha um ou vários. Ao desmarcar um país, os dados descarregados ficam ocultos, pelo que ao reativá-lo não volta a descarregar.</string>
     <string name="settings_section_stations">Postos</string>
-    <string name="settings_section_data">Dados e privacidade</string>
     <string name="settings_section_maps">Mapa</string>
     <string name="offline_downloading">A descarregar… %1$d %%</string>
     <string name="offline_delete_all">Eliminar índice de ruas offline</string>
     <string name="offline_cancelled">O descarregamento foi cancelado. Tente novamente.</string>
     <string name="offline_error">O descarregamento falhou: %1$s</string>
-    <string name="settings_wifi_only_summary">Atualiza os preços apenas por Wi-Fi para poupar dados.</string>
-    <string name="settings_clear_data_summary">Elimina os preços descarregados e as respetivas datas de descarga.</string>
     <string name="settings_offline_maps_summary">Descarregue uma região para pesquisar ruas sem internet.</string>
     <string name="settings_map_style_url">Estilo de mapa personalizado (URL)</string>
-    <string name="settings_map_style_hint">Deixe vazio para usar a aparência escolhida acima.
-Só são permitidos URLs https.</string>
     <string name="settings_radius_km">Raio de procura (km)</string>
     <string name="settings_interval_min">Frequência de atualização</string>
     <string name="settings_section_backup">Armazenamento e cópias de segurança</string>
-    <string name="settings_backup_pending">Ainda não disponível. Previsto para uma versão futura.</string>
-    <string name="settings_saved">URLs guardadas</string>
     <string name="offline_cancel">Cancelar descarregamento</string>
     <string name="offline_indexing">A indexar ruas… %1$d %%</string>
     <string name="offline_downloaded_size" formatted="false">%1$s / %2$s</string>
@@ -169,12 +104,6 @@ Só são permitidos URLs https.</string>
     <string name="mode_route">Rota</string>
     <string name="route_origin">Origem</string>
     <string name="route_destination">Destino</string>
-    <string name="map_zoom_in">Aproximar</string>
-    <string name="map_zoom_out">Afastar</string>
-    <string name="map_layers">Mostrar ou ocultar postos</string>
-    <string name="legend_cheap">Barato</string>
-    <string name="legend_mid">Médio</string>
-    <string name="legend_expensive">Caro</string>
     <string name="settings_update_now">Atualizar preços agora</string>
     <string name="settings_updating">A atualizar…</string>
     <string name="settings_update_done">Atualizados %1$d postos</string>
@@ -194,49 +123,34 @@ Só são permitidos URLs https.</string>
     <string name="onboarding_support_title">Software livre</string>
     <string name="onboarding_support_body">O Gasolum é uma aplicação gratuita e de código aberto, sem publicidade nem rastreadores. Se o ajuda a poupar ao abastecer, pode apoiar o seu desenvolvimento:</string>
     <string name="onboarding_support_donate">Escolha como quer apoiar o projeto:</string>
-    <string name="onboarding_support_issues">Reportar um erro</string>
     <string name="onboarding_ready_title">Tudo pronto</string>
     <string name="onboarding_ready_body">Os preços dos países selecionados serão mantidos atualizados automaticamente.</string>
     <string name="onboarding_start">Começar</string>
     <string name="onboarding_allow_location">Permitir localização</string>
     <string name="onboarding_skip">Agora não</string>
     <string name="onboarding_next">Continuar</string>
-    <string name="home_downloading">A descarregar postos…</string>
     <string name="settings_map_theme">Aparência do mapa</string>
     <string name="map_theme_auto">Auto</string>
     <string name="map_theme_light">Dia</string>
     <string name="map_theme_dark">Noite</string>
     <string name="map_theme_system">Sistema</string>
     <string name="settings_map_theme_hint">Auto muda para a noite entre as 20:00 e as 07:00. Sistema segue o tema da app.</string>
-    <string name="mode_title_nearby">Modo: Localização</string>
-    <string name="mode_title_route">Modo: Rota</string>
     <string name="map_attribution">© OpenStreetMap · OpenMapTiles</string>
     <string name="map_satellite">Vista satélite</string>
     <string name="map_attribution_satellite">© Esri · OpenStreetMap</string>
-    <string name="route_pick_on_map">Escolher no mapa</string>
     <string name="route_confirm_origin">Confirmar origem</string>
     <string name="route_confirm_destination">Confirmar destino</string>
     <string name="route_cancel_pick">Cancelar</string>
     <string name="route_confirm_location">Confirmar localização</string>
     <string name="settings_dynamic_colors">Cores dinâmicas do sistema</string>
     <string name="settings_dynamic_colors_summary">Usa as cores do seu papel de parede</string>
-    <string name="settings_section_route">Rota</string>
     <string name="settings_route_radius">Raio de pesquisa em torno da rota (km)</string>
-    <string name="settings_route_detour">Desvio máximo</string>
     <string name="settings_route_all">∞</string>
     <string name="settings_route_hint">O raio apenas pré-filtra postos; o desvio real é calculado localmente com as estradas do OpenStreetMap.</string>
-    <string name="route_osm_notice">Rotas baseadas no OpenStreetMap. Pode não refletir cortes ou obras temporárias.</string>
-    <string name="route_calculating_progress">A calcular %1$d/%2$d…</string>
-    <string name="route_results_count">Postos (%1$d)</string>
-    <string name="route_hide_results">Hide results</string>
-    <string name="settings_country_min">É necessário escolher pelo menos um país.</string>
     <string name="source_natural_earth">Natural Earth 1:50m · fronteiras de países · domínio público</string>
-    <string name="route_no_valid_detours">Nenhum posto cumpre o desvio máximo; os candidatos do corredor são mostrados no mapa.</string>
     <string name="search_conditions">Condições de pesquisa</string>
     <string name="search_conditions_title">Condições de pesquisa</string>
     <string name="route_conditions_title">Condições da rota</string>
-    <string name="search_view">Vista</string>
-    <string name="use_current_location">Usar a minha localização atual</string>
     <string name="search_this_area">Pesquisar nesta zona</string>
     <string name="onboarding_download_title">A descarregar preços oficiais</string>
     <string name="onboarding_download_body">Estamos a preparar os dados iniciais. Vai demorar apenas alguns segundos, consoante os países que escolheu.</string>
@@ -245,8 +159,6 @@ Só são permitidos URLs https.</string>
     <string name="onboarding_download_skip">Continuar sem dados</string>
     <string name="onboarding_download_error">Não foi possível descarregar os preços. Verifique a ligação.</string>
     <string name="onboarding_downloading">A descarregar…</string>
-    <string name="station_open">Aberto</string>
-    <string name="station_closed">Fechado</string>
     <string name="station_hours_unknown">Sem horário</string>
     <string name="station_fuels_title">Combustíveis disponíveis</string>
     <string name="station_distance_from_you">A %1$s em linha reta</string>
@@ -266,7 +178,6 @@ Só são permitidos URLs https.</string>
     <string name="sort_detour">Desvio</string>
     <string name="station_favorites_filter">Mostrar apenas favoritos</string>
     <string name="station_favorites_empty">Ainda não guardou nenhum posto favorito.</string>
-    <string name="station_open_filter">Mostrar apenas abertos</string>
     <string name="settings_route_detour_minutes">Desvio máximo (min)</string>
     <string name="settings_route_detour_count">Número de desvios a calcular</string>
     <string name="settings_route_detour_count_summary">Limita as rotas de desvio aos postos calculadas</string>
@@ -286,7 +197,6 @@ Só são permitidos URLs https.</string>
     <string name="settings_backup_auto">Cópias automáticas</string>
     <string name="settings_backup_auto_summary">Cria uma cópia ao abrir a app segundo a periodicidade escolhida.</string>
     <string name="settings_backup_interval">Periodicidade da cópia</string>
-    <string name="settings_backup_days">%1$d d</string>
     <string name="settings_backup_folder">Pasta das cópias</string>
     <string name="settings_backup_folder_none">Sem pasta selecionada</string>
     <string name="settings_backup_folder_selected">Pasta selecionada</string>
@@ -303,19 +213,12 @@ Só são permitidos URLs https.</string>
     <string name="onboarding_country_required">Escolha pelo menos um país para continuar.</string>
     <string name="about_acknowledgements">Agradecimentos</string>
     <string name="about_acknowledgements_body">Obrigado às pessoas que contribuem para o OpenStreetMap, OpenFreeMap, MapLibre, BRouter e Photon, às comunidades F-Droid e IzzyOnDroid, a quem traduz e a quem testa a app ou reporta erros.</string>
-    <string name="about_support_project">Apoiar o projeto</string>
-    <string name="about_support_body">O Gasolum é software livre, sem anúncios, rastreadores ou servidores próprios. Neste momento, a melhor ajuda é partilhar a app, reportar erros e contribuir para o código ou as traduções.</string>
-    <string name="about_donate_pending">Os canais de donativo ainda não estão ativos. Quando estiverem, aparecerão aqui.</string>
-    <string name="about_report_bug">Reportar um erro</string>
     <string name="settings_advanced_save_on_close">As alterações são guardadas ao fechar esta janela.</string>
     <string name="settings_map_style_section">Estilo do mapa</string>
     <string name="settings_map_style_section_hint">Define as cores e camadas do mapa. Não afeta os postos nem os preços. Deixe vazio para usar o estilo predefinido da app.</string>
     <string name="settings_price_urls_section">Fontes de preços</string>
     <string name="settings_price_urls_hint">Normalmente não é necessário alterá-las. Faça-o apenas se uma fonte oficial deixar de funcionar. Deixe vazio para usar o URL predefinido.</string>
     <string name="settings_https_only">Só são permitidos URLs https.</string>
-    <string name="about_donate_body">Pode apoiar o projeto com um donativo único ou periódico:</string>
-    <string name="about_donate_kofi">Ko-fi</string>
-    <string name="about_donate_github">GitHub Sponsors</string>
     <string name="support_kofi_title">Apoiar no Ko-fi</string>
     <string name="support_kofi_subtitle">Oferece-me um café para manter a app</string>
     <string name="support_github_title">GitHub Sponsors</string>
@@ -356,7 +259,6 @@ Só são permitidos URLs https.</string>
     <string name="profile_title">A minha conta</string>
     <string name="profile_tab_favorites">Favoritos</string>
     <string name="profile_tab_refuelings">Abastecimentos</string>
-    <string name="profile_refuelings_soon">O histórico de abastecimentos chegará em breve.</string>
     <string name="profile_favorites_stations">Postos</string>
     <string name="profile_favorites_locations">Localizações</string>
     <string name="profile_favorites_routes">Rotas</string>
@@ -389,7 +291,6 @@ Só são permitidos URLs https.</string>
     <string name="about_created_by">Criado por apemay</string>
     <string name="about_more">Mais informações</string>
     <string name="about_more_subtitle">Licença GPLv3, fontes oficiais e avisos legais</string>
-    <string name="about_github">GitHub</string>
     <string name="map_standard_view">Mapa padrão</string>
     <string name="route_detour_over_limit_value">Excede desvio máx. %1$d min · %2$s</string>
     <string name="route_center">Centrar na rota</string>
@@ -427,16 +328,8 @@ Só são permitidos URLs https.</string>
     <string name="settings_data_maps_title">Cálculo de rotas e mapas</string>
     <string name="settings_data_maps_summary">Os mapas visuais (OpenFreeMap / Esri) recebem o teu IP e a zona que vês no ecrã. Para calcular rotas e desvios offline, a Gasolum descarrega a pedido os troços de estrada necessários do servidor BRouter e guarda-os no teu dispositivo.</string>
     <string name="settings_last_price_update">Atualizado: %1$s</string>
-    <string name="settings_route_segments_info">Segmentos BRouter: %1$d · %2$s</string>
-    <string name="settings_clear_services">Limpar cache de serviços</string>
-    <string name="settings_clear_services_summary">Elimina os serviços guardados localmente (30 dias).</string>
-    <string name="settings_services_cleared">Cache de serviços limpa</string>
-    <string name="settings_clear_routes">Eliminar dados de rotas</string>
-    <string name="settings_clear_routes_summary">Elimina os segmentos BRouter descarregados. Serão descarregados novamente quando forem necessários.</string>
-    <string name="settings_route_segments_cleared">Mapas de rotas eliminados</string>
     <string name="offline_update">Atualizar</string>
     <string name="offline_installed_date">Instalado: %1$s</string>
-    <string name="settings_data_services_maps_title">Serviços e mapas</string>
     <string name="settings_location_privacy_summary">Usada apenas para centrar o mapa e calcular distâncias. Nunca sai do dispositivo.</string>
     <string name="settings_manage_downloaded_data">Gerir dados descarregados</string>
     <string name="settings_manage_downloaded_data_summary">Consulte o espaço ocupado e apague preços, serviços ou troços de rotas.</string>
@@ -466,7 +359,7 @@ Só são permitidos URLs https.</string>
     <string name="legend_band_mid">40–60%</string>
     <string name="legend_band_expensive">60–80%</string>
     <string name="legend_band_very_expensive">20% mais caros</string>
-    <string name="legend_price_hint">Cada cor agrupa 20% dos postos do mesmo combustível, do mais barato ao mais caro. Se faltar o teu combustível principal, usa-se o seguinte disponível e colore-se na escala desse combustível.</string>
+    <string name="legend_price_hint" formatted="false">Cada cor agrupa 20% dos postos do mesmo combustível, do mais barato ao mais caro. Se faltar o teu combustível principal, usa-se o seguinte disponível e colore-se na escala desse combustível.</string>
     <string name="legend_no_fuel">Cinza: sem nenhum dos combustíveis selecionados</string>
     <string name="tour_progress">%1$d / %2$d</string>
     <string name="tour_skip">Saltar</string>

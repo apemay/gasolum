@@ -9,12 +9,10 @@
     <string name="discounts_empty">No hay descuentos configurados.</string>
     <string name="discounts_empty_hint">Añade una marca o configura una estación concreta.</string>
     <string name="discounts_excluded">Excluida de descuentos de marca</string>
-    <string name="discounts_own_override">Descuento propio</string>
     <string name="discounts_all_fuels">Todos los combustibles</string>
     <string name="discounts_rule_new">Nuevo descuento</string>
     <string name="discounts_rule_edit">Editar descuento</string>
     <string name="discounts_station_title">Descuento de estación</string>
-    <string name="discounts_brand_label">Marca o palabra clave</string>
     <string name="discounts_brand_other">Otra</string>
     <string name="discounts_brand_presets">Marcas habituales</string>
     <string name="discounts_brand_custom_hint">Ej. cooperativa, bonarea</string>
@@ -35,7 +33,6 @@
     <string name="discounts_error_percent" formatted="false">El porcentaje no puede superar el 100 %.</string>
     <string name="discounts_error_fuels">Elige al menos un combustible.</string>
     <string name="discounts_station_fallback_name">Estación</string>
-    <string name="discounts_applied_line">Incluye descuento %1$s (%2$s)</string>
     <string name="discounts_station_action">Descuento de esta estación</string>
     <string name="discounts_quick_description">Descuentos de combustible</string>
     <string name="discounts_delete_title">Eliminar descuento</string>
@@ -44,8 +41,6 @@
     <string name="discounts_edit_action">Editar</string>
     <string name="discounts_cancel">Cancelar</string>
     <string name="discounts_save">Guardar descuento</string>
-    <string name="discounts_saved">Descuento guardado</string>
-    <string name="discounts_deleted">Descuento eliminado</string>
     <string name="discounts_brand_keywords">Palabras coincidentes</string>
     <string name="discounts_brand_keywords_hint">Separa varias con comas; no distingue mayúsculas, tildes ni signos y vale parte del nombre (reps → Repsol).</string>
     <string name="discounts_error_conflict">Ya hay otro descuento con palabras coincidentes.</string>

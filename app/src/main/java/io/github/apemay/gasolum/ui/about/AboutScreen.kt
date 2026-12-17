@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import io.github.apemay.gasolum.BuildConfig
 import io.github.apemay.gasolum.R
 import io.github.apemay.gasolum.ui.components.BackButton
+import io.github.apemay.gasolum.ui.components.AppCard
 
 /**
  * About and licences screen: GPL notice, data source attribution, the licences
@@ -122,12 +123,8 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
 
 @Composable
 private fun LicenseCard(source: () -> Unit, gpl: () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    AppCard {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 text = stringResource(R.string.about_license_title),
                 style = MaterialTheme.typography.titleSmall,
@@ -151,7 +148,7 @@ private fun LicenseCard(source: () -> Unit, gpl: () -> Unit) {
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = stringResource(R.string.about_source_code),
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.labelMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -169,7 +166,7 @@ private fun LicenseCard(source: () -> Unit, gpl: () -> Unit) {
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = stringResource(R.string.about_gpl),
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.labelMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -181,12 +178,8 @@ private fun LicenseCard(source: () -> Unit, gpl: () -> Unit) {
 
 @Composable
 private fun InfoCard(title: String, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    AppCard {
+        Column {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,

@@ -46,7 +46,7 @@ fun PlaceDropdown(
     onFavoriteSelected: (FavoriteLocation) -> Unit = {},
     onSelect: (PlaceResult) -> Unit,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(12.dp),
+    shape: Shape = MaterialTheme.shapes.medium,
 ) {
     Surface(
         shape = shape,

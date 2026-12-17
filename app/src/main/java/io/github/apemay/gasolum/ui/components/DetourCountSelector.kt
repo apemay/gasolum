@@ -64,7 +64,7 @@ fun DetourCountSelector(
             Box {
                 Surface(
                     onClick = { expanded = true },
-                    shape = RoundedCornerShape(10.dp),
+                    shape = MaterialTheme.shapes.small,
                     color = MaterialTheme.colorScheme.surfaceVariant,
                     modifier = Modifier.width(96.dp),
                 ) {

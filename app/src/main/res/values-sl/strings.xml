@@ -1,61 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Gasolum</string>
-    <string name="home_subtitle">V izdelavi. Cene, zemljevid in poti pridejo v naslednjih fazah.</string>
-    <string name="home_countries">Podprte države: %1$s</string>
-    <string-array name="country_names">
-        <item>Španija</item>
-        <item>Francija</item>
-        <item>Portugalska</item>
-        <item>Italija</item>
-        <item>Slovenija</item>
-        <item>Hrvaška</item>
-    </string-array>
-    <string name="home_refresh">Osveži cene (Španija)</string>
-    <string name="home_stations_cached">%1$d postaj v predpomnilniku</string>
-    <string name="home_loading">Prenašanje cen…</string>
-    <string name="home_updated">%1$d postaj in %2$d cen posodobljenih</string>
-    <string name="home_not_modified">Vir sporoča, da ni sprememb</string>
     <string name="home_error">Cen ni bilo mogoče prenesti. Preveri povezavo in poskusi znova.</string>
     <string name="home_empty">Cen še ni. Dotakni se „Osveži cene“.</string>
-    <string name="home_price">%1$d,%2$03d €</string>
-    <string name="home_no_price">—</string>
-    <string name="home_use_location">Uporabi mojo lokacijo</string>
-    <string name="fuel_diesel">Dizel</string>
-    <string name="fuel_gasoline_95">Bencin 95 E5</string>
-    <string name="home_radius_km">%1$d km</string>
-    <string name="home_stations_count">%1$d postaj</string>
-    <string name="home_settings">Nastavitve</string>
-    <string name="home_freshness_official">Posodobljeno pred %1$s</string>
-    <string name="home_freshness_fetched">Preneseno pred %1$s</string>
-    <string name="home_age_minutes">%1$d min</string>
-    <string name="home_age_hours">%1$d h</string>
-    <string name="home_age_days">%1$d dni</string>
     <string name="settings_title">Nastavitve</string>
-    <string name="settings_back">Nazaj</string>
-    <string name="settings_interval">Pogostnost posodabljanja</string>
-    <string name="settings_interval_minutes">%1$d min</string>
     <string name="settings_wifi_only">Posodabljaj samo prek Wi-Fi</string>
-    <string name="settings_urls_title">URL-ji virov podatkov</string>
-    <string name="settings_urls_hint">Pusti prazno za uporabo privzetega URL-ja.
-Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="settings_invalid_url">Mora se začeti z https://</string>
-    <string name="settings_save">Shrani URL-je</string>
-    <string name="settings_reset">Ponastavi</string>
-    <string name="settings_clear_data">Izbriši cene</string>
-    <string name="settings_cleared">Prenesene cene izbrisane</string>
     <string name="country_spain">Španija</string>
     <string name="country_france">Francija</string>
     <string name="country_portugal">Portugalska</string>
-    <string name="home_map">Zemljevid</string>
-    <string name="settings_map_style">Slog zemljevida (URL)</string>
     <string name="common_close">Zapri</string>
-    <string name="home_route">Pot</string>
     <string name="route_title">Pot</string>
-    <string name="route_pick_origin">Izhodišče</string>
-    <string name="route_pick_destination">Cilj</string>
     <string name="route_use_location">Moja lokacija</string>
-    <string name="route_hint">Dotakni se zemljevida, da določiš cilj, ali uporabi svojo lokacijo kot izhodišče.</string>
     <string name="route_downloading">Prenašanje %1$d%%</string>
     <string name="route_calculating">Izračunavanje poti…</string>
     <string name="route_no_location">Ni lokacije. Določi izhodišče na zemljevidu.</string>
@@ -63,18 +19,13 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="route_no_map">Zemljevidov poti ni bilo mogoče prenesti.</string>
     <string name="route_base">Osnovna pot: %1$d min</string>
     <string name="route_detour">+%1$d min · %2$s</string>
-    <string name="route_go">Pojdi</string>
-    <string name="route_route_with_stop">Pot z postankom</string>
-    <string name="route_search">Išči naslov</string>
     <string name="settings_offline_maps">Indeks ulic brez povezave</string>
     <string name="offline_title">Iskanje ulic brez povezave</string>
     <string name="offline_hint">Neobvezno: prenesi območje za iskanje ulic brez interneta. Kraji in postaje že delujejo brez prenašanja. Naenkrat samo eno območje.</string>
     <string name="offline_download">Prenesi</string>
     <string name="offline_delete">Izbriši</string>
     <string name="offline_size">%1$d MB pribl.</string>
-    <string name="offline_installing">Nameščanje… %1$d %%</string>
     <string name="offline_installed">%1$s · %2$d indeksiranih mest</string>
-    <string name="settings_about">O aplikaciji in licence</string>
     <string name="about_title">Več informacij</string>
     <string name="about_version">Različica %1$s</string>
     <string name="about_app_license">Gasolum je prosto programje pod licenco GNU GPL v3. Lahko ga širiš in spreminjaš pod isto licenco.</string>
@@ -93,16 +44,8 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="lib_androidx">AndroidX, Compose, Room, WorkManager, Ktor, Koin · Apache-2.0</string>
     <string name="search_hint">Išči naslov ali kraj</string>
     <string name="search_clear">Počisti iskanje</string>
-    <string name="toggle_list">Prikaži seznam</string>
-    <string name="toggle_map">Prikaži zemljevid</string>
-    <string name="home_clear_area">Celotno območje</string>
     <string name="home_no_location_permission">Za uporabo tvoje lokacije je potrebno dovoljenje za lokacijo. Lahko ga omogočiš v sistemskih nastavitvah.</string>
-    <string name="station_distance">%1$s km stran</string>
-    <string name="station_open_24h">Odprto 24 ur</string>
-    <string name="settings_radius_value">%1$d km</string>
-    <string name="settings_section_general">Splošno</string>
     <string name="settings_section_appearance">Videz</string>
-    <string name="settings_section_updates">Posodobitve podatkov</string>
     <string name="settings_section_advanced">Napredno</string>
     <string name="settings_section_about">O aplikaciji</string>
     <string name="settings_country">Države</string>
@@ -113,7 +56,6 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="settings_language">Jezik</string>
     <string name="language_system">Sistemski jezik</string>
     <string name="settings_fuels">Goriva</string>
-    <string name="settings_radius">Polmer iskanja v bližini</string>
     <string name="settings_url_country">URL za %1$s</string>
     <string name="fuel_screen_title">Goriva</string>
     <string name="fuel_screen_hint">Izberi do %1$d goriv. Prvo postane glavno gorivo za razvrščanje postaj in prikaz cen.</string>
@@ -142,23 +84,16 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="common_back">Nazaj</string>
     <string name="settings_country_hint">Izberi eno ali več. Če državo izključiš, njeni preneseni podatki ostanejo skriti, zato se ob ponovnem vklopu ne prenesejo znova.</string>
     <string name="settings_section_stations">Postaje</string>
-    <string name="settings_section_data">Podatki in zasebnost</string>
     <string name="settings_section_maps">Zemljevid</string>
     <string name="offline_downloading">Prenašanje… %1$d %%</string>
     <string name="offline_delete_all">Izbriši indeks ulic brez povezave</string>
     <string name="offline_cancelled">Prenos je bil preklican. Poskusi znova.</string>
     <string name="offline_error">Prenos ni uspel: %1$s</string>
-    <string name="settings_wifi_only_summary">Posodabljaj cene samo prek Wi-Fi, da prihraniš mobilne podatke.</string>
-    <string name="settings_clear_data_summary">Izbriše prenesene cene in datume prenosa.</string>
     <string name="settings_offline_maps_summary">Prenesite regijo za iskanje ulic brez interneta.</string>
     <string name="settings_map_style_url">Poljuben slog zemljevida (URL)</string>
-    <string name="settings_map_style_hint">Pusti prazno za uporabo izbranega videza.
-Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="settings_radius_km">Polmer iskanja v bližini (km)</string>
     <string name="settings_interval_min">Pogostnost posodabljanja</string>
     <string name="settings_section_backup">Shramba in varnostne kopije</string>
-    <string name="settings_backup_pending">Še ni na voljo. Načrtovano za prihodnjo različico.</string>
-    <string name="settings_saved">URL-ji shranjeni</string>
     <string name="offline_cancel">Prekliči prenos</string>
     <string name="offline_indexing">Indeksiranje ulic… %1$d %%</string>
     <string name="offline_downloaded_size" formatted="false">%1$s / %2$s</string>
@@ -169,12 +104,6 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="mode_route">Pot</string>
     <string name="route_origin">Izhodišče</string>
     <string name="route_destination">Cilj</string>
-    <string name="map_zoom_in">Povečaj</string>
-    <string name="map_zoom_out">Pomanjšaj</string>
-    <string name="map_layers">Prikaži ali skrij postaje</string>
-    <string name="legend_cheap">Poceni</string>
-    <string name="legend_mid">Srednje</string>
-    <string name="legend_expensive">Drago</string>
     <string name="settings_update_now">Posodobi cene zdaj</string>
     <string name="settings_updating">Posodabljanje…</string>
     <string name="settings_update_done">Posodobljeno: %1$d postaj</string>
@@ -194,49 +123,34 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="onboarding_support_title">Prosto programje</string>
     <string name="onboarding_support_body">Gasolum je brezplačna aplikacija z odprto kodo, brez oglasov in sledilnikov. Če ti pomaga prihraniti pri točenju goriva, lahko podpreš njen razvoj:</string>
     <string name="onboarding_support_donate">Izberi, kako želiš podpreti projekt:</string>
-    <string name="onboarding_support_issues">Prijavi napako</string>
     <string name="onboarding_ready_title">Vse je pripravljeno</string>
     <string name="onboarding_ready_body">Cene za izbrane države se bodo od zdaj samodejno posodabljale.</string>
     <string name="onboarding_start">Začni</string>
     <string name="onboarding_allow_location">Dovoli lokacijo</string>
     <string name="onboarding_skip">Ne zdaj</string>
     <string name="onboarding_next">Naprej</string>
-    <string name="home_downloading">Prenašanje postaj…</string>
     <string name="settings_map_theme">Videz zemljevida</string>
     <string name="map_theme_auto">Auto</string>
     <string name="map_theme_light">Dan</string>
     <string name="map_theme_dark">Noč</string>
     <string name="map_theme_system">Sistem</string>
     <string name="settings_map_theme_hint">Auto med 20:00 in 07:00 preklopi na nočni način. Sistem sledi temi aplikacije.</string>
-    <string name="mode_title_nearby">Način: Lokacija</string>
-    <string name="mode_title_route">Način: Pot</string>
     <string name="map_attribution">© OpenStreetMap · OpenMapTiles</string>
     <string name="map_satellite">Satelitski pogled</string>
     <string name="map_attribution_satellite">© Esri · OpenStreetMap</string>
-    <string name="route_pick_on_map">Izberi na zemljevidu</string>
     <string name="route_confirm_origin">Potrdi izhodišče</string>
     <string name="route_confirm_destination">Potrdi cilj</string>
     <string name="route_cancel_pick">Prekliči</string>
     <string name="route_confirm_location">Potrdi lokacijo</string>
     <string name="settings_dynamic_colors">Sistemske dinamične barve</string>
     <string name="settings_dynamic_colors_summary">Uporabi barve ozadja</string>
-    <string name="settings_section_route">Pot</string>
     <string name="settings_route_radius">Polmer iskanja ob poti (km)</string>
-    <string name="settings_route_detour">Največji obvoz</string>
     <string name="settings_route_all">∞</string>
     <string name="settings_route_hint">Polmer postaje samo predhodno filtrira; dejanski obvoz se izračuna na napravi po cestah OpenStreetMap.</string>
-    <string name="route_osm_notice">Poti temeljijo na OpenStreetMap. Morda ne odražajo začasnih zapor ali del na cesti.</string>
-    <string name="route_calculating_progress">Izračunavanje %1$d/%2$d…</string>
-    <string name="route_results_count">Postaje (%1$d)</string>
-    <string name="route_hide_results">Skrij rezultate</string>
-    <string name="settings_country_min">Izbrana mora biti vsaj ena država.</string>
     <string name="source_natural_earth">Natural Earth 1:50m · meje držav · javna domena</string>
-    <string name="route_no_valid_detours">Nobena postaja ne ustreza največjemu obvozu; kandidatke iz koridorja so prikazane na zemljevidu.</string>
     <string name="search_conditions">Pogoji iskanja</string>
     <string name="search_conditions_title">Pogoji iskanja</string>
     <string name="route_conditions_title">Pogoji poti</string>
-    <string name="search_view">Pogled</string>
-    <string name="use_current_location">Uporabi mojo trenutno lokacijo</string>
     <string name="search_this_area">Išči na tem območju</string>
     <string name="onboarding_download_title">Prenašanje uradnih cen</string>
     <string name="onboarding_download_body">Pripravljamo začetne podatke. Trajalo bo le nekaj sekund, odvisno od izbranih držav.</string>
@@ -245,8 +159,6 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="onboarding_download_skip">Nadaljuj brez podatkov</string>
     <string name="onboarding_download_error">Cen ni bilo mogoče prenesti. Preveri povezavo.</string>
     <string name="onboarding_downloading">Prenašanje…</string>
-    <string name="station_open">Odprto</string>
-    <string name="station_closed">Zaprto</string>
     <string name="station_hours_unknown">Ni odpiralnega časa</string>
     <string name="station_fuels_title">Razpoložljiva goriva</string>
     <string name="station_distance_from_you">%1$s v ravni črti</string>
@@ -266,7 +178,6 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="sort_detour">Obvoz</string>
     <string name="station_favorites_filter">Prikaži samo priljubljene</string>
     <string name="station_favorites_empty">Še nisi shranil nobene priljubljene postaje.</string>
-    <string name="station_open_filter">Prikaži samo odprte postaje</string>
     <string name="settings_route_detour_minutes">Največji obvoz (min)</string>
     <string name="settings_route_detour_count">Število obvozov za izračun</string>
     <string name="settings_route_detour_count_summary">Omeji izračunane obvozne poti do postaj</string>
@@ -286,7 +197,6 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="settings_backup_auto">Samodejne varnostne kopije</string>
     <string name="settings_backup_auto_summary">Ustvari varnostno kopijo ob odprtju aplikacije glede na izbrano periodičnost.</string>
     <string name="settings_backup_interval">Pogostnost varnostnih kopij</string>
-    <string name="settings_backup_days">%1$d d</string>
     <string name="settings_backup_folder">Mapa za varnostne kopije</string>
     <string name="settings_backup_folder_none">Ni izbrane mape</string>
     <string name="settings_backup_folder_selected">Mapa je izbrana</string>
@@ -303,19 +213,12 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="onboarding_country_required">Za nadaljevanje izberi vsaj eno državo.</string>
     <string name="about_acknowledgements">Zahvale</string>
     <string name="about_acknowledgements_body">Zahvala sodelujočim pri OpenStreetMap, OpenFreeMap, MapLibre, BRouter in Photon, skupnostma F-Droid in IzzyOnDroid, prevajalcem ter vsem, ki prijavljajo napake ali preizkušajo aplikacijo.</string>
-    <string name="about_support_project">Podpri projekt</string>
-    <string name="about_support_body">Gasolum je prosto programje brez oglasov, sledilnikov in lastnih strežnikov. Najbolj pomagaš tako, da aplikacijo deliš, prijavljaš napake ter prispevaš kodo ali prevode.</string>
-    <string name="about_donate_pending">Kanalov za donacije še ni omogočenih. Ko bodo, se bodo prikazali tukaj.</string>
-    <string name="about_report_bug">Prijavi napako</string>
     <string name="settings_advanced_save_on_close">Spremembe se shranijo, ko zapreš to okno.</string>
     <string name="settings_map_style_section">Slog zemljevida</string>
     <string name="settings_map_style_section_hint">Določa barve in plasti zemljevida. Ne vpliva na postaje ali cene. Pusti prazno za uporabo privzetega sloga aplikacije.</string>
     <string name="settings_price_urls_section">Viri cen</string>
     <string name="settings_price_urls_hint">Običajno jih ni treba spreminjati. Spremeni jih le, če uradni vir preneha delovati. Pusti prazno za uporabo privzetega URL-ja.</string>
     <string name="settings_https_only">Dovoljeni so samo URL-ji HTTPS.</string>
-    <string name="about_donate_body">Projekt lahko podpreš z enkratno ali redno donacijo:</string>
-    <string name="about_donate_kofi">Ko-fi</string>
-    <string name="about_donate_github">GitHub Sponsors</string>
     <string name="support_kofi_title">Podpri na Ko-fi</string>
     <string name="support_kofi_subtitle">Pocasti me s kavo, da aplikacija ostane na voljo</string>
     <string name="support_github_title">GitHub Sponsors</string>
@@ -356,7 +259,6 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="profile_title">Moj račun</string>
     <string name="profile_tab_favorites">Priljubljene</string>
     <string name="profile_tab_refuelings">Tankanja</string>
-    <string name="profile_refuelings_soon">Zgodovina tankanj pride kmalu.</string>
     <string name="profile_favorites_stations">Postaje</string>
     <string name="profile_favorites_locations">Lokacije</string>
     <string name="profile_favorites_routes">Poti</string>
@@ -389,7 +291,6 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="about_created_by">Ustvaril apemay</string>
     <string name="about_more">Več informacij</string>
     <string name="about_more_subtitle">Licenca GPLv3, uradni viri in pravna obvestila</string>
-    <string name="about_github">GitHub</string>
     <string name="map_standard_view">Standardni zemljevid</string>
     <string name="route_detour_over_limit_value">Presega najv. obvoz %1$d min · %2$s</string>
     <string name="route_center">Sredini na pot</string>
@@ -428,16 +329,8 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="settings_data_maps_title">Izračun poti in zemljevidi</string>
     <string name="settings_data_maps_summary">Vizualni zemljevidi (OpenFreeMap / Esri) prejmejo tvoj IP in območje, ki ga vidiš na zaslonu. Za izračun poti in obvozov brez povezave Gasolum na zahtevo prenese potrebne cestne odseke s strežnika BRouter in jih shrani v napravo.</string>
     <string name="settings_last_price_update">Posodobljeno: %1$s</string>
-    <string name="settings_route_segments_info">Segmenti BRouter: %1$d · %2$s</string>
-    <string name="settings_clear_services">Počisti predpomnilnik storitev</string>
-    <string name="settings_clear_services_summary">Izbriše lokalno shranjene storitve (30 dni).</string>
-    <string name="settings_services_cleared">Predpomnilnik storitev počiščen</string>
-    <string name="settings_clear_routes">Izbriši podatke poti</string>
-    <string name="settings_clear_routes_summary">Izbriše prenesene segmente BRouter. Ob potrebi bodo ponovno preneseni.</string>
-    <string name="settings_route_segments_cleared">Zemljevidi poti izbrisani</string>
     <string name="offline_update">Posodobi</string>
     <string name="offline_installed_date">Nameščeno: %1$s</string>
-    <string name="settings_data_services_maps_title">Storitve in zemljevidi</string>
     <string name="settings_location_privacy_summary">Uporablja se le za središčenje zemljevida in izračun razdalj. Nikoli ne zapusti naprave.</string>
     <string name="settings_manage_downloaded_data">Upravljaj prenesenimi podatki</string>
     <string name="settings_manage_downloaded_data_summary">Preveri zaseden prostor in izbriši cene, storitve ali odseke poti.</string>
@@ -467,7 +360,7 @@ Dovoljeni so samo URL-ji HTTPS.</string>
     <string name="legend_band_mid">40–60%</string>
     <string name="legend_band_expensive">60–80%</string>
     <string name="legend_band_very_expensive">20% najdražjih</string>
-    <string name="legend_price_hint">Vsaka barva združi 20 % črpalk z istim gorivom, od najcenejše do najdražje. Če glavnega goriva ni, se uporabi naslednje razpoložljivo in obarva po lestvici tega goriva.</string>
+    <string name="legend_price_hint" formatted="false">Vsaka barva združi 20 % črpalk z istim gorivom, od najcenejše do najdražje. Če glavnega goriva ni, se uporabi naslednje razpoložljivo in obarva po lestvici tega goriva.</string>
     <string name="legend_no_fuel">Sivo: nobenega od izbranih goriv</string>
     <string name="tour_progress">%1$d / %2$d</string>
     <string name="tour_skip">Preskoči</string>

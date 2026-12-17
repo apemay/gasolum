@@ -53,7 +53,7 @@ fun HomeTour(
     var step by rememberSaveable { mutableStateOf(HomeTourStep.LOCATION) }
     BackHandler { onComplete() }
 
-    val scrim = Color(0xBF0B1912)
+    val scrim = io.github.apemay.gasolum.ui.theme.ForestNight.copy(alpha = 0.75f)
     val border = MaterialTheme.colorScheme.primary
     val target = targets[step]
     val isLastStep = step == HomeTourStep.entries.last()
@@ -96,7 +96,7 @@ fun HomeTour(
                 .pointerInput(Unit) { detectTapGestures { } },
         )
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             tonalElevation = 6.dp,
             shadowElevation = 8.dp,

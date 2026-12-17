@@ -9,12 +9,10 @@
     <string name="discounts_empty">Aucune remise configurée.</string>
     <string name="discounts_empty_hint">Ajoutez une marque ou configurez une station précise.</string>
     <string name="discounts_excluded">Exclue des remises de marque</string>
-    <string name="discounts_own_override">Remise personnalisée</string>
     <string name="discounts_all_fuels">Tous les carburants</string>
     <string name="discounts_rule_new">Nouvelle remise</string>
     <string name="discounts_rule_edit">Modifier la remise</string>
     <string name="discounts_station_title">Remise de station</string>
-    <string name="discounts_brand_label">Marque ou mot-clé</string>
     <string name="discounts_brand_other">Autre</string>
     <string name="discounts_brand_presets">Marques courantes</string>
     <string name="discounts_brand_custom_hint">Ex. coopérative, bonarea</string>
@@ -35,7 +33,6 @@
     <string name="discounts_error_percent" formatted="false">Le pourcentage ne peut pas dépasser 100 %.</string>
     <string name="discounts_error_fuels">Choisissez au moins un carburant.</string>
     <string name="discounts_station_fallback_name">Station</string>
-    <string name="discounts_applied_line">Inclut la remise %1$s (%2$s)</string>
     <string name="discounts_station_action">Remise pour cette station</string>
     <string name="discounts_quick_description">Remises sur les carburants</string>
     <string name="discounts_delete_title">Supprimer la remise</string>
@@ -44,8 +41,6 @@
     <string name="discounts_edit_action">Modifier</string>
     <string name="discounts_cancel">Annuler</string>
     <string name="discounts_save">Enregistrer la remise</string>
-    <string name="discounts_saved">Remise enregistrée</string>
-    <string name="discounts_deleted">Remise supprimée</string>
     <string name="discounts_brand_keywords">Mots-clés</string>
     <string name="discounts_brand_keywords_hint">Séparez-en plusieurs par des virgules ; la recherche ignore majuscules, accents et signes et une partie du nom suffit (reps → Repsol).</string>
     <string name="discounts_error_conflict">Une autre remise utilise déjà des mots-clés qui se chevauchent.</string>

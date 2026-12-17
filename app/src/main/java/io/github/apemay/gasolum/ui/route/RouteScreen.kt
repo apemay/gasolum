@@ -166,6 +166,7 @@ import io.github.apemay.gasolum.ui.map.markerBitmap
 import io.github.apemay.gasolum.ui.map.pinBitmap
 import io.github.apemay.gasolum.ui.components.MapControls
 import io.github.apemay.gasolum.ui.components.MapZoomControls
+import io.github.apemay.gasolum.ui.formatDistance
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -300,7 +301,7 @@ fun RouteScreen(
                 shape = if (focusedField == PickMode.Origin) {
                     RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
                 } else {
-                    RoundedCornerShape(12.dp)
+                    MaterialTheme.shapes.medium
                 },
                 onFocus = { viewModel.setActiveField(PickMode.Origin) },
                 onFocusChange = { focused ->
@@ -362,7 +363,7 @@ fun RouteScreen(
                     shape = if (focusedField == PickMode.Destination) {
                         RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
                     } else {
-                        RoundedCornerShape(12.dp)
+                        MaterialTheme.shapes.medium
                     },
                     onFocus = { viewModel.setActiveField(PickMode.Destination) },
                     onFocusChange = { focused ->
@@ -817,7 +818,7 @@ private fun RouteDetourLine(row: RouteStation) {
                 text = stringResource(
                     R.string.route_detour,
                     detour.detourTimeSeconds / 60,
-                    detourDistanceLabel(detour.detourDistanceMetres),
+                    formatDistance(detour.detourDistanceMetres),
                 ),
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -844,7 +845,7 @@ private fun RouteDetourLine(row: RouteStation) {
                     stringResource(
                         R.string.route_detour,
                         row.detour!!.detourTimeSeconds / 60,
-                        detourDistanceLabel(row.detour!!.detourDistanceMetres),
+                        formatDistance(row.detour!!.detourDistanceMetres),
                     )
                 } else {
                     failureText(row.failure, row.detour)
@@ -889,7 +890,7 @@ private fun failureText(failure: DetourFailure?, detour: DetourResult? = null): 
     failure == DetourFailure.OVER_LIMIT && detour != null -> stringResource(
         R.string.route_detour_over_limit_value,
         detour.detourTimeSeconds / 60,
-        detourDistanceLabel(detour.detourDistanceMetres),
+        formatDistance(detour.detourDistanceMetres),
     )
     else -> stringResource(
         when (failure) {
@@ -900,8 +901,6 @@ private fun failureText(failure: DetourFailure?, detour: DetourResult? = null): 
     )
 }
 
-private fun detourDistanceLabel(metres: Int): String =
-    if (metres < 1_000) "$metres m" else String.format(Locale.getDefault(), "%.1f km", metres / 1_000.0)
 
 private fun RouteError.messageRes(): Int = when (this) {
     RouteError.NoLocation -> R.string.route_no_location
@@ -1104,7 +1103,7 @@ private fun PickMap(
                     mapRef?.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, 80))
                     showRecenter.value = false
                 },
-                shape = RoundedCornerShape(24.dp),
+                shape = MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 6.dp,
                 modifier = Modifier

@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -50,7 +51,7 @@ fun AppRoot() {
     var countriesReturn by remember { mutableStateOf(Screen.Home) }
     var userStartInRefuelings by remember { mutableStateOf(false) }
     var userStartInDiscounts by remember { mutableStateOf(false) }
-    var homeTourTrigger by remember { mutableStateOf(0) }
+    var homeTourTrigger by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
 
     fun back(): Boolean = when (screen) {

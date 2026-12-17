@@ -152,6 +152,7 @@ import kotlinx.coroutines.delay
 import org.koin.core.context.GlobalContext
 import java.util.Locale
 import kotlinx.coroutines.launch
+import io.github.apemay.gasolum.ui.countryLabel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -180,7 +181,6 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
     var mode by rememberSaveable { mutableStateOf(HomeMode.NEARBY) }
     var mapViews by remember { mutableStateOf(emptyMap<MapViewMode, GeoPoint>()) }
-    @Suppress("UNUSED_VARIABLE")
     var initialZooms by remember { mutableStateOf(emptyMap<MapViewMode, Double>()) }
     LaunchedEffect(appTourCompleted) {
         if (!appTourCompleted) showTour = true
@@ -480,7 +480,7 @@ fun HomeScreen(
                     if (showSearchArea) {
                         Surface(
                             onClick = { mapCenter?.let(viewModel::setCenter) },
-                            shape = RoundedCornerShape(24.dp),
+                            shape = MaterialTheme.shapes.extraLarge,
                             color = MaterialTheme.colorScheme.surface,
                             shadowElevation = 6.dp,
                             modifier = Modifier
@@ -723,7 +723,7 @@ private fun SearchConditionsPanel(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.32f))
+                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
                 .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
                     onClose()
                 },
@@ -773,7 +773,7 @@ private fun SearchConditionsPanel(
                 if (route) {
                     Text(
                         text = stringResource(R.string.settings_route_radius),
-                        fontSize = 13.sp,
+                        style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
                     )
@@ -784,7 +784,7 @@ private fun SearchConditionsPanel(
                     )
                     Text(
                         text = stringResource(R.string.settings_route_detour_minutes),
-                        fontSize = 13.sp,
+                        style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
                     )
@@ -815,7 +815,7 @@ private fun SearchConditionsPanel(
                 } else {
                     Text(
                         text = stringResource(R.string.settings_radius_km),
-                        fontSize = 13.sp,
+                        style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
                     )
@@ -827,7 +827,7 @@ private fun SearchConditionsPanel(
                 }
                 Text(
                     text = stringResource(R.string.station_status_filter),
-                    fontSize = 13.sp,
+                    style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
                 )
@@ -852,28 +852,17 @@ private fun SegmentedOptions(
     selected: String,
     onSelect: (String) -> Unit,
 ) {
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().height(34.dp)) {
+    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
         options.forEachIndexed { index, (id, label) ->
             SegmentedButton(
                 selected = id == selected,
                 onClick = { onSelect(id) },
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                modifier = Modifier.height(34.dp),
                 icon = {},
-                label = { Text(label, maxLines = 1, fontSize = 13.sp) },
+                label = { Text(label, maxLines = 1, style = MaterialTheme.typography.labelLarge) },
             )
         }
     }
-}
-
-@Composable
-private fun countryName(country: Country): String = when (country) {
-    Country.ES -> stringResource(R.string.country_spain)
-    Country.FR -> stringResource(R.string.country_france)
-    Country.PT -> stringResource(R.string.country_portugal)
-    Country.IT -> stringResource(R.string.country_italy)
-    Country.SI -> stringResource(R.string.country_slovenia)
-    Country.HR -> stringResource(R.string.country_croatia)
 }
 
 @Composable
@@ -906,7 +895,7 @@ private fun HomeHeader(
                     shape = if (active) {
                         RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
                     } else {
-                        RoundedCornerShape(12.dp)
+                        MaterialTheme.shapes.medium
                     },
                     onFocusChange = onFocusChanged,
                     leading = {
@@ -1166,7 +1155,6 @@ internal fun CompactSortRow(
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelMedium,
-                    fontSize = 12.sp,
                     color = if (option == selected) {
                         MaterialTheme.colorScheme.onPrimaryContainer
                     } else {
@@ -1218,7 +1206,7 @@ private fun ModeBar(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
-                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.extraLarge)
                 .padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {

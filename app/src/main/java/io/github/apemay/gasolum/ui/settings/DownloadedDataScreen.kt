@@ -33,6 +33,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.apemay.gasolum.R
 import io.github.apemay.gasolum.ui.components.BackButton
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.PaddingValues
+import io.github.apemay.gasolum.ui.components.AppCard
 
 @Composable
 fun DownloadedDataScreen(
@@ -137,12 +139,7 @@ private fun DownloadedDataCard(
     deleteEnabled: Boolean,
     onDelete: () -> Unit,
 ) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+    AppCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
             Text(text = title, style = MaterialTheme.typography.titleMedium)
             Text(
                 text = summary,
@@ -167,7 +164,6 @@ private fun DownloadedDataCard(
                     Text(stringResource(R.string.downloaded_delete))
                 }
             }
-        }
     }
 }
 

@@ -72,6 +72,10 @@ android {
     packaging {
         resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}")
     }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 kotlin {
@@ -89,15 +93,14 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
-    implementation("androidx.compose.material:material-icons-core")
-    implementation(libs.compose.ui.tooling.preview)
+    implementation(libs.compose.material.icons.core)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.kotlinx.serialization.json)
 
     implementation(libs.koin.android)
-    implementation(libs.koin.compose)
 
     implementation(libs.ktor.client.cio)
     implementation(libs.room.runtime)
@@ -108,4 +111,7 @@ dependencies {
     runtimeOnly(libs.slf4j.nop)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
+
+    testImplementation(libs.junit4)
+    testImplementation(libs.robolectric)
 }

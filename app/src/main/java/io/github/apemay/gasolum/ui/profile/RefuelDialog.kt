@@ -28,6 +28,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -55,6 +56,10 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
+import io.github.apemay.gasolum.ui.formatDecimal
+import io.github.apemay.gasolum.ui.formatFuelPrice
+import io.github.apemay.gasolum.ui.formatMoneyCents
+import io.github.apemay.gasolum.ui.fuelUnitSuffix
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -91,18 +96,18 @@ fun RefuelDialog(
     var priceText by remember(initial?.id, station?.id) {
         mutableStateOf(
             (initial?.priceMillesimal ?: station?.priceOf(fuel)?.price?.value)
-                ?.let(::formatPrice).orEmpty(),
+                ?.let(::formatFuelPrice).orEmpty(),
         )
     }
     var quantityText by remember(initial?.id) {
         mutableStateOf(initial?.quantityMilli?.let(::formatQuantity).orEmpty())
     }
     var totalText by remember(initial?.id) {
-        mutableStateOf(initial?.totalCents?.takeIf { it > 0 }?.let(::formatCents).orEmpty())
+        mutableStateOf(initial?.totalCents?.takeIf { it > 0 }?.let(::formatMoneyCents).orEmpty())
     }
     var amountMode by remember(initial?.id) { mutableStateOf(RefuelAmountMode.QUANTITY) }
     var notes by remember(initial?.id) { mutableStateOf(initial?.notes.orEmpty()) }
-    var filledAt by remember(initial?.id) { mutableStateOf(initial?.filledAt ?: System.currentTimeMillis()) }
+    var filledAt by remember(initial?.id) { mutableLongStateOf(initial?.filledAt ?: System.currentTimeMillis()) }
     var showDate by remember { mutableStateOf(false) }
     var showFuelMenu by remember { mutableStateOf(false) }
     var showVehicleMenu by remember { mutableStateOf(false) }
@@ -116,7 +121,7 @@ fun RefuelDialog(
         val parsedPrice = parseOptionalPrice(priceRaw) ?: return ""
         val parsedQuantity = parseOptionalNumber(quantityRaw)?.takeIf { it > 0 } ?: return ""
         val quantityMilli = (parsedQuantity * 1000).roundToLong()
-        return formatCents(FuelMoney.totalCents(parsedPrice, quantityMilli))
+        return formatMoneyCents(FuelMoney.totalCents(parsedPrice, quantityMilli))
     }
 
     fun recalculatedQuantity(totalRaw: String, priceRaw: String): String {
@@ -131,7 +136,7 @@ fun RefuelDialog(
         showFuelMenu = false
         if (station != null) {
             station.priceOf(other)?.price?.value?.let { newPrice ->
-                val formatted = formatPrice(newPrice)
+                val formatted = formatFuelPrice(newPrice)
                 priceText = formatted
                 if (amountMode == RefuelAmountMode.QUANTITY) {
                     totalText = recalculatedTotal(quantityText, formatted)
@@ -147,7 +152,7 @@ fun RefuelDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             tonalElevation = 6.dp,
             modifier = Modifier.fillMaxWidth().padding(16.dp),
         ) {
@@ -245,7 +250,7 @@ fun RefuelDialog(
                             quantityText = recalculatedQuantity(totalText, newPrice)
                         }
                     },
-                    label = stringResource(R.string.refuel_price, quantityUnit(unit)),
+                    label = stringResource(R.string.refuel_price, fuelUnitSuffix(unit)),
                     step = 0.001,
                     decimals = 3,
                 )
@@ -284,7 +289,7 @@ fun RefuelDialog(
                         error = null
                         totalText = recalculatedTotal(newQuantity, priceText)
                     },
-                    label = stringResource(R.string.refuel_quantity, quantityUnit(unit)),
+                    label = stringResource(R.string.refuel_quantity, fuelUnitSuffix(unit)),
                     step = 1.0,
                     decimals = 3,
                     enabled = amountMode == RefuelAmountMode.QUANTITY,
@@ -458,10 +463,7 @@ private fun adjustStepperNumber(raw: String, delta: Double, decimals: Int): Stri
     return formatStepperNumber((current + delta).coerceAtLeast(0.0), decimals)
 }
 
-private fun formatStepperNumber(value: Double, decimals: Int): String =
-    String.format(Locale.getDefault(), "%.${decimals}f", value)
-        .trimEnd('0')
-        .trimEnd('.', ',')
+private fun formatStepperNumber(value: Double, decimals: Int): String = formatDecimal(value, decimals)
 
 private fun parseOptionalNumber(raw: String): Double? =
     raw.trim().replace(',', '.').takeIf { it.isNotEmpty() }?.toDoubleOrNull()
@@ -476,20 +478,7 @@ private fun parseOptionalCents(raw: String): Long? {
     return (value * 100).roundToLong().takeIf { it > 0 }
 }
 
-private fun formatQuantity(milli: Long): String = formatStepperNumber(milli / 1000.0, 3)
-
-private fun formatPrice(millesimal: Int): String =
-    String.format(Locale.getDefault(), "%.3f", millesimal / 1000.0)
-
-private fun formatCents(cents: Long): String =
-    String.format(Locale.getDefault(), "%.2f", cents / 100.0)
-
-private fun quantityUnit(unit: PriceUnit): String = when (unit) {
-    PriceUnit.LITRE -> "l"
-    PriceUnit.KILOGRAM -> "kg"
-    PriceUnit.CUBIC_METRE -> "m³"
-    PriceUnit.KILOWATT_HOUR -> "kWh"
-}
+private fun formatQuantity(milli: Long): String = formatDecimal(milli / 1000.0, 3)
 
 private fun Long.toUtcDateMillis(): Long =
     Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()

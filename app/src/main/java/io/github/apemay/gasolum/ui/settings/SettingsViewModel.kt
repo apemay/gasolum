@@ -4,7 +4,7 @@
  */
 package io.github.apemay.gasolum.ui.settings
 
-import android.content.Context
+import android.app.Application
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.apemay.gasolum.core.domain.AppSettings
@@ -73,7 +73,7 @@ class SettingsViewModel(
     private val backupManager: BackupManager,
     private val routeSegments: SegmentManager,
     private val osmFacilities: OsmFacilitiesRepository,
-    private val context: Context,
+    private val application: Application,
     private val geocoding: GeocodingRepository,
     private val stationsDatabase: StationsDatabase,
     private val mapsDatabase: MapsDatabase,
@@ -133,7 +133,7 @@ class SettingsViewModel(
     }
 
     private fun databaseBytes(name: String): Long {
-        val base = context.getDatabasePath(name)
+        val base = application.getDatabasePath(name)
         return listOf(
             base,
             File("${base.path}-wal"),

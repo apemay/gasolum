@@ -85,6 +85,8 @@ import io.github.apemay.gasolum.core.domain.MapTheme
 import io.github.apemay.gasolum.core.domain.ThemeMode
 import io.github.apemay.gasolum.ui.components.BackButton
 import io.github.apemay.gasolum.ui.fuelLabel
+import io.github.apemay.gasolum.ui.countryLabel
+import io.github.apemay.gasolum.ui.formatDate
 
 private data class LanguageOption(val tag: String?, val label: String)
 
@@ -297,7 +299,7 @@ fun SettingsScreen(
             ) {
                 Text(
                     text = stringResource(R.string.settings_update_now),
-                    fontSize = 13.sp,
+                    style = MaterialTheme.typography.labelLarge,
                     maxLines = 1,
                 )
             }
@@ -469,7 +471,7 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = MaterialTheme.shapes.small,
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     ) {
                         Text(
@@ -721,16 +723,6 @@ private fun PermissionRow(
     }
 }
 
-private fun formatDate(epochMillis: Long): String =
-    java.time.Instant.ofEpochMilli(epochMillis)
-        .atZone(java.time.ZoneId.systemDefault())
-        .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-
-private fun formatDateTime(epochMillis: Long): String =
-    java.time.Instant.ofEpochMilli(epochMillis)
-        .atZone(java.time.ZoneId.systemDefault())
-        .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
-
 @Composable
 private fun Section(
     title: String,
@@ -760,7 +752,7 @@ private fun Section(
             }
         }
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         ) {
@@ -835,16 +827,15 @@ internal fun SegmentedRow(
     onSelect: (String) -> Unit,
 ) {
     SingleChoiceSegmentedButtonRow(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).height(34.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
         options.forEachIndexed { index, (id, label) ->
             SegmentedButton(
                 selected = id == selected,
                 onClick = { onSelect(id) },
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                modifier = Modifier.height(34.dp),
                 icon = {},
-                label = { Text(label, maxLines = 1, fontSize = 13.sp) },
+                label = { Text(label, maxLines = 1, style = MaterialTheme.typography.labelLarge) },
             )
         }
     }
@@ -865,7 +856,7 @@ private fun BackupIntervalSelector(days: Int, onSelect: (Int) -> Unit) {
         Box {
             Surface(
                 onClick = { expanded = true },
-                shape = RoundedCornerShape(10.dp),
+                shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.surfaceVariant,
             ) {
                 Row(
@@ -950,16 +941,6 @@ private fun LanguageDialog(
             }
         },
     )
-}
-
-@Composable
-private fun countryLabel(country: Country): String = when (country) {
-    Country.ES -> stringResource(R.string.country_spain)
-    Country.FR -> stringResource(R.string.country_france)
-    Country.PT -> stringResource(R.string.country_portugal)
-    Country.IT -> stringResource(R.string.country_italy)
-    Country.SI -> stringResource(R.string.country_slovenia)
-    Country.HR -> stringResource(R.string.country_croatia)
 }
 
 @Composable

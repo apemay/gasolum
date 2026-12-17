@@ -26,7 +26,7 @@ fun DiscountQuickButton(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(8.dp),
+        shape = MaterialTheme.shapes.small,
         color = if (enabled) {
             MaterialTheme.colorScheme.primaryContainer
         } else {

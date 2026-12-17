@@ -26,6 +26,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.apemay.gasolum.R
 import io.github.apemay.gasolum.core.domain.Country
 import io.github.apemay.gasolum.ui.components.BackButton
+import io.github.apemay.gasolum.ui.countryLabel
 
 /** Multi-select country screen, mirroring [FuelScreen]'s checkbox layout. */
 @Composable
@@ -66,7 +67,7 @@ fun CountriesScreen(
                         onCheckedChange = { viewModel.toggleCountry(country) },
                     )
                     Text(
-                        text = countryName(country),
+                        text = countryLabel(country),
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.weight(1f).padding(start = 8.dp),
                     )
@@ -87,7 +88,7 @@ fun CountriesScreen(
 }
 
 @Composable
-private fun countryName(country: Country): String = when (country) {
+private fun countryLabel(country: Country): String = when (country) {
     Country.ES -> stringResource(R.string.country_spain)
     Country.FR -> stringResource(R.string.country_france)
     Country.PT -> stringResource(R.string.country_portugal)

@@ -42,7 +42,7 @@ fun SupportLinkCard(
     }
     Card(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = container),
         border = if (featured) {
             BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))

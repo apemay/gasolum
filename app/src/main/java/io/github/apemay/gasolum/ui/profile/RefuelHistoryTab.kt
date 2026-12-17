@@ -52,6 +52,10 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import io.github.apemay.gasolum.ui.formatDecimal
+import io.github.apemay.gasolum.ui.formatFuelPrice
+import io.github.apemay.gasolum.ui.formatMoneyCents
+import io.github.apemay.gasolum.ui.fuelUnitSuffix
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -76,7 +80,7 @@ fun RefuelHistoryTab(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Card(
-            shape = RoundedCornerShape(14.dp),
+            shape = MaterialTheme.shapes.large,
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
             ),
@@ -170,7 +174,7 @@ fun RefuelHistoryTab(
             ) {
                 SummaryCard(
                     label = stringResource(R.string.refuel_total_spent),
-                    value = "${formatCents(totalCents)} €",
+                    value = "${formatMoneyCents(totalCents)} €",
                     modifier = Modifier.weight(1f),
                 )
                 SummaryCard(
@@ -188,8 +192,8 @@ fun RefuelHistoryTab(
                         label = stringResource(R.string.refuel_total_quantity),
                         value = stringResource(
                             R.string.refuel_quantity_value,
-                            formatQuantity(totalQuantity),
-                            quantityUnit(commonUnit),
+                            formatDecimal(totalQuantity / 1000.0, 2),
+                            fuelUnitSuffix(commonUnit),
                         ),
                         modifier = Modifier.weight(1f),
                     )
@@ -198,8 +202,8 @@ fun RefuelHistoryTab(
                             label = stringResource(R.string.refuel_average_price),
                             value = stringResource(
                                 R.string.refuel_price_value,
-                                formatPrice(average),
-                                quantityUnit(commonUnit),
+                                formatFuelPrice(average),
+                                fuelUnitSuffix(commonUnit),
                             ),
                             modifier = Modifier.weight(1f),
                         )
@@ -241,14 +245,14 @@ fun RefuelHistoryTab(
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            text = "${formatCents(entry.totalCents)} €",
+                            text = "${formatMoneyCents(entry.totalCents)} €",
                             style = MaterialTheme.typography.titleSmall,
                         )
                         Text(
                             text = stringResource(
                                 R.string.refuel_quantity_value,
-                                formatQuantity(entry.quantityMilli),
-                                quantityUnit(entry.unit),
+                                formatDecimal(entry.quantityMilli / 1000.0, 2),
+                                fuelUnitSuffix(entry.unit),
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -280,7 +284,7 @@ private fun SummaryCard(
     modifier: Modifier = Modifier,
 ) {
     Card(
-        shape = RoundedCornerShape(14.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
         ),
@@ -364,20 +368,4 @@ private fun MonthlySpendChart(entries: List<RefuelEntry>) {
             }
         }
     }
-}
-
-private fun formatCents(cents: Long): String =
-    String.format(Locale.getDefault(), "%.2f", cents / 100.0)
-
-private fun formatQuantity(milli: Long): String =
-    String.format(Locale.getDefault(), "%.2f", milli / 1000.0).trimEnd('0').trimEnd('.', ',')
-
-private fun formatPrice(millesimal: Double): String =
-    String.format(Locale.getDefault(), "%.3f", millesimal / 1000.0)
-
-private fun quantityUnit(unit: PriceUnit): String = when (unit) {
-    PriceUnit.LITRE -> "l"
-    PriceUnit.KILOGRAM -> "kg"
-    PriceUnit.CUBIC_METRE -> "m³"
-    PriceUnit.KILOWATT_HOUR -> "kWh"
 }

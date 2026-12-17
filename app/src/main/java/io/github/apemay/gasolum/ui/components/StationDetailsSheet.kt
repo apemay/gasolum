@@ -67,6 +67,11 @@ import io.github.apemay.gasolum.data.osm.OsmFacilitiesRepository
 import java.time.ZonedDateTime
 import org.koin.core.context.GlobalContext
 import java.util.Locale
+import io.github.apemay.gasolum.ui.formatDistance
+import io.github.apemay.gasolum.ui.formatFuelPrice
+import io.github.apemay.gasolum.ui.formatMoneyCents
+import io.github.apemay.gasolum.ui.fuelUnitSuffix
+import io.github.apemay.gasolum.ui.fuelLabel
 
 @Composable
 fun StationDetailsSheet(
@@ -106,12 +111,12 @@ fun StationDetailsSheet(
     val distanceText = when {
         detour != null -> stringResource(
             R.string.station_detour_summary,
-            distanceLabel(detour.detourDistanceMetres.toDouble()),
+            formatDistance(detour.detourDistanceMetres.toDouble()),
             detour.detourTimeSeconds / 60,
         )
         center != null -> stringResource(
             R.string.station_distance_from_you,
-            distanceLabel(GeoMath.distanceMetres(center, station.location)),
+            formatDistance(GeoMath.distanceMetres(center, station.location)),
         )
         else -> null
     }
@@ -135,8 +140,7 @@ fun StationDetailsSheet(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = favoriteDisplayName(customName, station.officialName()),
-                        fontSize = 16.sp,
-                        lineHeight = 20.sp,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -222,8 +226,7 @@ fun StationDetailsSheet(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = priceText(primaryPrice.price.value, primaryPrice.unit),
-                            fontSize = 20.sp,
-                            lineHeight = 22.sp,
+                            style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                         )
@@ -326,7 +329,6 @@ fun StationDetailsSheet(
                                 DetourFailure.OVER_LIMIT -> R.string.route_detour_over_limit
                                 null -> R.string.route_detour_failed
                             }
-                            else -> R.string.route_detour_failed
                         },
                     ),
                     style = MaterialTheme.typography.labelSmall,
@@ -368,7 +370,7 @@ fun StationDetailsSheet(
                     OutlinedButton(
                         onClick = register,
                         modifier = Modifier.weight(1f).height(34.dp),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = MaterialTheme.shapes.small,
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     ) {
                         Icon(
@@ -389,7 +391,7 @@ fun StationDetailsSheet(
                     Button(
                         onClick = navigate,
                         modifier = Modifier.weight(1f).height(34.dp),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = MaterialTheme.shapes.small,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -444,7 +446,7 @@ fun StationDetailsSheet(
                             } else {
                                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
                             },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = MaterialTheme.shapes.small,
                             modifier = Modifier.weight(1f),
                         ) {
                             Row(
@@ -630,7 +632,7 @@ private fun SavingsSection(
     }
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -659,7 +661,7 @@ private fun SavingsSection(
                 text = stringResource(
                     R.string.savings_price_difference,
                     signedPrice(difference),
-                    unitSuffix(price.unit),
+                    fuelUnitSuffix(price.unit),
                 ),
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -720,7 +722,7 @@ private fun signedPrice(difference: Int): String {
         difference < 0 -> "−"
         else -> ""
     }
-    return "$sign${String.format(Locale.getDefault(), "%.3f", kotlin.math.abs(difference) / 1000.0)}"
+    return "$sign${formatFuelPrice(kotlin.math.abs(difference))}"
 }
 
 private fun signedMoney(cents: Long): String {
@@ -729,51 +731,9 @@ private fun signedMoney(cents: Long): String {
         cents < 0 -> "−"
         else -> ""
     }
-    return "$sign${String.format(Locale.getDefault(), "%.2f", kotlin.math.abs(cents) / 100.0)} €"
+    return "$sign${formatMoneyCents(kotlin.math.abs(cents))} €"
 }
 
 private fun priceText(millesimal: Int, unit: PriceUnit): String {
-    val value = String.format(Locale.getDefault(), "%.3f", millesimal / 1000.0)
-    return "$value €/${unitSuffix(unit)}"
+    return "${formatFuelPrice(millesimal)} €/${fuelUnitSuffix(unit)}"
 }
-
-private fun unitSuffix(unit: PriceUnit): String = when (unit) {
-    PriceUnit.LITRE -> "l"
-    PriceUnit.KILOGRAM -> "kg"
-    PriceUnit.CUBIC_METRE -> "m³"
-    PriceUnit.KILOWATT_HOUR -> "kWh"
-}
-
-private fun distanceLabel(metres: Double): String =
-    if (metres < 1_000) "${metres.toInt()} m"
-    else String.format(Locale.getDefault(), "%.1f km", metres / 1_000)
-
-@Composable
-private fun fuelLabel(fuel: FuelType): String = stringResource(
-    when (fuel) {
-        FuelType.GASOLINE_95_E5 -> R.string.fuel_gasoline_95
-        FuelType.GASOLINE_95_E10 -> R.string.fuel_gasoline_95_e10
-        FuelType.GASOLINE_95_PREMIUM -> R.string.fuel_gasoline_95_premium
-        FuelType.GASOLINE_95_E85 -> R.string.fuel_e85
-        FuelType.GASOLINE_95_E25 -> R.string.fuel_gasoline_95_e25
-        FuelType.GASOLINE_98 -> R.string.fuel_gasoline_98
-        FuelType.GASOLINE_98_E10 -> R.string.fuel_gasoline_98_e10
-        FuelType.GASOLINE_100 -> R.string.fuel_gasoline_100
-        FuelType.GASOLINE_RENEWABLE -> R.string.fuel_gasoline_renewable
-        FuelType.DIESEL_A -> R.string.fuel_diesel_a
-        FuelType.DIESEL_PREMIUM -> R.string.fuel_diesel_premium
-        FuelType.DIESEL_B -> R.string.fuel_diesel_b
-        FuelType.DIESEL_C -> R.string.fuel_diesel_c
-        FuelType.DIESEL_RENEWABLE -> R.string.fuel_diesel_renewable
-        FuelType.LPG -> R.string.fuel_lpg
-        FuelType.CNG -> R.string.fuel_cng
-        FuelType.CNG_M3 -> R.string.fuel_cng_m3
-        FuelType.LNG -> R.string.fuel_lng
-        FuelType.HYDROGEN -> R.string.fuel_hydrogen
-        FuelType.ADBLUE -> R.string.fuel_adblue
-        FuelType.BIODIESEL -> R.string.fuel_biodiesel
-        FuelType.BIOETHANOL -> R.string.fuel_bioethanol
-        FuelType.BIOGAS_CNG -> R.string.fuel_biogas_cng
-        FuelType.BIOGAS_LNG -> R.string.fuel_biogas_lng
-    },
-)

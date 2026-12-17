@@ -37,6 +37,9 @@ import io.github.apemay.gasolum.core.domain.StationOpenState
 import io.github.apemay.gasolum.core.domain.stationOpening
 import io.github.apemay.gasolum.ui.fuelLabel
 import java.util.Locale
+import io.github.apemay.gasolum.ui.formatDistance
+import io.github.apemay.gasolum.ui.formatFuelPrice
+import io.github.apemay.gasolum.ui.fuelUnitSuffix
 
 @Composable
 internal fun StationRow(
@@ -61,7 +64,7 @@ internal fun StationRow(
     val distance = center?.let { GeoMath.distanceMetres(it, station.location) }
     val address = station.address.ifBlank { station.city }
     val detail = buildList {
-        distance?.let { add(distanceText(it)) }
+        distance?.let { add(formatDistance(it)) }
         add(address)
     }.joinToString(" · ")
     val prefix = if (showCountryCode) "${station.id.country.isoCode} · " else ""
@@ -171,7 +174,7 @@ internal fun StationRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = price?.let {
-                            "${formatPrice(it.price.value)} €/${unitSuffix(it.unit)}"
+                            "${formatFuelPrice(it.price.value)} €/${fuelUnitSuffix(it.unit)}"
                         } ?: "—",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
@@ -205,18 +208,4 @@ internal fun StationRow(
             }
         }
     }
-}
-
-private fun distanceText(metres: Double): String =
-    if (metres < 1_000) "${metres.toInt()} m"
-    else String.format(Locale.getDefault(), "%.1f km", metres / 1_000)
-
-private fun formatPrice(millesimal: Int): String =
-    String.format(Locale.getDefault(), "%.3f", millesimal / 1_000.0)
-
-private fun unitSuffix(unit: PriceUnit): String = when (unit) {
-    PriceUnit.LITRE -> "l"
-    PriceUnit.KILOGRAM -> "kg"
-    PriceUnit.CUBIC_METRE -> "m³"
-    PriceUnit.KILOWATT_HOUR -> "kWh"
 }

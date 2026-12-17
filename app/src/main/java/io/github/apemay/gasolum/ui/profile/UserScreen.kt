@@ -86,6 +86,8 @@ import io.github.apemay.gasolum.ui.settings.VehicleDialog
 import java.util.Locale
 import kotlinx.coroutines.launch
 import org.koin.core.context.GlobalContext
+import io.github.apemay.gasolum.ui.formatFuelPrice
+import io.github.apemay.gasolum.ui.fuelUnitSuffix
 
 private enum class ProfileSection { Favorites, Refuelings, Discounts }
 private enum class FavoriteSection { Stations, Locations, Routes }
@@ -635,16 +637,8 @@ private fun FuelPriceChip(fuel: FuelType, price: FuelPrice) {
     }
 }
 
-private fun priceLabel(price: FuelPrice): String {
-    val value = String.format(Locale.getDefault(), "%.3f", price.price.value / 1000.0)
-    val unit = when (price.unit) {
-        PriceUnit.LITRE -> "l"
-        PriceUnit.KILOGRAM -> "kg"
-        PriceUnit.CUBIC_METRE -> "m³"
-        PriceUnit.KILOWATT_HOUR -> "kWh"
-    }
-    return "$value €/$unit"
-}
+private fun priceLabel(price: FuelPrice): String =
+    "${formatFuelPrice(price.price.value)} €/${fuelUnitSuffix(price.unit)}"
 
 @Composable
 private fun ProfileTab(
@@ -657,7 +651,7 @@ private fun ProfileTab(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.medium,
         color = if (active) MaterialTheme.colorScheme.primaryContainer
         else MaterialTheme.colorScheme.surfaceVariant,
         contentColor = if (active) MaterialTheme.colorScheme.onPrimaryContainer
@@ -687,8 +681,7 @@ private fun ProfileTab(
             }
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelLarge,
-                fontSize = 12.sp,
+                style = MaterialTheme.typography.labelMedium,
                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

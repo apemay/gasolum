@@ -32,6 +32,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import androidx.core.net.toUri
 
 @Serializable
 data class SettingsBackup(
@@ -194,55 +197,108 @@ class BackupManager(
             val raw = context.contentResolver.openInputStream(uri)?.use { input ->
                 input.readBytes().toString(Charsets.UTF_8)
             } ?: error("No se pudo leer el archivo")
+            val root = json.parseToJsonElement(raw).jsonObject
+            val presentSettings = (root["settings"] as? JsonObject)?.keys.orEmpty()
+            val presentNavigation = (root["navigation"] as? JsonObject)?.keys.orEmpty()
             val backup = json.decodeFromString<SettingsBackup>(raw)
             require(backup.app == "gasolum") { "El archivo no es una copia de Gasolum" }
             val data = backup.settings
+            val currentNavigation = navigation.load()
             settings.update { current ->
+                val favoriteStations = if ("favoriteStations" in presentSettings) {
+                    data.favoriteStations.toSet()
+                } else {
+                    current.favoriteStations
+                }
                 current.copy(
-                    languageTag = data.languageTag,
-                    themeMode = ThemeMode.entries.firstOrNull { it.name == data.themeMode } ?: current.themeMode,
-                    mapTheme = MapTheme.entries.firstOrNull { it.name == data.mapTheme } ?: current.mapTheme,
-                    useDynamicColor = data.useDynamicColor,
-                    refreshIntervalMinutes = data.refreshIntervalMinutes
-                        .takeIf { it in AppSettings.INTERVAL_OPTIONS } ?: current.refreshIntervalMinutes,
-                    wifiOnlyUpdates = data.wifiOnlyUpdates,
-                    onlineSearch = data.onlineSearch,
-                    osmFacilitiesEnabled = data.osmFacilitiesEnabled,
-                    priceRankingAllCountries = data.priceRankingAllCountries,
-                    spainUrl = data.spainUrl,
-                    franceUrl = data.franceUrl,
-                    portugalUrl = data.portugalUrl,
-                    italyUrl = data.italyUrl,
-                    italyStationsUrl = data.italyStationsUrl,
-                    sloveniaUrl = data.sloveniaUrl,
-                    croatiaUrl = data.croatiaUrl,
-                    mapStyleUrl = data.mapStyleUrl,
-                    countries = data.countries.mapNotNull { iso ->
-                        Country.entries.firstOrNull { it.isoCode == iso }
-                    }.takeIf { it.isNotEmpty() }?.toSet() ?: current.countries,
-                    fuels = data.fuels.mapNotNull(FuelType::fromId)
-                        .takeIf { it.isNotEmpty() } ?: current.fuels,
-                    radiusKm = data.radiusKm
-                        .takeIf { it in AppSettings.RADIUS_OPTIONS } ?: current.radiusKm,
-                    favoriteStations = data.favoriteStations.toSet(),
-                    favoriteLocations = data.favoriteLocations,
-                    favoriteRoutes = data.favoriteRoutes,
-                    favoriteStationNames = data.favoriteStationNames,
-                    openFilter = OpenFilter.entries.firstOrNull { it.name == data.openFilter }
-                        ?: OpenFilter.ALL,
-                    favoritesOnly = data.favoritesOnly && data.favoriteStations.isNotEmpty(),
-                    routeRadiusKm = data.routeRadiusKm.takeIf { it > 0 } ?: current.routeRadiusKm,
-                    routeMaxDetourMinutes = data.routeMaxDetourMinutes.coerceAtLeast(0),
-                    routeDetourCount = data.routeDetourCount
-                        .takeIf { it in AppSettings.ROUTE_DETOUR_COUNT_OPTIONS }
-                        ?: current.routeDetourCount,
-                    hideUnreachableStations = data.hideUnreachableStations,
-                    hideOverLimitStations = data.hideOverLimitStations,
-                    autoBackupEnabled = data.autoBackupEnabled,
-                    autoBackupIntervalDays = data.autoBackupIntervalDays
-                        .takeIf { it in AppSettings.BACKUP_INTERVAL_OPTIONS }
-                        ?: current.autoBackupIntervalDays,
-                    autoBackupFolderUri = if (backup.version >= 4) {
+                    languageTag = presentSettings.backupValue("languageTag", data.languageTag, current.languageTag),
+                    themeMode = if ("themeMode" in presentSettings) {
+                        ThemeMode.entries.firstOrNull { it.name == data.themeMode } ?: current.themeMode
+                    } else {
+                        current.themeMode
+                    },
+                    mapTheme = if ("mapTheme" in presentSettings) {
+                        MapTheme.entries.firstOrNull { it.name == data.mapTheme } ?: current.mapTheme
+                    } else {
+                        current.mapTheme
+                    },
+                    useDynamicColor = presentSettings.backupValue("useDynamicColor", data.useDynamicColor, current.useDynamicColor),
+                    refreshIntervalMinutes = if ("refreshIntervalMinutes" in presentSettings) {
+                        data.refreshIntervalMinutes
+                            .takeIf { it in AppSettings.INTERVAL_OPTIONS }
+                            ?: current.refreshIntervalMinutes
+                    } else {
+                        current.refreshIntervalMinutes
+                    },
+                    wifiOnlyUpdates = presentSettings.backupValue("wifiOnlyUpdates", data.wifiOnlyUpdates, current.wifiOnlyUpdates),
+                    onlineSearch = presentSettings.backupValue("onlineSearch", data.onlineSearch, current.onlineSearch),
+                    osmFacilitiesEnabled = presentSettings.backupValue("osmFacilitiesEnabled", data.osmFacilitiesEnabled, current.osmFacilitiesEnabled),
+                    priceRankingAllCountries = presentSettings.backupValue("priceRankingAllCountries", data.priceRankingAllCountries, current.priceRankingAllCountries),
+                    spainUrl = presentSettings.backupValue("spainUrl", data.spainUrl, current.spainUrl),
+                    franceUrl = presentSettings.backupValue("franceUrl", data.franceUrl, current.franceUrl),
+                    portugalUrl = presentSettings.backupValue("portugalUrl", data.portugalUrl, current.portugalUrl),
+                    italyUrl = presentSettings.backupValue("italyUrl", data.italyUrl, current.italyUrl),
+                    italyStationsUrl = presentSettings.backupValue("italyStationsUrl", data.italyStationsUrl, current.italyStationsUrl),
+                    sloveniaUrl = presentSettings.backupValue("sloveniaUrl", data.sloveniaUrl, current.sloveniaUrl),
+                    croatiaUrl = presentSettings.backupValue("croatiaUrl", data.croatiaUrl, current.croatiaUrl),
+                    mapStyleUrl = presentSettings.backupValue("mapStyleUrl", data.mapStyleUrl, current.mapStyleUrl),
+                    countries = if ("countries" in presentSettings) {
+                        data.countries.mapNotNull { iso ->
+                            Country.entries.firstOrNull { it.isoCode == iso }
+                        }.takeIf { it.isNotEmpty() }?.toSet() ?: current.countries
+                    } else {
+                        current.countries
+                    },
+                    fuels = if ("fuels" in presentSettings) {
+                        data.fuels.mapNotNull(FuelType::fromId)
+                            .takeIf { it.isNotEmpty() } ?: current.fuels
+                    } else {
+                        current.fuels
+                    },
+                    radiusKm = if ("radiusKm" in presentSettings) {
+                        data.radiusKm
+                            .takeIf { it in AppSettings.RADIUS_OPTIONS } ?: current.radiusKm
+                    } else {
+                        current.radiusKm
+                    },
+                    favoriteStations = favoriteStations,
+                    favoriteLocations = presentSettings.backupValue("favoriteLocations", data.favoriteLocations, current.favoriteLocations),
+                    favoriteRoutes = presentSettings.backupValue("favoriteRoutes", data.favoriteRoutes, current.favoriteRoutes),
+                    favoriteStationNames = presentSettings.backupValue("favoriteStationNames", data.favoriteStationNames, current.favoriteStationNames),
+                    openFilter = if ("openFilter" in presentSettings) {
+                        OpenFilter.entries.firstOrNull { it.name == data.openFilter } ?: OpenFilter.ALL
+                    } else {
+                        current.openFilter
+                    },
+                    favoritesOnly = if ("favoritesOnly" in presentSettings) {
+                        data.favoritesOnly && favoriteStations.isNotEmpty()
+                    } else {
+                        current.favoritesOnly
+                    },
+                    routeRadiusKm = if ("routeRadiusKm" in presentSettings) {
+                        data.routeRadiusKm.takeIf { it > 0 } ?: current.routeRadiusKm
+                    } else {
+                        current.routeRadiusKm
+                    },
+                    routeMaxDetourMinutes = presentSettings.backupValue("routeMaxDetourMinutes", data.routeMaxDetourMinutes.coerceAtLeast(0), current.routeMaxDetourMinutes),
+                    routeDetourCount = if ("routeDetourCount" in presentSettings) {
+                        data.routeDetourCount
+                            .takeIf { it in AppSettings.ROUTE_DETOUR_COUNT_OPTIONS }
+                            ?: current.routeDetourCount
+                    } else {
+                        current.routeDetourCount
+                    },
+                    hideUnreachableStations = presentSettings.backupValue("hideUnreachableStations", data.hideUnreachableStations, current.hideUnreachableStations),
+                    hideOverLimitStations = presentSettings.backupValue("hideOverLimitStations", data.hideOverLimitStations, current.hideOverLimitStations),
+                    autoBackupEnabled = presentSettings.backupValue("autoBackupEnabled", data.autoBackupEnabled, current.autoBackupEnabled),
+                    autoBackupIntervalDays = if ("autoBackupIntervalDays" in presentSettings) {
+                        data.autoBackupIntervalDays
+                            .takeIf { it in AppSettings.BACKUP_INTERVAL_OPTIONS }
+                            ?: current.autoBackupIntervalDays
+                    } else {
+                        current.autoBackupIntervalDays
+                    },
+                    autoBackupFolderUri = if (backup.version >= 4 && "autoBackupFolderUri" in presentSettings) {
                         val saved = data.autoBackupFolderUri
                         if (saved == null) {
                             null
@@ -255,19 +311,21 @@ class BackupManager(
                     } else {
                         current.autoBackupFolderUri
                     },
-                    lastAutoBackupAt = if (backup.version >= 4) {
+                    lastAutoBackupAt = if (backup.version >= 4 && "lastAutoBackupAt" in presentSettings) {
                         data.lastAutoBackupAt
                     } else {
                         current.lastAutoBackupAt
                     },
-                    vehicles = data.vehicles?.let { vehicles ->
-                        vehicles.mapNotNull { it.toDomainOrNull() }
-                    } ?: current.vehicles,
-                    activeVehicleId = if (data.vehicles != null) data.activeVehicleId else current.activeVehicleId,
-                    onboardingDone = data.onboardingDone ?: current.onboardingDone,
-                    appTourCompleted = data.appTourCompleted ?: current.appTourCompleted,
-                    discountsEnabled = data.discountsEnabled ?: current.discountsEnabled,
-                    discountRules = data.discountRules ?: current.discountRules,
+                    vehicles = if ("vehicles" in presentSettings && data.vehicles != null) {
+                        data.vehicles.mapNotNull { it.toDomainOrNull() }
+                    } else {
+                        current.vehicles
+                    },
+                    activeVehicleId = presentSettings.backupValue("activeVehicleId", data.activeVehicleId, current.activeVehicleId),
+                    onboardingDone = presentSettings.backupNullableValue("onboardingDone", data.onboardingDone, current.onboardingDone),
+                    appTourCompleted = presentSettings.backupNullableValue("appTourCompleted", data.appTourCompleted, current.appTourCompleted),
+                    discountsEnabled = presentSettings.backupNullableValue("discountsEnabled", data.discountsEnabled, current.discountsEnabled),
+                    discountRules = presentSettings.backupNullableValue("discountRules", data.discountRules, current.discountRules),
                 ).let { restored ->
                     val active = restored.activeVehicle
                     if (active == null) restored else restored.withPrimaryFuel(active.fuel)
@@ -275,27 +333,50 @@ class BackupManager(
                 }
             }
             backup.navigation?.let { nav ->
-                navigation.saveHome(nav.homeQuery, nav.homeCenter?.toGeoPoint())
-                navigation.saveRoute(
-                    originQuery = nav.originQuery,
-                    origin = nav.origin?.toGeoPoint(),
-                    destinationQuery = nav.destinationQuery,
-                    destination = nav.destination?.toGeoPoint(),
+                navigation.saveHome(
+                    query = presentNavigation.backupValue("homeQuery", nav.homeQuery, currentNavigation.homeQuery),
+                    center = presentNavigation.backupValue(
+                        "homeCenter",
+                        nav.homeCenter?.toGeoPoint(),
+                        currentNavigation.homeCenter,
+                    ),
                 )
-                val lastMode = nav.lastMode?.let { if (it == "EXPLORE") "NEARBY" else it }
-                lastMode?.let { navigation.saveLastMode(it) }
+                navigation.saveRoute(
+                    originQuery = presentNavigation.backupValue("originQuery", nav.originQuery, currentNavigation.originQuery),
+                    origin = presentNavigation.backupValue(
+                        "origin",
+                        nav.origin?.toGeoPoint(),
+                        currentNavigation.origin,
+                    ),
+                    destinationQuery = presentNavigation.backupValue(
+                        "destinationQuery",
+                        nav.destinationQuery,
+                        currentNavigation.destinationQuery,
+                    ),
+                    destination = presentNavigation.backupValue(
+                        "destination",
+                        nav.destination?.toGeoPoint(),
+                        currentNavigation.destination,
+                    ),
+                )
+                if ("lastMode" in presentNavigation) {
+                    val lastMode = nav.lastMode?.let { if (it == "EXPLORE") "NEARBY" else it }
+                    lastMode?.let { navigation.saveLastMode(it) }
+                }
+                if ("homeAutoLocate" in presentNavigation && nav.homeAutoLocate != null) {
+                    navigation.saveHomeAutoLocate(nav.homeAutoLocate)
+                }
                 val legacyExplore = nav.exploreView
                 val nearby = if (nav.lastMode == "EXPLORE" && legacyExplore != null) {
                     legacyExplore
                 } else {
                     nav.nearbyView ?: legacyExplore
                 }
-                navigation.saveMapViews(
-                    buildMap {
-                        nearby?.let { put(MapViewMode.NEARBY, it.toViewport()) }
-                        nav.routeView?.let { put(MapViewMode.ROUTE, it.toViewport()) }
-                    },
-                )
+                val views = buildMap {
+                    nearby?.let { put(MapViewMode.NEARBY, it.toViewport()) }
+                    nav.routeView?.let { put(MapViewMode.ROUTE, it.toViewport()) }
+                }
+                if (views.isNotEmpty()) navigation.saveMapViews(views)
             }
             backup.refuelings?.let { rows ->
                 refuels.replaceAll(rows.mapNotNull { it.toDomainOrNull() })
@@ -303,6 +384,12 @@ class BackupManager(
             settings.current()
         }
     }
+
+    private fun <T> Set<String>.backupValue(key: String, value: T, fallback: T): T =
+        if (key in this) value else fallback
+
+    private fun <T> Set<String>.backupNullableValue(key: String, value: T?, fallback: T): T =
+        if (key in this && value != null) value else fallback
 
     private fun GeoPoint.toBackupPoint() = BackupPoint(latitude, longitude)
 
@@ -333,7 +420,7 @@ class BackupManager(
         val last = current.lastAutoBackupAt ?: 0L
         if (now - last < intervalMs) return@withContext null
         runCatching {
-            val tree = Uri.parse(folder)
+            val tree = folder.toUri()
             val dir = DocumentFile.fromTreeUri(context, tree) ?: error("Carpeta no disponible")
             val name = suggestedName()
             val file = dir.createFile("application/json", name) ?: error("No se pudo crear el archivo")
