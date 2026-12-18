@@ -34,6 +34,7 @@ data class PlaceResult(
     val kind: String,
     val latitude: Double,
     val longitude: Double,
+    val countryCode: String? = null,
 ) {
     val point: GeoPoint get() = GeoPoint(latitude, longitude)
 }

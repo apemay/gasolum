@@ -2,6 +2,7 @@
 package io.github.apemay.gasolum.data.search
 
 import io.github.apemay.gasolum.core.domain.GeocodingRepository
+import io.github.apemay.gasolum.core.domain.OfflineRegionCatalog
 import io.github.apemay.gasolum.core.domain.PlaceResult
 import io.github.apemay.gasolum.core.domain.SettingsRepository
 import io.github.apemay.gasolum.data.osm.OsmRegionInstaller
@@ -27,14 +28,30 @@ class CompositeGeocodingRepository(
         val term = query.trim()
         if (term.length < 2) return emptyList()
 
-        val indexed = runCatching { offline.search(term, limit) }.getOrDefault(emptyList())
+        val current = settings.current()
+        val allowedCountries = if (current.searchOnlySelectedCountries) current.countries else null
+        val indexed = if (allowedCountries == null) {
+            runCatching { offline.search(term, limit) }.getOrDefault(emptyList())
+        } else {
+            val installedCountry = runCatching {
+                offline.installed().firstOrNull()?.let { OfflineRegionCatalog.byId(it.regionId)?.country }
+            }.getOrNull()
+            if (installedCountry != null && installedCountry !in allowedCountries) {
+                emptyList()
+            } else {
+                runCatching { offline.search(term, limit) }.getOrDefault(emptyList())
+            }
+        }
         if (indexed.isNotEmpty()) return indexed
 
-        val towns = runCatching { stations.search(term, limit) }.getOrDefault(emptyList())
+        val towns = runCatching { stations.search(term, limit, allowedCountries) }.getOrDefault(emptyList())
         if (towns.isNotEmpty()) return towns
 
-        if (!settings.current().onlineSearch) return emptyList()
-        return runCatching { photon.search(term, limit) }.getOrDefault(emptyList())
+        if (!current.onlineSearch) return emptyList()
+        val online = runCatching { photon.search(term, limit) }.getOrDefault(emptyList())
+        if (allowedCountries == null) return online
+        val allowedCodes = allowedCountries.map { it.isoCode }.toSet()
+        return online.filter { it.countryCode in allowedCodes }
     }
 
     override suspend fun placeCount(): Int = offline.placeCount()

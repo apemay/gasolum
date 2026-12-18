@@ -70,6 +70,7 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
             preferences[THEME] = updated.themeMode.name
             preferences[LANGUAGE] = updated.languageTag.orEmpty()
             preferences[ONLINE_SEARCH] = updated.onlineSearch
+            preferences[SEARCH_ONLY_COUNTRIES] = updated.searchOnlySelectedCountries
             preferences[ONBOARDING] = updated.onboardingDone
             preferences[APP_TOUR_COMPLETED] = updated.appTourCompleted
             preferences[MAP_THEME] = updated.mapTheme.name
@@ -144,6 +145,7 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         themeMode = ThemeMode.entries.firstOrNull { it.name == this[THEME] } ?: ThemeMode.SYSTEM,
         languageTag = this[LANGUAGE]?.takeIf { it.isNotBlank() },
         onlineSearch = this[ONLINE_SEARCH] ?: true,
+        searchOnlySelectedCountries = this[SEARCH_ONLY_COUNTRIES] ?: true,
         osmFacilitiesEnabled = this[OSM_FACILITIES] ?: false,
         priceRankingAllCountries = this[PRICE_RANKING_ALL_COUNTRIES] ?: false,
         onboardingDone = this[ONBOARDING] ?: false,
@@ -198,6 +200,7 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         val THEME = stringPreferencesKey("theme_mode")
         val LANGUAGE = stringPreferencesKey("language_tag")
         val ONLINE_SEARCH = booleanPreferencesKey("online_search")
+        val SEARCH_ONLY_COUNTRIES = booleanPreferencesKey("search_only_selected_countries")
         val ONBOARDING = booleanPreferencesKey("onboarding_done")
         val APP_TOUR_COMPLETED = booleanPreferencesKey("app_tour_completed")
         val MAP_THEME = stringPreferencesKey("map_theme")

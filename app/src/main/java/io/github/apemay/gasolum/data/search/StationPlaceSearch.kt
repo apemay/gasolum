@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.apemay.gasolum.data.search
 
+import io.github.apemay.gasolum.core.domain.Country
 import io.github.apemay.gasolum.core.domain.PlaceResult
 import io.github.apemay.gasolum.data.local.StationDao
 
@@ -10,9 +11,18 @@ import io.github.apemay.gasolum.data.local.StationDao
  */
 class StationPlaceSearch(private val dao: StationDao) {
 
-    suspend fun search(query: String, limit: Int): List<PlaceResult> {
+    suspend fun search(
+        query: String,
+        limit: Int,
+        countries: Set<Country>? = null,
+    ): List<PlaceResult> {
         val like = "%" + query.trim().replace("%", "\\%").replace("_", "\\_") + "%"
-        return dao.searchPlaceAggregates(like, limit).map { row ->
+        val rows = if (countries == null) {
+            dao.searchPlaceAggregates(like, limit)
+        } else {
+            dao.searchPlaceAggregates(like, limit, countries.map { it.isoCode })
+        }
+        return rows.map { row ->
             PlaceResult(
                 id = (row.name + (row.province ?: "")).hashCode().toLong(),
                 name = row.name,
@@ -20,6 +30,7 @@ class StationPlaceSearch(private val dao: StationDao) {
                 kind = "CITY",
                 latitude = row.latitude,
                 longitude = row.longitude,
+                countryCode = row.country,
             )
         }
     }

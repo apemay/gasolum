@@ -40,14 +40,23 @@ class PhotonPlaceSearch(
             val coordinates = feature["geometry"]?.jsonObject?.get("coordinates")?.jsonArray
                 ?: return@mapNotNull null
             if (coordinates.size < 2) return@mapNotNull null
-            val name = props["name"]?.jsonPrimitive?.content ?: return@mapNotNull null
+            val name = props["name"]?.jsonPrimitive?.content
+            val street = props["street"]?.jsonPrimitive?.content
+            val houseNumber = props["housenumber"]?.jsonPrimitive?.content
+            val displayName = when {
+                !houseNumber.isNullOrBlank() && !street.isNullOrBlank() -> "$street, $houseNumber"
+                !name.isNullOrBlank() -> name
+                !street.isNullOrBlank() -> street
+                else -> return@mapNotNull null
+            }
             PlaceResult(
-                id = name.hashCode().toLong(),
-                name = name,
+                id = displayName.hashCode().toLong(),
+                name = displayName,
                 city = props["city"]?.jsonPrimitive?.content,
                 kind = props["osm_value"]?.jsonPrimitive?.content ?: "OTHER",
                 latitude = coordinates[1].jsonPrimitive.double,
                 longitude = coordinates[0].jsonPrimitive.double,
+                countryCode = props["countrycode"]?.jsonPrimitive?.content,
             )
         }
     }

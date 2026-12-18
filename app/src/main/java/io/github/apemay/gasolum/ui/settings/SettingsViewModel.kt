@@ -292,6 +292,9 @@ class SettingsViewModel(
 
     fun setOnlineSearch(enabled: Boolean) = save { it.copy(onlineSearch = enabled) }
 
+    fun setSearchOnlySelectedCountries(enabled: Boolean) =
+        save { it.copy(searchOnlySelectedCountries = enabled) }
+
     fun setOsmFacilities(enabled: Boolean) = save { it.copy(osmFacilitiesEnabled = enabled) }
 
     fun setPriceRankingAllCountries(enabled: Boolean) =

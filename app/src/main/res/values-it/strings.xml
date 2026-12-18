@@ -99,6 +99,8 @@
     <string name="offline_downloaded_size" formatted="false">%1$s / %2$s</string>
     <string name="settings_online_search">Ricerca online (Photon)</string>
     <string name="settings_online_search_summary">Invia le ricerche a photon.komoot.io; se lo disattivi, cerca solo in locale.</string>
+    <string name="settings_search_only_countries">Solo paesi selezionati</string>
+    <string name="settings_search_only_countries_summary">Filtra i risultati degli indirizzi ai paesi abilitati nelle Impostazioni. Si applica alla ricerca online e offline.</string>
     <string name="source_photon">Photon (Komoot) · ricerca indirizzi online · dati ODbL</string>
     <string name="mode_nearby">Posizione</string>
     <string name="mode_route">Percorso</string>

@@ -39,16 +39,34 @@ interface StationDao {
 
     @Query(
         """
-        SELECT city AS name, province, AVG(latitude) AS latitude, AVG(longitude) AS longitude,
+        SELECT city AS name, province, country, AVG(latitude) AS latitude, AVG(longitude) AS longitude,
                COUNT(*) AS stationCount
         FROM stations
         WHERE city LIKE :like OR (province IS NOT NULL AND province LIKE :like) OR address LIKE :like
-        GROUP BY city, province
+        GROUP BY city, province, country
         ORDER BY stationCount DESC
         LIMIT :limit
         """,
     )
     suspend fun searchPlaceAggregates(like: String, limit: Int): List<PlaceAggregate>
+
+    @Query(
+        """
+        SELECT city AS name, province, country, AVG(latitude) AS latitude, AVG(longitude) AS longitude,
+               COUNT(*) AS stationCount
+        FROM stations
+        WHERE (city LIKE :like OR (province IS NOT NULL AND province LIKE :like) OR address LIKE :like)
+          AND country IN (:countries)
+        GROUP BY city, province, country
+        ORDER BY stationCount DESC
+        LIMIT :limit
+        """,
+    )
+    suspend fun searchPlaceAggregates(
+        like: String,
+        limit: Int,
+        countries: List<String>,
+    ): List<PlaceAggregate>
 
     @Query(
         """

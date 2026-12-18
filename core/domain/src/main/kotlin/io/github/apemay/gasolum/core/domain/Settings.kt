@@ -75,6 +75,11 @@ data class AppSettings(
     val languageTag: String? = null,
     /** Photon fallback for addresses outside the offline index. */
     val onlineSearch: Boolean = true,
+    /**
+     * Filters online and offline place results to the countries selected in
+     * Settings. Defaults to true; users can disable it to search worldwide.
+     */
+    val searchOnlySelectedCountries: Boolean = true,
     /** Optional OpenStreetMap facility lookup through Overpass. */
     val osmFacilitiesEnabled: Boolean = false,
     /** False until the welcome flow has been completed. */

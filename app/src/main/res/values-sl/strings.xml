@@ -99,6 +99,8 @@
     <string name="offline_downloaded_size" formatted="false">%1$s / %2$s</string>
     <string name="settings_online_search">Spletno iskanje (Photon)</string>
     <string name="settings_online_search_summary">Pošlje iskanja na photon.komoot.io; če ga izklopiš, išče samo lokalno.</string>
+    <string name="settings_search_only_countries">Samo izbrane države</string>
+    <string name="settings_search_only_countries_summary">Omeji rezultate naslovov na države, omogočene v Nastavitvah. Velja za spletno iskanje in iskanje brez povezave.</string>
     <string name="source_photon">Photon (Komoot) · iskanje naslovov na spletu · podatki ODbL</string>
     <string name="mode_nearby">Lokacija</string>
     <string name="mode_route">Pot</string>

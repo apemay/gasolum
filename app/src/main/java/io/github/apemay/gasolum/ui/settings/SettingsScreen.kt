@@ -333,6 +333,12 @@ fun SettingsScreen(
                 checked = state.settings.onlineSearch,
                 onCheckedChange = viewModel::setOnlineSearch,
             )
+            SwitchRow(
+                title = stringResource(R.string.settings_search_only_countries),
+                summary = stringResource(R.string.settings_search_only_countries_summary),
+                checked = state.settings.searchOnlySelectedCountries,
+                onCheckedChange = viewModel::setSearchOnlySelectedCountries,
+            )
             SettingDivider()
             RowItem(
                 title = stringResource(R.string.settings_offline_maps),

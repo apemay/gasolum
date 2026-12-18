@@ -82,6 +82,7 @@ class BackupManagerTest {
             themeMode = ThemeMode.LIGHT,
             languageTag = "es",
             onlineSearch = false,
+            searchOnlySelectedCountries = false,
             osmFacilitiesEnabled = true,
             onboardingDone = true,
             appTourCompleted = true,
