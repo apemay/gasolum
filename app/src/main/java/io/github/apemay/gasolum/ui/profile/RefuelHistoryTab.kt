@@ -52,7 +52,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import io.github.apemay.gasolum.ui.formatDecimal
+import io.github.apemay.gasolum.ui.formatFixedDecimal
 import io.github.apemay.gasolum.ui.formatFuelPrice
 import io.github.apemay.gasolum.ui.formatMoneyCents
 import io.github.apemay.gasolum.ui.fuelUnitSuffix
@@ -192,7 +192,7 @@ fun RefuelHistoryTab(
                         label = stringResource(R.string.refuel_total_quantity),
                         value = stringResource(
                             R.string.refuel_quantity_value,
-                            formatDecimal(totalQuantity / 1000.0, 2),
+                            formatFixedDecimal(totalQuantity / 1000.0, 2),
                             fuelUnitSuffix(commonUnit),
                         ),
                         modifier = Modifier.weight(1f),
@@ -227,26 +227,13 @@ fun RefuelHistoryTab(
                         ?: stringResource(R.string.refuel_no_vehicle)
                     val notes = entry.notes
                     Column(modifier = Modifier.weight(1f)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = "$date · $vehicleName",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = fuelLabel(entry.fuel),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                            )
-                        }
+                        Text(
+                            text = "$date · $vehicleName",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                         Text(
                             text = entry.stationName,
                             style = MaterialTheme.typography.titleSmall,
@@ -266,13 +253,19 @@ fun RefuelHistoryTab(
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
+                            text = fuelLabel(entry.fuel),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                        Text(
                             text = "${formatMoneyCents(entry.totalCents)} €",
                             style = MaterialTheme.typography.titleSmall,
                         )
                         Text(
                             text = stringResource(
                                 R.string.refuel_quantity_value,
-                                formatDecimal(entry.quantityMilli / 1000.0, 2),
+                                formatFixedDecimal(entry.quantityMilli / 1000.0, 2),
                                 fuelUnitSuffix(entry.unit),
                             ),
                             style = MaterialTheme.typography.bodySmall,

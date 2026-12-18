@@ -103,7 +103,7 @@ data class RouteUiState(
     val favoritesOnly: Boolean = false,
     val baseMinutes: Int? = null,
     val route: List<GeoPoint> = emptyList(),
-    val routeDetourCount: Int = AppSettings.ROUTE_DETOUR_COUNT_ALL,
+    val routeDetourCount: Int = 25,
     val sort: StationSort = StationSort.PRICE,
     val error: RouteError? = null,
     val originQuery: String = "",
@@ -262,20 +262,24 @@ class RouteViewModel(
 
     fun setActiveField(mode: PickMode) = _state.update { it.copy(pickMode = mode, error = null) }
 
-    fun onOriginQueryChange(query: String) {
+    fun onOriginQueryChange(query: String, near: GeoPoint? = null) {
         _state.update { it.copy(originQuery = query, originResults = emptyList(), pickMode = PickMode.Origin) }
         if (query.length < 2) return
         originJob?.cancel()
         originJob = viewModelScope.launch {
             delay(SEARCH_DEBOUNCE_MS)
-            val results = geocoding.search(query, limit = 6)
+            val results = geocoding.search(
+                query = query,
+                limit = 6,
+                near = near ?: _state.value.userLocation ?: _state.value.origin,
+            )
             if (_state.value.originQuery == query) {
                 _state.update { it.copy(originResults = results) }
             }
         }
     }
 
-    fun onDestinationQueryChange(query: String) {
+    fun onDestinationQueryChange(query: String, near: GeoPoint? = null) {
         _state.update {
             it.copy(destinationQuery = query, destinationResults = emptyList(), pickMode = PickMode.Destination)
         }
@@ -283,7 +287,11 @@ class RouteViewModel(
         destinationJob?.cancel()
         destinationJob = viewModelScope.launch {
             delay(SEARCH_DEBOUNCE_MS)
-            val results = geocoding.search(query, limit = 6)
+            val results = geocoding.search(
+                query = query,
+                limit = 6,
+                near = near ?: _state.value.userLocation ?: _state.value.origin,
+            )
             if (_state.value.destinationQuery == query) {
                 _state.update { it.copy(destinationResults = results) }
             }

@@ -93,7 +93,7 @@ data class AppSettings(
     /** Maximum accepted detour in minutes; 0 means no limit. */
     val routeMaxDetourMinutes: Int = 5,
     /** Number of station detours calculated automatically while the route is shown. */
-    val routeDetourCount: Int = ROUTE_DETOUR_COUNT_ALL,
+    val routeDetourCount: Int = 25,
     /** Hide stations for which no road route exists (e.g. another island). */
     val hideUnreachableStations: Boolean = true,
     /** Hide stations whose detour exceeds the configured maximum. */

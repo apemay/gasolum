@@ -100,7 +100,7 @@
     <string name="settings_online_search">Recherche en ligne (Photon)</string>
     <string name="settings_online_search_summary">Envoie les recherches à photon.komoot.io ; désactivez-le pour chercher uniquement en local.</string>
     <string name="settings_search_only_countries">Pays sélectionnés uniquement</string>
-    <string name="settings_search_only_countries_summary">Limite les résultats d’adresses aux pays activés dans les Paramètres. S’applique à la recherche en ligne et hors ligne.</string>
+    <string name="settings_search_only_countries_summary">Limite les résultats d’adresses aux pays activés. S’applique à la recherche en ligne et hors ligne.</string>
     <string name="source_photon">Photon (Komoot) · recherche d’adresses en ligne · données ODbL</string>
     <string name="mode_nearby">Position</string>
     <string name="mode_route">Itinéraire</string>

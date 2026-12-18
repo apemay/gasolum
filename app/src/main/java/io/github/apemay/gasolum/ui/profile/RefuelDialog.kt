@@ -56,7 +56,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
-import io.github.apemay.gasolum.ui.formatDecimal
+import io.github.apemay.gasolum.ui.formatFixedDecimal
 import io.github.apemay.gasolum.ui.formatFuelPrice
 import io.github.apemay.gasolum.ui.formatMoneyCents
 import io.github.apemay.gasolum.ui.fuelUnitSuffix
@@ -103,7 +103,7 @@ fun RefuelDialog(
     var quantityText by remember(initial?.id) {
         mutableStateOf(
             initial?.quantityMilli?.let(::formatQuantity)
-                ?: formatDecimal(defaultQuantity, 2),
+                ?: formatFixedDecimal(defaultQuantity, 2),
         )
     }
     var totalText by remember(initial?.id) {
@@ -475,7 +475,7 @@ private fun adjustStepperNumber(raw: String, delta: Double, decimals: Int): Stri
     return formatStepperNumber((current + delta).coerceAtLeast(0.0), decimals)
 }
 
-private fun formatStepperNumber(value: Double, decimals: Int): String = formatDecimal(value, decimals)
+private fun formatStepperNumber(value: Double, decimals: Int): String = formatFixedDecimal(value, decimals)
 
 private fun parseOptionalNumber(raw: String): Double? =
     raw.trim().replace(',', '.').takeIf { it.isNotEmpty() }?.toDoubleOrNull()
@@ -490,7 +490,7 @@ private fun parseOptionalCents(raw: String): Long? {
     return (value * 100).roundToLong().takeIf { it > 0 }
 }
 
-private fun formatQuantity(milli: Long): String = formatDecimal(milli / 1000.0, 2)
+private fun formatQuantity(milli: Long): String = formatFixedDecimal(milli / 1000.0, 2)
 
 private fun Long.toUtcDateMillis(): Long =
     Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()

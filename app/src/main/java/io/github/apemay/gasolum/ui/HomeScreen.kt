@@ -316,8 +316,8 @@ fun HomeScreen(
                     }
                     HomeHeader(
                         state = state,
-                        onQueryChange = viewModel::onSearchQueryChange,
-                        onClearQuery = { viewModel.onSearchQueryChange("") },
+                        onQueryChange = { query -> viewModel.onSearchQueryChange(query, mapCenter) },
+                        onClearQuery = { viewModel.onSearchQueryChange("", mapCenter) },
                         isFavorite = centerFavorite != null,
                         onToggleFavorite = {
                             state.center?.let { point ->

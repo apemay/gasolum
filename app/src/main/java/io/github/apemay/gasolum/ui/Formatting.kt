@@ -27,6 +27,10 @@ fun formatDecimal(value: Double, decimals: Int): String =
         .trimEnd('0')
         .trimEnd('.', ',')
 
+/** Fixed number of decimals, including trailing zeros (e.g. 45.00). */
+fun formatFixedDecimal(value: Double, decimals: Int): String =
+    String.format(Locale.getDefault(), "%.${decimals}f", value)
+
 fun fuelUnitSuffix(unit: PriceUnit): String = when (unit) {
     PriceUnit.LITRE -> "l"
     PriceUnit.KILOGRAM -> "kg"

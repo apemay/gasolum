@@ -74,7 +74,7 @@ data class HomeUiState(
     val wifiWarning: Boolean = false,
     val routeRadiusKm: Int = 5,
     val routeMaxDetourMinutes: Int = 5,
-    val routeDetourCount: Int = AppSettings.ROUTE_DETOUR_COUNT_ALL,
+    val routeDetourCount: Int = 25,
     val hideOverLimitStations: Boolean = false,
     val favoriteStations: Set<String> = emptySet(),
     val favoriteStationNames: Map<String, String> = emptyMap(),
@@ -316,7 +316,7 @@ class HomeViewModel(
         loadList()
     }
 
-    fun onSearchQueryChange(query: String) {
+    fun onSearchQueryChange(query: String, near: GeoPoint? = null) {
         _state.update {
             it.copy(
                 searchQuery = query,
@@ -335,7 +335,11 @@ class HomeViewModel(
         if (query.length < 2) return
         searchJob = viewModelScope.launch {
             delay(SEARCH_DEBOUNCE_MS)
-            val results = geocoding.search(query, limit = 8)
+            val results = geocoding.search(
+                query = query,
+                limit = 8,
+                near = near ?: _state.value.userLocation ?: _state.value.center,
+            )
             if (_state.value.searchQuery == query) {
                 _state.update { it.copy(searchResults = results, searching = false) }
             }

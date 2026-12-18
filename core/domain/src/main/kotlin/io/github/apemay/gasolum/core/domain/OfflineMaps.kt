@@ -40,7 +40,11 @@ data class PlaceResult(
 }
 
 interface GeocodingRepository {
-    suspend fun search(query: String, limit: Int = 20): List<PlaceResult>
+    suspend fun search(
+        query: String,
+        limit: Int = 20,
+        near: GeoPoint? = null,
+    ): List<PlaceResult>
 
     suspend fun placeCount(): Int
 

@@ -11,6 +11,7 @@ import android.util.Log
 import io.github.apemay.gasolum.core.domain.InstalledRegion
 import io.github.apemay.gasolum.core.domain.OfflineRegion
 import io.github.apemay.gasolum.core.domain.OfflineRegionStore
+import io.github.apemay.gasolum.core.domain.GeoPoint
 import io.github.apemay.gasolum.core.domain.PlaceResult
 import io.github.apemay.gasolum.core.domain.GeocodingRepository
 import io.github.apemay.gasolum.core.osm.OsmPbfExtractor
@@ -146,7 +147,7 @@ class OsmRegionInstaller(
         }
     }
 
-    override suspend fun search(query: String, limit: Int): List<PlaceResult> {
+    override suspend fun search(query: String, limit: Int, near: GeoPoint?): List<PlaceResult> {
         val match = toFtsQuery(query) ?: return emptyList()
         return dao.search(match, limit).map {
             PlaceResult(it.id, it.name, it.city, it.kind, it.latitude, it.longitude)

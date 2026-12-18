@@ -134,7 +134,7 @@ data class SettingsBackupData(
     val favoritesOnly: Boolean = false,
     val routeRadiusKm: Int = 5,
     val routeMaxDetourMinutes: Int = 5,
-    val routeDetourCount: Int = AppSettings.ROUTE_DETOUR_COUNT_ALL,
+    val routeDetourCount: Int = 25,
     val hideUnreachableStations: Boolean = true,
     val hideOverLimitStations: Boolean = false,
     val autoBackupEnabled: Boolean = false,

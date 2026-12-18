@@ -13,7 +13,7 @@ class AppSettingsTest {
     fun `new installations calculate all detours and search only selected countries`() {
         val settings = AppSettings()
 
-        assertEquals(AppSettings.ROUTE_DETOUR_COUNT_ALL, settings.routeDetourCount)
+        assertEquals(25, settings.routeDetourCount)
         assertTrue(settings.searchOnlySelectedCountries)
     }
 }

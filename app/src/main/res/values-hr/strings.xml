@@ -100,7 +100,7 @@
     <string name="settings_online_search">Mrežna pretraga (Photon)</string>
     <string name="settings_online_search_summary">Šalje pretrage na photon.komoot.io; ako ga isključiš, pretražuje samo lokalno.</string>
     <string name="settings_search_only_countries">Samo odabrane zemlje</string>
-    <string name="settings_search_only_countries_summary">Ograniči rezultate adresa na zemlje uključene u Postavkama. Primjenjuje se na mrežnu i izvanmrežnu pretragu.</string>
+    <string name="settings_search_only_countries_summary">Ograniči rezultate adresa na uključene zemlje. Primjenjuje se na mrežnu i izvanmrežnu pretragu.</string>
     <string name="source_photon">Photon (Komoot) · internetska pretraga adresa · podaci ODbL</string>
     <string name="mode_nearby">Lokacija</string>
     <string name="mode_route">Ruta</string>

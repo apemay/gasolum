@@ -308,7 +308,9 @@ fun RouteScreen(
         ) {
             PlaceField(
                 value = state.originQuery,
-                onValueChange = viewModel::onOriginQueryChange,
+                onValueChange = { query ->
+                    viewModel.onOriginQueryChange(query, mapCenter ?: state.userLocation ?: state.origin)
+                },
                 placeholder = stringResource(R.string.route_origin),
                 modifier = Modifier.fillMaxWidth().onGloballyPositioned { originBounds = it.boundsInRoot() },
                 shape = if (focusedField == PickMode.Origin) {
@@ -382,7 +384,9 @@ fun RouteScreen(
             ) {
                 PlaceField(
                     value = state.destinationQuery,
-                    onValueChange = viewModel::onDestinationQueryChange,
+                    onValueChange = { query ->
+                    viewModel.onDestinationQueryChange(query, mapCenter ?: state.userLocation ?: state.origin)
+                },
                     placeholder = stringResource(R.string.route_destination),
                     modifier = Modifier
                         .weight(1f)
