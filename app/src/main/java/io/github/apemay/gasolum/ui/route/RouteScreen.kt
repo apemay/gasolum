@@ -105,6 +105,7 @@ import io.github.apemay.gasolum.core.domain.PriceTiers
 import io.github.apemay.gasolum.core.domain.GeoMath
 import io.github.apemay.gasolum.core.domain.GeoPoint
 import io.github.apemay.gasolum.core.domain.PlaceResult
+import io.github.apemay.gasolum.core.domain.favoriteLocationDisplayName
 import io.github.apemay.gasolum.core.domain.favoriteLocationId
 import io.github.apemay.gasolum.core.domain.favoriteRouteId
 import io.github.apemay.gasolum.core.domain.officialName
@@ -187,12 +188,14 @@ fun RouteScreen(
     val favoriteRemoval = rememberFavoriteRemovalController(snackbarHostState, scope)
     val refuelViewModel: RefuelViewModel = viewModel(factory = refuelViewModelFactory())
     var refuelStation by remember { mutableStateOf<Station?>(null) }
-    val originFavorite = state.origin?.let { point ->
-        state.favoriteLocations.any { it.id == favoriteLocationId(point) }
-    } == true
-    val destinationFavorite = state.destination?.let { point ->
-        state.favoriteLocations.any { it.id == favoriteLocationId(point) }
-    } == true
+    val originFavoriteLocation = state.origin?.let { point ->
+        state.favoriteLocations.firstOrNull { it.id == favoriteLocationId(point) }
+    }
+    val destinationFavoriteLocation = state.destination?.let { point ->
+        state.favoriteLocations.firstOrNull { it.id == favoriteLocationId(point) }
+    }
+    val originFavorite = originFavoriteLocation != null
+    val destinationFavorite = destinationFavoriteLocation != null
     val routeFavorite = state.origin?.let { origin ->
         state.destination?.let { destination ->
             state.favoriteRoutes.any { it.id == favoriteRouteId(origin, destination) }
@@ -229,12 +232,22 @@ fun RouteScreen(
     LaunchedEffect(state.origin, state.destination, routeViewportLoaded, state.navigationRestored) {
         if (!routeViewportLoaded || !state.navigationRestored) return@LaunchedEffect
         val current = state.origin to state.destination
-        if (lastRouteEndpoints == null) {
+        val previous = lastRouteEndpoints
+        if (previous == null) {
             lastRouteEndpoints = current
-        } else if (current != lastRouteEndpoints) {
-            routeViewport = null
-            lastRouteEndpoints = current
+            return@LaunchedEffect
         }
+        if (current == previous) return@LaunchedEffect
+        val removedEndpoint = (previous.first != null && current.first == null) ||
+            (previous.second != null && current.second == null)
+        // Clearing an endpoint must not reset the camera. Keep the view the
+        // user is looking at; replacing an endpoint still re-frames the route.
+        routeViewport = if (removedEndpoint) {
+            mapCenter?.let { MapViewport(center = it, zoom = mapZoom) } ?: routeViewport
+        } else {
+            null
+        }
+        lastRouteEndpoints = current
     }
     LaunchedEffect(mapCenter, mapZoom) {
         val center = mapCenter ?: return@LaunchedEffect
@@ -322,6 +335,20 @@ fun RouteScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
+                        originFavoriteLocation?.let { favorite ->
+                            FieldIcon(
+                                iconRes = R.drawable.ic_edit,
+                                description = stringResource(R.string.profile_rename_edit),
+                                onClick = {
+                                    renameTarget = FavoriteRenameTarget(
+                                        kind = FavoriteKind.Location,
+                                        id = favorite.id,
+                                        officialName = favorite.name,
+                                        currentName = favorite.customName.orEmpty(),
+                                    )
+                                },
+                            )
+                        }
                         state.origin?.let { point ->
                             FieldIcon(
                                 iconRes = if (originFavorite) R.drawable.ic_favorite_filled
@@ -384,6 +411,20 @@ fun RouteScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
+                            destinationFavoriteLocation?.let { favorite ->
+                                FieldIcon(
+                                    iconRes = R.drawable.ic_edit,
+                                    description = stringResource(R.string.profile_rename_edit),
+                                    onClick = {
+                                        renameTarget = FavoriteRenameTarget(
+                                            kind = FavoriteKind.Location,
+                                            id = favorite.id,
+                                            officialName = favorite.name,
+                                            currentName = favorite.customName.orEmpty(),
+                                        )
+                                    },
+                                )
+                            }
                             state.destination?.let { point ->
                                 FieldIcon(
                                     iconRes = if (destinationFavorite) R.drawable.ic_favorite_filled
@@ -506,6 +547,7 @@ fun RouteScreen(
                 onConfirm = { mapCenter?.let(viewModel::confirmMapPick) },
                 onCancel = viewModel::cancelMapPick,
                 onOpenLegend = { showLegend = true },
+                detourBusy = state.rows.any { it.state == DetourLoadState.CALCULATING },
                 modifier = Modifier.fillMaxWidth().weight(1f),
             )
         }
@@ -616,7 +658,7 @@ fun RouteScreen(
             onFavoriteSelected = { favorite ->
                 val place = PlaceResult(
                     id = 0,
-                    name = favorite.name,
+                    name = favoriteLocationDisplayName(favorite.customName, favorite.name),
                     city = null,
                     kind = "favorite",
                     latitude = favorite.latitude,
@@ -661,6 +703,15 @@ fun RouteScreen(
         onDismiss = { renameTarget = null },
         onSave = { target, name ->
             favoriteRemoval.renameFavorite(target, name)
+            if (target.kind == FavoriteKind.Location) {
+                val display = name.trim().ifEmpty { target.officialName }
+                if (state.origin?.let { favoriteLocationId(it) } == target.id) {
+                    viewModel.setOriginName(display)
+                }
+                if (state.destination?.let { favoriteLocationId(it) } == target.id) {
+                    viewModel.setDestinationName(display)
+                }
+            }
             renameTarget = null
         },
     )
@@ -936,6 +987,7 @@ private fun PickMap(
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
     onOpenLegend: () -> Unit,
+    detourBusy: Boolean = false,
     modifier: Modifier,
 ) {
     val context = LocalContext.current
@@ -1129,6 +1181,34 @@ private fun PickMap(
             }
         }
         MapAttribution(satellite = satellite, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
+        if (detourBusy && !picking) {
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                shadowElevation = 2.dp,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 8.dp, bottom = 34.dp),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(12.dp),
+                        strokeWidth = 1.5.dp,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.route_detours_calculating),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
         Column(
             modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

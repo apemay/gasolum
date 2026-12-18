@@ -103,7 +103,7 @@ data class RouteUiState(
     val favoritesOnly: Boolean = false,
     val baseMinutes: Int? = null,
     val route: List<GeoPoint> = emptyList(),
-    val routeDetourCount: Int = 10,
+    val routeDetourCount: Int = AppSettings.ROUTE_DETOUR_COUNT_ALL,
     val sort: StationSort = StationSort.PRICE,
     val error: RouteError? = null,
     val originQuery: String = "",
@@ -267,8 +267,11 @@ class RouteViewModel(
         if (query.length < 2) return
         originJob?.cancel()
         originJob = viewModelScope.launch {
+            delay(SEARCH_DEBOUNCE_MS)
             val results = geocoding.search(query, limit = 6)
-            _state.update { it.copy(originResults = results) }
+            if (_state.value.originQuery == query) {
+                _state.update { it.copy(originResults = results) }
+            }
         }
     }
 
@@ -279,8 +282,11 @@ class RouteViewModel(
         if (query.length < 2) return
         destinationJob?.cancel()
         destinationJob = viewModelScope.launch {
+            delay(SEARCH_DEBOUNCE_MS)
             val results = geocoding.search(query, limit = 6)
-            _state.update { it.copy(destinationResults = results) }
+            if (_state.value.destinationQuery == query) {
+                _state.update { it.copy(destinationResults = results) }
+            }
         }
     }
 
@@ -298,6 +304,14 @@ class RouteViewModel(
             it.copy(destinationQuery = "", destination = null, destinationResults = emptyList(), error = null)
         }
         scheduleRoute()
+    }
+
+    fun setOriginName(name: String) {
+        _state.update { if (it.origin != null) it.copy(originQuery = name) else it }
+    }
+
+    fun setDestinationName(name: String) {
+        _state.update { if (it.destination != null) it.copy(destinationQuery = name) else it }
     }
 
     fun onOriginPlaceSelected(place: PlaceResult) {
@@ -861,6 +875,7 @@ class RouteViewModel(
 
     private companion object {
         const val DETOUR_PARALLELISM = 2
+        const val SEARCH_DEBOUNCE_MS = 300L
 
         val routeRowOrder = compareBy<RouteStation>(
             { it.priceMillesimal ?: Int.MAX_VALUE },

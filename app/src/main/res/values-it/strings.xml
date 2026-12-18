@@ -239,6 +239,7 @@
     <string name="mode_conditions_nearby">Posizione</string>
     <string name="mode_conditions_nearby_hint">Raggio attorno alla tua posizione o al punto selezionato. Senza una posizione selezionata vengono elencati solo i distributori visibili sulla mappa.</string>
     <string name="mode_conditions_route">Percorso</string>
+    <string name="route_detours_calculating">Calcolo deviazioni…</string>
     <string name="route_detour_calculating">Calcolo deviazione…</string>
     <string name="route_detour_failed">Deviazione non disponibile</string>
     <string name="settings_hide_unreachable">Nascondi distributori irraggiungibili</string>

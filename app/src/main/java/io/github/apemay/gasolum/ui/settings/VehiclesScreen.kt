@@ -280,7 +280,7 @@ internal fun VehicleDialog(
     var usualFill by remember(initial?.id) {
         mutableStateOf(
             initial?.usualFillAmount?.let(::formatEditableNumber)
-                ?: if (isNew) formatEditableNumber(45.0) else "",
+                ?: if (isNew) formatEditableNumber(VehicleProfile.DEFAULT_USUAL_FILL) else "",
         )
     }
     var reference by remember(initial?.id) {

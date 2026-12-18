@@ -239,6 +239,7 @@
     <string name="mode_conditions_nearby">Ubicación</string>
     <string name="mode_conditions_nearby_hint">Radio alrededor de tu ubicación o del punto elegido. Sin una ubicación seleccionada, solo se listan las estaciones visibles en el mapa.</string>
     <string name="mode_conditions_route">Ruta</string>
+    <string name="route_detours_calculating">Calculando desvíos…</string>
     <string name="route_detour_calculating">Calculando desvío…</string>
     <string name="route_detour_failed">Desvío no disponible</string>
     <string name="settings_hide_unreachable">Ocultar gasolineras sin acceso</string>

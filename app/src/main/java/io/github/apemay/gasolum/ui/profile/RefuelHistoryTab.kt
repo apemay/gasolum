@@ -221,27 +221,48 @@ fun RefuelHistoryTab(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    val date = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+                        .format(Instant.ofEpochMilli(entry.filledAt).atZone(ZoneId.systemDefault()))
+                    val vehicleName = entry.vehicleId?.let { vehicleNames[it] }
+                        ?: stringResource(R.string.refuel_no_vehicle)
+                    val notes = entry.notes
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = DateTimeFormatter.ofPattern("dd/MM/yyyy")
-                                .format(Instant.ofEpochMilli(entry.filledAt).atZone(ZoneId.systemDefault())),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "$date · $vehicleName",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = fuelLabel(entry.fuel),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
                         Text(
                             text = entry.stationName,
                             style = MaterialTheme.typography.titleSmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        val vehicleName = entry.vehicleId?.let { vehicleNames[it] }
-                            ?: stringResource(R.string.refuel_no_vehicle)
-                        Text(
-                            text = "$vehicleName · ${fuelLabel(entry.fuel)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        if (!notes.isNullOrBlank()) {
+                            Text(
+                                text = notes,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
+                        }
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text(

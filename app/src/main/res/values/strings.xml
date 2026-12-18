@@ -239,6 +239,7 @@
     <string name="mode_conditions_nearby">Location</string>
     <string name="mode_conditions_nearby_hint">Radius around your position or the selected point. Without a selected location, only stations visible on the map are listed.</string>
     <string name="mode_conditions_route">Route</string>
+    <string name="route_detours_calculating">Calculating detours…</string>
     <string name="route_detour_calculating">Calculating detour…</string>
     <string name="route_detour_failed">No detour available</string>
     <string name="settings_hide_unreachable">Hide unreachable stations</string>

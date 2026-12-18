@@ -239,6 +239,7 @@
     <string name="mode_conditions_nearby">Position</string>
     <string name="mode_conditions_nearby_hint">Rayon autour de votre position ou du point choisi. Sans lieu sélectionné, seules les stations visibles sur la carte sont listées.</string>
     <string name="mode_conditions_route">Itinéraire</string>
+    <string name="route_detours_calculating">Calcul des détours…</string>
     <string name="route_detour_calculating">Calcul du détour…</string>
     <string name="route_detour_failed">Détour indisponible</string>
     <string name="settings_hide_unreachable">Masquer les stations inaccessibles</string>

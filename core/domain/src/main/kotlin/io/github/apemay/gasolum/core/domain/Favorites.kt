@@ -43,3 +43,13 @@ fun favoriteDisplayName(customName: String?, officialName: String): String {
     val custom = customName?.trim().orEmpty()
     return if (custom.isEmpty() || custom == officialName) officialName else "$custom ($officialName)"
 }
+
+/**
+ * Display label for a saved location. Locations use their custom name alone:
+ * unlike stations, a saved coordinate or place name is not shown in
+ * parentheses when the user has given it a name.
+ */
+fun favoriteLocationDisplayName(customName: String?, officialName: String): String {
+    val custom = customName?.trim().orEmpty()
+    return custom.ifEmpty { officialName }
+}

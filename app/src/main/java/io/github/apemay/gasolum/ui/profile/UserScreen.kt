@@ -63,6 +63,7 @@ import io.github.apemay.gasolum.core.domain.PriceUnit
 import io.github.apemay.gasolum.core.domain.FavoriteLocation
 import io.github.apemay.gasolum.core.domain.FavoriteRoute
 import io.github.apemay.gasolum.core.domain.favoriteDisplayName
+import io.github.apemay.gasolum.core.domain.favoriteLocationDisplayName
 import io.github.apemay.gasolum.core.domain.officialName
 import io.github.apemay.gasolum.core.domain.GeoPoint
 import io.github.apemay.gasolum.core.domain.Station
@@ -135,7 +136,10 @@ fun UserScreen(
 
     fun openLocation(place: FavoriteLocation) {
         scope.launch {
-            navigationState.saveHome(place.name, GeoPoint(place.latitude, place.longitude))
+            navigationState.saveHome(
+                favoriteLocationDisplayName(place.customName, place.name),
+                GeoPoint(place.latitude, place.longitude),
+            )
             navigationState.saveLastMode("NEARBY")
             onBack()
         }
@@ -159,10 +163,11 @@ fun UserScreen(
         scope.launch {
             val saved = navigationState.load()
             val point = GeoPoint(place.latitude, place.longitude)
+            val label = favoriteLocationDisplayName(place.customName, place.name)
             navigationState.saveRoute(
-                originQuery = if (endpoint == Endpoint.Origin) place.name else saved.originQuery,
+                originQuery = if (endpoint == Endpoint.Origin) label else saved.originQuery,
                 origin = if (endpoint == Endpoint.Origin) point else saved.origin,
-                destinationQuery = if (endpoint == Endpoint.Destination) place.name else saved.destinationQuery,
+                destinationQuery = if (endpoint == Endpoint.Destination) label else saved.destinationQuery,
                 destination = if (endpoint == Endpoint.Destination) point else saved.destination,
             )
             navigationState.clearMapView(MapViewMode.ROUTE.name)
@@ -344,7 +349,7 @@ fun UserScreen(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
-                                            text = favoriteDisplayName(place.customName, place.name),
+                                            text = favoriteLocationDisplayName(place.customName, place.name),
                                             style = MaterialTheme.typography.titleSmall,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,

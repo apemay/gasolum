@@ -152,7 +152,8 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         routeRadiusKm = this[ROUTE_RADIUS] ?: 5,
         routeMaxDetourMinutes = this[ROUTE_DETOUR] ?: 5,
         routeDetourCount = this[ROUTE_DETOUR_COUNT]
-            ?.takeIf { it in AppSettings.ROUTE_DETOUR_COUNT_OPTIONS } ?: 10,
+            ?.takeIf { it in AppSettings.ROUTE_DETOUR_COUNT_OPTIONS }
+            ?: AppSettings.ROUTE_DETOUR_COUNT_ALL,
         hideUnreachableStations = this[HIDE_UNREACHABLE] ?: true,
         hideOverLimitStations = this[HIDE_OVER_LIMIT] ?: false,
         mapTheme = when (this[MAP_THEME]) {

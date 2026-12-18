@@ -74,7 +74,7 @@ data class HomeUiState(
     val wifiWarning: Boolean = false,
     val routeRadiusKm: Int = 5,
     val routeMaxDetourMinutes: Int = 5,
-    val routeDetourCount: Int = 10,
+    val routeDetourCount: Int = AppSettings.ROUTE_DETOUR_COUNT_ALL,
     val hideOverLimitStations: Boolean = false,
     val favoriteStations: Set<String> = emptySet(),
     val favoriteStationNames: Map<String, String> = emptyMap(),
@@ -111,6 +111,7 @@ class HomeViewModel(
     private var loadJob: Job? = null
     private var loadGeneration = 0
     private var autoRefreshChecked = false
+
 
     init {
         observeSettings()
@@ -333,9 +334,17 @@ class HomeViewModel(
         }
         if (query.length < 2) return
         searchJob = viewModelScope.launch {
+            delay(SEARCH_DEBOUNCE_MS)
             val results = geocoding.search(query, limit = 8)
-            _state.update { it.copy(searchResults = results, searching = false) }
+            if (_state.value.searchQuery == query) {
+                _state.update { it.copy(searchResults = results, searching = false) }
+            }
         }
+    }
+
+    /** Updates the label of the already-selected location (e.g. after rename). */
+    fun setSelectedLocationName(name: String) {
+        _state.update { if (it.placeSelected) it.copy(searchQuery = name) else it }
     }
 
     fun setCenter(point: GeoPoint) {
@@ -669,6 +678,7 @@ class HomeViewModel(
     )
 
     private companion object {
+        const val SEARCH_DEBOUNCE_MS = 300L
         const val REGION_RADIUS_METRES = 80_000
         const val MAX_REGIONS = 4
         const val REFRESH_PARALLELISM = 2

@@ -108,6 +108,7 @@ import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
 import io.github.apemay.gasolum.core.domain.GeoMath
 import io.github.apemay.gasolum.core.domain.GeoPoint
 import io.github.apemay.gasolum.core.domain.PlaceResult
+import io.github.apemay.gasolum.core.domain.favoriteLocationDisplayName
 import io.github.apemay.gasolum.core.domain.favoriteLocationId
 import io.github.apemay.gasolum.core.domain.officialName
 import io.github.apemay.gasolum.core.domain.OpenFilter
@@ -310,13 +311,14 @@ fun HomeScreen(
                     onTourTarget = { step, bounds -> tourTargets[step] = bounds },
                 )
                 if (mode == HomeMode.NEARBY) {
+                    val centerFavorite = state.center?.let { point ->
+                        state.favoriteLocations.firstOrNull { it.id == favoriteLocationId(point) }
+                    }
                     HomeHeader(
                         state = state,
                         onQueryChange = viewModel::onSearchQueryChange,
                         onClearQuery = { viewModel.onSearchQueryChange("") },
-                        isFavorite = state.center?.let { point ->
-                            state.favoriteLocations.any { it.id == favoriteLocationId(point) }
-                        } == true,
+                        isFavorite = centerFavorite != null,
                         onToggleFavorite = {
                             state.center?.let { point ->
                                 val id = favoriteLocationId(point)
@@ -325,6 +327,16 @@ fun HomeScreen(
                                 } else {
                                     viewModel.toggleFavoriteLocation(point, state.searchQuery)
                                 }
+                            }
+                        },
+                        onRenameFavorite = centerFavorite?.let { favorite ->
+                            {
+                                renameTarget = FavoriteRenameTarget(
+                                    kind = FavoriteKind.Location,
+                                    id = favorite.id,
+                                    officialName = favorite.name,
+                                    currentName = favorite.customName.orEmpty(),
+                                )
                             }
                         },
                         active = searchFocused,
@@ -530,7 +542,7 @@ fun HomeScreen(
                     viewModel.onPlaceSelected(
                         PlaceResult(
                             id = 0,
-                            name = favorite.name,
+                            name = favoriteLocationDisplayName(favorite.customName, favorite.name),
                             city = null,
                             kind = "favorite",
                             latitude = favorite.latitude,
@@ -692,6 +704,14 @@ fun HomeScreen(
         onDismiss = { renameTarget = null },
         onSave = { target, name ->
             favoriteRemoval.renameFavorite(target, name)
+            if (target.kind == FavoriteKind.Location) {
+                val display = name.trim().ifEmpty { target.officialName }
+                state.center?.let { center ->
+                    if (favoriteLocationId(center) == target.id) {
+                        viewModel.setSelectedLocationName(display)
+                    }
+                }
+            }
             renameTarget = null
         },
     )
@@ -872,6 +892,7 @@ private fun HomeHeader(
     onClearQuery: () -> Unit,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
+    onRenameFavorite: (() -> Unit)? = null,
     active: Boolean,
     onFocusChanged: (Boolean) -> Unit,
     onBounds: (Rect) -> Unit,
@@ -911,6 +932,13 @@ private fun HomeHeader(
                             horizontalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
                             if (state.placeSelected && state.center != null) {
+                                if (isFavorite && onRenameFavorite != null) {
+                                    FieldIcon(
+                                        iconRes = R.drawable.ic_edit,
+                                        description = stringResource(R.string.profile_rename_edit),
+                                        onClick = onRenameFavorite,
+                                    )
+                                }
                                 FieldIcon(
                                     iconRes = if (isFavorite) R.drawable.ic_favorite_filled
                                     else R.drawable.ic_favorite_border,
