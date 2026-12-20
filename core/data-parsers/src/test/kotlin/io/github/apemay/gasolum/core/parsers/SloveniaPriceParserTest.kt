@@ -26,6 +26,7 @@ class SloveniaPriceParserTest {
         assertEquals("https://goriva.si/api/v1/search/?page=2", page.next)
         val station = page.stations.single()
         assertEquals(Country.SI, station.id.country)
+        assertEquals("Petrol", station.brand)
         assertEquals(FuelType.GASOLINE_100, station.prices.first { it.price.value == 1844 }.fuel)
         assertEquals(FuelType.DIESEL_RENEWABLE, station.prices.first { it.price.value == 1700 }.fuel)
         assertEquals(1532, station.priceOf(FuelType.GASOLINE_95_E5)?.price?.value)

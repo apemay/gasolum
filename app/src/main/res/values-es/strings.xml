@@ -376,8 +376,9 @@
     <string name="price_update_title">Actualizando precios…</string>
     <string name="source_price_archive">Archivo de precios en GitHub (respaldo opcional) · MITECO / Roulez-Éco / MIMIT</string>
     <string name="price_update_preparing">Preparando actualización…</string>
-    <string name="source_brand_logos">Logotipos de marca: Wikimedia Commons / Simple Icons (dominio público / CC0)</string>
+    <string name="source_brand_logos">Logotipos de marca: Wikimedia Commons / Simple Icons (dominio público, CC0, CC BY y CC BY-SA)</string>
     <string name="about_brand_logos">Los nombres y logotipos de marca son propiedad de sus titulares y se muestran solo para identificar las gasolineras. Su uso no implica respaldo.</string>
+    <string name="about_brand_logo_credits">CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0/): Ballenoil, Petroprix y AGLA (Autopistero20502020); Petrol (Petrol); Pingo Doce (55polo55). CC BY 3.0 (creativecommons.org/licenses/by/3.0/): OZ Energia (OZ Energia). Las copias recortadas o escaladas conservan esas licencias. Detalles y enlaces: BRAND_LOGOS.md.</string>
     <string name="map_attribution_osm">Datos de mapa © colaboradores de OpenStreetMap (ODbL)</string>
     <string name="map_attribution_openmaptiles">Esquema y teselas © OpenMapTiles (CC BY 4.0)</string>
     <string name="map_attribution_openfreemap">Teselas: OpenFreeMap</string>

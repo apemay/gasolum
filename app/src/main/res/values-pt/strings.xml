@@ -376,8 +376,9 @@
     <string name="price_update_title">A atualizar preços…</string>
     <string name="source_price_archive">Arquivo de preços no GitHub (recurso alternativo opcional) · MITECO / Roulez-Éco / MIMIT</string>
     <string name="price_update_preparing">A preparar atualização…</string>
-    <string name="source_brand_logos">Logótipos de marca: Wikimedia Commons / Simple Icons (domínio público / CC0)</string>
+    <string name="source_brand_logos">Logótipos de marca: Wikimedia Commons / Simple Icons (domínio público, CC0, CC BY e CC BY-SA)</string>
     <string name="about_brand_logos">Os nomes e logótipos de marca são propriedade dos seus titulares e são mostrados apenas para identificar as estações. A sua utilização não implica aprovação.</string>
+    <string name="about_brand_logo_credits">CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0/): Ballenoil, Petroprix e AGLA (Autopistero20502020); Petrol (Petrol); Pingo Doce (55polo55). CC BY 3.0 (creativecommons.org/licenses/by/3.0/): OZ Energia (OZ Energia). As cópias recortadas ou redimensionadas mantêm essas licenças. Detalhes e ligações: BRAND_LOGOS.md.</string>
     <string name="map_attribution_osm">Dados de mapa © colaboradores do OpenStreetMap (ODbL)</string>
     <string name="map_attribution_openmaptiles">Esquema e telhas © OpenMapTiles (CC BY 4.0)</string>
     <string name="map_attribution_openfreemap">Telhas: OpenFreeMap</string>

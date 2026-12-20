@@ -19,6 +19,24 @@ class BrandLogosTest {
         assertEquals("leclerc", BrandLogos.forBrand("E.Leclerc")?.slug)
         assertEquals("intermarche", BrandLogos.forBrand("Intermarché")?.slug)
         assertEquals("repsol", BrandLogos.forBrand("REPSOL BUTANO")?.slug)
+        assertEquals("repsol", BrandLogos.forBrand("CAMPSA")?.slug)
+    }
+
+    @Test
+    fun `matches the added Spanish, Italian, Portuguese, Croatian and Slovenian brands`() {
+        assertEquals("petronor", BrandLogos.forBrand("Petronor")?.slug)
+        assertEquals("ballenoil", BrandLogos.forBrand("BALLENOIL")?.slug)
+        assertEquals("petroprix", BrandLogos.forBrand("Petroprix")?.slug)
+        assertEquals("bonarea", BrandLogos.forBrand("BON ÀREA")?.slug)
+        assertEquals("alves", BrandLogos.forBrand("Alves Bandeira")?.slug)
+        assertEquals("oz", BrandLogos.forBrand("OZ ENERGIA")?.slug)
+        assertEquals("pingo", BrandLogos.forBrand("Pingo Doce")?.slug)
+        assertEquals("eni", BrandLogos.forBrand("AGIP ENI")?.slug)
+        assertEquals("agip", BrandLogos.forBrand("Agip")?.slug)
+        assertEquals("ina", BrandLogos.forBrand("INA")?.slug)
+        assertEquals("petrol", BrandLogos.forBrand("PETROL")?.slug)
+        assertEquals("agla", BrandLogos.forBrand("AGLA")?.slug)
+        assertEquals("meroil", BrandLogos.forBrand("MEROIL")?.slug)
     }
 
     @Test

@@ -377,8 +377,9 @@
     <string name="price_update_title">Posodabljanje cen…</string>
     <string name="source_price_archive">Arhiv cen v GitHubu (izbirni rezervni vir) · MITECO / Roulez-Éco / MIMIT</string>
     <string name="price_update_preparing">Priprava posodobitve…</string>
-    <string name="source_brand_logos">Logotipi blagovnih znamk: Wikimedia Commons / Simple Icons (javna domena / CC0)</string>
+    <string name="source_brand_logos">Logotipi blagovnih znamk: Wikimedia Commons / Simple Icons (javna domena, CC0, CC BY in CC BY-SA)</string>
     <string name="about_brand_logos">Imena in logotipi blagovnih znamk so blagovne znamke njihovih lastnikov in so prikazani samo za prepoznavanje postaj. Njihova uporaba ne pomeni podpore.</string>
+    <string name="about_brand_logo_credits">CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0/): Ballenoil, Petroprix in AGLA (Autopistero20502020); Petrol (Petrol); Pingo Doce (55polo55). CC BY 3.0 (creativecommons.org/licenses/by/3.0/): OZ Energia (OZ Energia). Izrezane ali pomanjšane kopije ohranijo te licence. Podrobnosti in povezave: BRAND_LOGOS.md.</string>
     <string name="map_attribution_osm">Podatki zemljevida © sodelavci OpenStreetMap (ODbL)</string>
     <string name="map_attribution_openmaptiles">Shema in ploščice © OpenMapTiles (CC BY 4.0)</string>
     <string name="map_attribution_openfreemap">Ploščice: OpenFreeMap</string>
