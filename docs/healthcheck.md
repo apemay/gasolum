@@ -9,7 +9,7 @@ been unusable for more than a day.
 
 | Country | Check |
 |---|---|
-| Spain | MITECO province 28 current dump; if it is empty or fails, the same official historical fallback the app uses (up to seven days) is tried. |
+| Spain | MITECO province 28 current dump; if it is empty or fails, the immediately previous official historical dump is tried only while it can satisfy the 36-hour freshness limit. |
 | France | Roulez-Éco ZIP/XML, station count, and the newest `maj` price timestamp. |
 | Italy | MIMIT prices and station CSVs, row counts, and the newest `dtComu` timestamp. |
 | Portugal | DGEG full result set, API status, row count, and the newest `DataAtualizacao`. |
