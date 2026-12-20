@@ -85,9 +85,9 @@ internal fun updateMapPriceLabelLayer(
                 PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
                 PropertyFactory.iconAllowOverlap(true),
                 PropertyFactory.iconIgnorePlacement(true),
-                // The pin glyph is about 27 dp tall. The tail meets the
-                // top of the pin with no visible gap.
-                PropertyFactory.iconOffset(arrayOf(0f, -23f)),
+                // The pin glyph is about 27 dp tall. The tail overlaps the
+                // top of the pin circle by roughly 2 dp.
+                PropertyFactory.iconOffset(arrayOf(0f, -21f)),
             ),
     )
 }
@@ -115,8 +115,8 @@ private fun priceLabelBitmap(
     val shadowOffset = 0.8f * density
     val paddingH = 2.8f * density
     val paddingV = 1.5f * density
-    val tailHeight = 3.2f * density
-    val tailWidth = 6.5f * density
+    val tailHeight = 4.5f * density
+    val tailWidth = 10f * density
 
     val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = TypedValue.applyDimension(
