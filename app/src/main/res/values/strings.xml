@@ -33,7 +33,7 @@
     <string name="about_gpl">GPL-3.0 text</string>
     <string name="about_data_sources">Data sources</string>
     <string name="about_libraries">Libraries</string>
-    <string name="about_osm">Map data © OpenStreetMap contributors (ODbL). Styles and tiles by OpenFreeMap. Satellite imagery © Esri (when satellite mode is enabled).</string>
+    <string name="about_osm">Map data © OpenStreetMap contributors (ODbL). Styles and tiles by OpenFreeMap. OpenMapTiles schema © OpenMapTiles (CC BY 4.0). Satellite imagery © Esri (when satellite mode is enabled).</string>
     <string name="source_miteco">MITECO (Spain) · CC BY 4.0</string>
     <string name="source_roulez">Roulez-Éco (France) · Licence Ouverte 2.0</string>
     <string name="source_dgeg">DGEG (Portugal) · unofficial source, no explicit licence</string>
@@ -136,7 +136,7 @@
     <string name="map_theme_dark">Night</string>
     <string name="map_theme_system">System</string>
     <string name="settings_map_theme_hint">Auto switches to night between 20:00 and 07:00. System follows the app theme.</string>
-    <string name="map_attribution">© OpenStreetMap · OpenMapTiles</string>
+    <string name="map_attribution">© OpenStreetMap</string>
     <string name="map_satellite">Satellite view</string>
     <string name="map_attribution_satellite">© Esri · OpenStreetMap</string>
     <string name="route_confirm_origin">Confirm origin</string>
@@ -377,4 +377,10 @@
     <string name="price_update_preparing">Preparing update…</string>
     <string name="source_brand_logos">Brand logos: Wikimedia Commons / Simple Icons (public domain / CC0)</string>
     <string name="about_brand_logos">Brand names and logos are trademarks of their owners and are shown only to identify stations. Their use does not imply endorsement.</string>
+    <string name="map_attribution_osm">Map data © OpenStreetMap contributors (ODbL)</string>
+    <string name="map_attribution_openmaptiles">Schema and tiles © OpenMapTiles (CC BY 4.0)</string>
+    <string name="map_attribution_openfreemap">Tiles: OpenFreeMap</string>
+    <string name="map_attribution_satellite_credit">Satellite imagery © Esri</string>
+    <string name="map_attribution_expand">Show map attribution</string>
+    <string name="map_attribution_collapse">Hide map attribution</string>
 </resources>

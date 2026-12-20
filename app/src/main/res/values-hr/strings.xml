@@ -33,7 +33,7 @@
     <string name="about_gpl">Tekst GPL-3.0</string>
     <string name="about_data_sources">Izvori podataka</string>
     <string name="about_libraries">Biblioteke</string>
-    <string name="about_osm">Podaci karte © suradnici OpenStreetMap (ODbL). Stilovi i pločice OpenFreeMap. Satelitske snimke © Esri (kada je omogućen satelitski način).</string>
+    <string name="about_osm">Podaci karte © suradnici OpenStreetMap (ODbL). Stilovi i pločice OpenFreeMap. Shema OpenMapTiles © OpenMapTiles (CC BY 4.0). Satelitske snimke © Esri (kada je omogućen satelitski način).</string>
     <string name="source_miteco">MITECO (Španjolska) · CC BY 4.0</string>
     <string name="source_roulez">Roulez-Éco (Francuska) · Licence Ouverte 2.0</string>
     <string name="source_dgeg">DGEG (Portugal) · neslužbeni izvor, bez izričite licence</string>
@@ -136,7 +136,7 @@
     <string name="map_theme_dark">Noć</string>
     <string name="map_theme_system">Sustav</string>
     <string name="settings_map_theme_hint">Auto između 20:00 i 07:00 prelazi na noćni način. Sustav prati temu aplikacije.</string>
-    <string name="map_attribution">© OpenStreetMap · OpenMapTiles</string>
+    <string name="map_attribution">© OpenStreetMap</string>
     <string name="map_satellite">Satelitski prikaz</string>
     <string name="map_attribution_satellite">© Esri · OpenStreetMap</string>
     <string name="route_confirm_origin">Potvrdi polazište</string>
@@ -378,4 +378,10 @@
     <string name="price_update_preparing">Priprema ažuriranja…</string>
     <string name="source_brand_logos">Logotipovi marki: Wikimedia Commons / Simple Icons (javno vlasništvo / CC0)</string>
     <string name="about_brand_logos">Nazivi i logotipovi marki zaštitni su znakovi njihovih vlasnika i prikazuju se samo za prepoznavanje postaja. Njihova uporaba ne znači podršku.</string>
+    <string name="map_attribution_osm">Podaci karte © suradnici OpenStreetMap (ODbL)</string>
+    <string name="map_attribution_openmaptiles">Shema i pločice © OpenMapTiles (CC BY 4.0)</string>
+    <string name="map_attribution_openfreemap">Pločice: OpenFreeMap</string>
+    <string name="map_attribution_satellite_credit">Satelitske snimke © Esri</string>
+    <string name="map_attribution_expand">Prikaži atribuciju karte</string>
+    <string name="map_attribution_collapse">Sakrij atribuciju karte</string>
 </resources>

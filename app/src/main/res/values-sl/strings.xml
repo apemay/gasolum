@@ -33,7 +33,7 @@
     <string name="about_gpl">Besedilo GPL-3.0</string>
     <string name="about_data_sources">Viri podatkov</string>
     <string name="about_libraries">Knjižnice</string>
-    <string name="about_osm">Podatki zemljevida © sodelavci OpenStreetMap (ODbL). Slogi in ploščice OpenFreeMap. Satelitske slike © Esri (ko je vklopljen satelitski način).</string>
+    <string name="about_osm">Podatki zemljevida © sodelavci OpenStreetMap (ODbL). Slogi in ploščice OpenFreeMap. Shema OpenMapTiles © OpenMapTiles (CC BY 4.0). Satelitske slike © Esri (ko je vklopljen satelitski način).</string>
     <string name="source_miteco">MITECO (Španija) · CC BY 4.0</string>
     <string name="source_roulez">Roulez-Éco (Francija) · Licence Ouverte 2.0</string>
     <string name="source_dgeg">DGEG (Portugalska) · neuradni vir, brez izrecne licence</string>
@@ -136,7 +136,7 @@
     <string name="map_theme_dark">Noč</string>
     <string name="map_theme_system">Sistem</string>
     <string name="settings_map_theme_hint">Auto med 20:00 in 07:00 preklopi na nočni način. Sistem sledi temi aplikacije.</string>
-    <string name="map_attribution">© OpenStreetMap · OpenMapTiles</string>
+    <string name="map_attribution">© OpenStreetMap</string>
     <string name="map_satellite">Satelitski pogled</string>
     <string name="map_attribution_satellite">© Esri · OpenStreetMap</string>
     <string name="route_confirm_origin">Potrdi izhodišče</string>
@@ -379,4 +379,10 @@
     <string name="price_update_preparing">Priprava posodobitve…</string>
     <string name="source_brand_logos">Logotipi blagovnih znamk: Wikimedia Commons / Simple Icons (javna domena / CC0)</string>
     <string name="about_brand_logos">Imena in logotipi blagovnih znamk so blagovne znamke njihovih lastnikov in so prikazani samo za prepoznavanje postaj. Njihova uporaba ne pomeni podpore.</string>
+    <string name="map_attribution_osm">Podatki zemljevida © sodelavci OpenStreetMap (ODbL)</string>
+    <string name="map_attribution_openmaptiles">Shema in ploščice © OpenMapTiles (CC BY 4.0)</string>
+    <string name="map_attribution_openfreemap">Ploščice: OpenFreeMap</string>
+    <string name="map_attribution_satellite_credit">Satelitske slike © Esri</string>
+    <string name="map_attribution_expand">Prikaži atribucijo zemljevida</string>
+    <string name="map_attribution_collapse">Skrij atribucijo zemljevida</string>
 </resources>

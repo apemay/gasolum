@@ -33,7 +33,7 @@
     <string name="about_gpl">Texte de la GPL-3.0</string>
     <string name="about_data_sources">Sources de données</string>
     <string name="about_libraries">Bibliothèques</string>
-    <string name="about_osm">Données de carte © contributeurs OpenStreetMap (ODbL). Styles et tuiles OpenFreeMap. Images satellite © Esri (quand le mode satellite est activé).</string>
+    <string name="about_osm">Données de carte © contributeurs OpenStreetMap (ODbL). Styles et tuiles OpenFreeMap. Schéma OpenMapTiles © OpenMapTiles (CC BY 4.0). Images satellite © Esri (quand le mode satellite est activé).</string>
     <string name="source_miteco">MITECO (Espagne) · CC BY 4.0</string>
     <string name="source_roulez">Roulez-Éco (France) · Licence Ouverte 2.0</string>
     <string name="source_dgeg">DGEG (Portugal) · source non officielle, sans licence explicite</string>
@@ -136,7 +136,7 @@
     <string name="map_theme_dark">Nuit</string>
     <string name="map_theme_system">Système</string>
     <string name="settings_map_theme_hint">Auto passe en mode nuit entre 20:00 et 07:00. Système suit le thème de l’app.</string>
-    <string name="map_attribution">© OpenStreetMap · OpenMapTiles</string>
+    <string name="map_attribution">© OpenStreetMap</string>
     <string name="map_satellite">Vue satellite</string>
     <string name="map_attribution_satellite">© Esri · OpenStreetMap</string>
     <string name="route_confirm_origin">Confirmer l’origine</string>
@@ -378,4 +378,10 @@
     <string name="price_update_preparing">Préparation de la mise à jour…</string>
     <string name="source_brand_logos">Logos de marque : Wikimedia Commons / Simple Icons (domaine public / CC0)</string>
     <string name="about_brand_logos">Les noms et logos de marque sont des marques de leurs propriétaires et servent uniquement à identifier les stations. Leur utilisation n’implique aucune approbation.</string>
+    <string name="map_attribution_osm">Données de carte © contributeurs OpenStreetMap (ODbL)</string>
+    <string name="map_attribution_openmaptiles">Schéma et tuiles © OpenMapTiles (CC BY 4.0)</string>
+    <string name="map_attribution_openfreemap">Tuiles : OpenFreeMap</string>
+    <string name="map_attribution_satellite_credit">Images satellite © Esri</string>
+    <string name="map_attribution_expand">Afficher l’attribution de la carte</string>
+    <string name="map_attribution_collapse">Masquer l’attribution de la carte</string>
 </resources>

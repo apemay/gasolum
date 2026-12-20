@@ -120,7 +120,7 @@ Gasolum no tiene cuentas, anuncios, rastreadores ni servidores propios. Todo se 
 
 - **Ubicación:** solo se usa para centrar el mapa y encontrar gasolineras cercanas; nunca se envía a ningún sitio.
 - **Rutas y desvíos:** se calculan 100 % en local con **BRouter** una vez descargados los segmentos de navegación. Tus rutas nunca salen del móvil.
-- **Red:** se usa estrictamente para descargar precios oficiales, teselas de mapa (OpenFreeMap / Esri satélite), búsquedas opcionales de direcciones con Photon, el archivo opcional de respaldo de precios en GitHub y —solo si se activa— consultas de servicios de OpenStreetMap mediante Overpass. Estos servicios reciben tu IP y, en el caso de Overpass, las coordenadas de la gasolinera; las consultas opcionales se pueden desactivar en Ajustes. Los logotipos de marca van incluidos en la app; no generan peticiones de red.
+- **Red:** se usa estrictamente para descargar precios oficiales, teselas de mapa (OpenFreeMap con esquema OpenMapTiles / Esri satélite), búsquedas opcionales de direcciones con Photon, el archivo opcional de respaldo de precios en GitHub y —solo si se activa— consultas de servicios de OpenStreetMap mediante Overpass. Estos servicios reciben tu IP y, en el caso de Overpass, las coordenadas de la gasolinera; las consultas opcionales se pueden desactivar en Ajustes. Los logotipos de marca van incluidos en la app; no generan peticiones de red.
 - **Copias de seguridad:** archivos JSON exportados e importados localmente mediante el selector de archivos de Android. Incluyen ajustes, favoritos, estado de navegación, vehículos, historial de repostajes y reglas de descuento.
 
 

@@ -33,7 +33,7 @@
     <string name="about_gpl">Testo GPL-3.0</string>
     <string name="about_data_sources">Fonti dei dati</string>
     <string name="about_libraries">Librerie</string>
-    <string name="about_osm">Dati mappa © contributori OpenStreetMap (ODbL). Stili e tessere OpenFreeMap. Immagini satellite © Esri (quando è attiva la modalità satellite).</string>
+    <string name="about_osm">Dati mappa © contributori OpenStreetMap (ODbL). Stili e tessere OpenFreeMap. Schema OpenMapTiles © OpenMapTiles (CC BY 4.0). Immagini satellite © Esri (quando è attiva la modalità satellite).</string>
     <string name="source_miteco">MITECO (Spagna) · CC BY 4.0</string>
     <string name="source_roulez">Roulez-Éco (Francia) · Licence Ouverte 2.0</string>
     <string name="source_dgeg">DGEG (Portogallo) · fonte non ufficiale, senza licenza esplicita</string>
@@ -136,7 +136,7 @@
     <string name="map_theme_dark">Notte</string>
     <string name="map_theme_system">Sistema</string>
     <string name="settings_map_theme_hint">Auto passa alla modalità notte tra le 20:00 e le 07:00. Sistema segue il tema dell’app.</string>
-    <string name="map_attribution">© OpenStreetMap · OpenMapTiles</string>
+    <string name="map_attribution">© OpenStreetMap</string>
     <string name="map_satellite">Vista satellitare</string>
     <string name="map_attribution_satellite">© Esri · OpenStreetMap</string>
     <string name="route_confirm_origin">Conferma partenza</string>
@@ -378,4 +378,10 @@
     <string name="price_update_preparing">Preparazione aggiornamento…</string>
     <string name="source_brand_logos">Loghi di marca: Wikimedia Commons / Simple Icons (pubblico dominio / CC0)</string>
     <string name="about_brand_logos">I nomi e i loghi di marca sono marchi dei rispettivi proprietari e sono mostrati solo per identificare le stazioni. Il loro uso non implica approvazione.</string>
+    <string name="map_attribution_osm">Dati mappa © contributori OpenStreetMap (ODbL)</string>
+    <string name="map_attribution_openmaptiles">Schema e tessere © OpenMapTiles (CC BY 4.0)</string>
+    <string name="map_attribution_openfreemap">Tessere: OpenFreeMap</string>
+    <string name="map_attribution_satellite_credit">Immagini satellitari © Esri</string>
+    <string name="map_attribution_expand">Mostra attribuzione della mappa</string>
+    <string name="map_attribution_collapse">Nascondi attribuzione della mappa</string>
 </resources>

@@ -116,7 +116,7 @@ Gasolum has no accounts, ads, trackers, or backend servers. Everything stays on 
 
 - **Location:** Used only to centre the map and find nearby stations; never sent anywhere.
 - **Routes & detours:** Calculated 100% locally via **BRouter** once routing segments are downloaded. Your routes never leave the phone.
-- **Network:** Used strictly to fetch official fuel prices, map tiles (OpenFreeMap / Esri satellite), optional address searches via Photon, the optional price-archive fallback on GitHub, and — only if enabled — OpenStreetMap facility lookups via Overpass. These services receive your IP and, for Overpass, the station coordinates; the optional lookups can be disabled in Settings. Brand logos are bundled; they do not cause network requests.
+- **Network:** Used strictly to fetch official fuel prices, map tiles (OpenFreeMap using the OpenMapTiles schema / Esri satellite), optional address searches via Photon, the optional price-archive fallback on GitHub, and — only if enabled — OpenStreetMap facility lookups via Overpass. These services receive your IP and, for Overpass, the station coordinates; the optional lookups can be disabled in Settings. Brand logos are bundled; they do not cause network requests.
 - **Backups:** Plain JSON files exported and imported locally through Android's file picker. They include settings, favourites, navigation state, vehicles, refuelling history and discount rules.
 
 
