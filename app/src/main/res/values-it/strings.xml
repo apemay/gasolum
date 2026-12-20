@@ -351,13 +351,13 @@
     <string name="source_goriva">Goriva.si / Ministero dell’Ambiente (Slovenia) · dati aperti ufficiali</string>
     <string name="source_mzoe">MZOE (Croazia) · dati aperti ufficiali</string>
     <string name="legend_title">Legenda prezzi</string>
-    <string name="legend_band_very_cheap">20% più economici</string>
-    <string name="legend_band_cheap">20–40%</string>
-    <string name="legend_band_mid">40–60%</string>
-    <string name="legend_band_expensive">60–80%</string>
-    <string name="legend_band_very_expensive">20% più cari</string>
-    <string name="legend_price_hint" formatted="false">Ogni colore raggruppa il 20% dei distributori dello stesso carburante, dal più economico al più caro. Se manca il carburante principale, si usa il successivo disponibile e si colora con la scala di quel carburante.</string>
-    <string name="legend_no_fuel">Grigio: nessuno dei carburanti selezionati</string>
+    <string name="legend_band_very_cheap" formatted="false">Molto economica (20% più bassi)</string>
+    <string name="legend_band_cheap" formatted="false">Economica (20% – 40%)</string>
+    <string name="legend_band_mid" formatted="false">Media (40% – 60%)</string>
+    <string name="legend_band_expensive" formatted="false">Cara (60% – 80%)</string>
+    <string name="legend_band_very_expensive" formatted="false">Molto cara (20% più alti)</string>
+    <string name="legend_price_hint" formatted="false">Colori in base alla classifica dei prezzi del carburante principale (se manca, si usa il successivo selezionato):</string>
+    <string name="legend_no_fuel">Nessun carburante selezionato</string>
     <string name="tour_progress">%1$d / %2$d</string>
     <string name="tour_skip">Salta</string>
     <string name="tour_next">Avanti</string>

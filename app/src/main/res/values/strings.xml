@@ -350,13 +350,13 @@
     <string name="source_goriva">Goriva.si / Ministry of the Environment (Slovenia) · official open data</string>
     <string name="source_mzoe">MZOE (Croatia) · official open data</string>
     <string name="legend_title">Price legend</string>
-    <string name="legend_band_very_cheap">Cheapest 20%</string>
-    <string name="legend_band_cheap">20–40%</string>
-    <string name="legend_band_mid">40–60%</string>
-    <string name="legend_band_expensive">60–80%</string>
-    <string name="legend_band_very_expensive">Most expensive 20%</string>
-    <string name="legend_price_hint" formatted="false">Each colour groups 20% of the stations offering the same fuel, from cheapest to most expensive. If your primary fuel is missing, the next available one is used and coloured on that fuel’s scale.</string>
-    <string name="legend_no_fuel">Grey: none of the selected fuels</string>
+    <string name="legend_band_very_cheap" formatted="false">Very cheap (lowest 20%)</string>
+    <string name="legend_band_cheap" formatted="false">Cheap (20% – 40%)</string>
+    <string name="legend_band_mid" formatted="false">Average (40% – 60%)</string>
+    <string name="legend_band_expensive" formatted="false">Expensive (60% – 80%)</string>
+    <string name="legend_band_very_expensive" formatted="false">Very expensive (top 20%)</string>
+    <string name="legend_price_hint" formatted="false">Colours by the price ranking of your primary fuel (if missing, the next selected fuel is used):</string>
+    <string name="legend_no_fuel">No selected fuel</string>
     <string name="tour_progress">%1$d / %2$d</string>
     <string name="tour_skip">Skip</string>
     <string name="tour_next">Next</string>

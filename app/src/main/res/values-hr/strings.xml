@@ -351,13 +351,13 @@
     <string name="source_goriva">Goriva.si / Ministarstvo okoliša (Slovenija) · službeni otvoreni podaci</string>
     <string name="source_mzoe">MZOE (Hrvatska) · službeni otvoreni podaci</string>
     <string name="legend_title">Legenda cijena</string>
-    <string name="legend_band_very_cheap">20% najjeftinijih</string>
-    <string name="legend_band_cheap">20–40%</string>
-    <string name="legend_band_mid">40–60%</string>
-    <string name="legend_band_expensive">60–80%</string>
-    <string name="legend_band_very_expensive">20% najskupljih</string>
-    <string name="legend_price_hint" formatted="false">Svaka boja okuplja 20 % postaja s istim gorivom, od najjeftinije do najskuplje. Ako nema glavnog goriva, koristi se sljedeće dostupno i boji se prema ljestvici tog goriva.</string>
-    <string name="legend_no_fuel">Sivo: nijedno od odabranih goriva</string>
+    <string name="legend_band_very_cheap" formatted="false">Vrlo jeftina (najnižih 20 %)</string>
+    <string name="legend_band_cheap" formatted="false">Jeftina (20 % – 40 %)</string>
+    <string name="legend_band_mid" formatted="false">Prosječna (40 % – 60 %)</string>
+    <string name="legend_band_expensive" formatted="false">Skupa (60 % – 80 %)</string>
+    <string name="legend_band_very_expensive" formatted="false">Vrlo skupa (najviših 20 %)</string>
+    <string name="legend_price_hint" formatted="false">Boje prema poretku cijena vašeg glavnog goriva (ako ga nema, koristi se sljedeće odabrano gorivo):</string>
+    <string name="legend_no_fuel">Nijedno odabrano gorivo</string>
     <string name="tour_progress">%1$d / %2$d</string>
     <string name="tour_skip">Preskoči</string>
     <string name="tour_next">Dalje</string>

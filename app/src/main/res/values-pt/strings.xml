@@ -351,13 +351,13 @@
     <string name="source_goriva">Goriva.si / Ministério do Ambiente (Eslovénia) · dados abertos oficiais</string>
     <string name="source_mzoe">MZOE (Croácia) · dados abertos oficiais</string>
     <string name="legend_title">Legenda de preços</string>
-    <string name="legend_band_very_cheap">20% mais baratos</string>
-    <string name="legend_band_cheap">20–40%</string>
-    <string name="legend_band_mid">40–60%</string>
-    <string name="legend_band_expensive">60–80%</string>
-    <string name="legend_band_very_expensive">20% mais caros</string>
-    <string name="legend_price_hint" formatted="false">Cada cor agrupa 20% dos postos do mesmo combustível, do mais barato ao mais caro. Se faltar o teu combustível principal, usa-se o seguinte disponível e colore-se na escala desse combustível.</string>
-    <string name="legend_no_fuel">Cinza: sem nenhum dos combustíveis selecionados</string>
+    <string name="legend_band_very_cheap" formatted="false">Muito barata (20% mais baixos)</string>
+    <string name="legend_band_cheap" formatted="false">Barata (20% – 40%)</string>
+    <string name="legend_band_mid" formatted="false">Média (40% – 60%)</string>
+    <string name="legend_band_expensive" formatted="false">Cara (60% – 80%)</string>
+    <string name="legend_band_very_expensive" formatted="false">Muito cara (20% mais altos)</string>
+    <string name="legend_price_hint" formatted="false">Cores conforme a classificação de preços do seu combustível principal (se faltar, usa-se o seguinte selecionado):</string>
+    <string name="legend_no_fuel">Sem o combustível selecionado</string>
     <string name="tour_progress">%1$d / %2$d</string>
     <string name="tour_skip">Saltar</string>
     <string name="tour_next">Seguinte</string>

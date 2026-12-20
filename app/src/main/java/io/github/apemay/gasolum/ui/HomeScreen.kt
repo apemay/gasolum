@@ -135,7 +135,6 @@ import io.github.apemay.gasolum.ui.components.DiscountQuickButton
 import io.github.apemay.gasolum.ui.components.DiscountRuleDialog
 import io.github.apemay.gasolum.ui.components.FieldIcon
 import io.github.apemay.gasolum.ui.components.DetourProgressBar
-import io.github.apemay.gasolum.ui.components.PriceLegendButton
 import io.github.apemay.gasolum.ui.components.PriceRefreshBar
 import io.github.apemay.gasolum.ui.components.PriceLegendSheet
 import io.github.apemay.gasolum.ui.components.MapPickOverlay
@@ -474,6 +473,7 @@ fun HomeScreen(
                             onFocusConsumed = { mapFocus = null },
                             favoritesOnly = state.favoritesOnly,
                             onToggleFavorites = { toggleFavoriteFilter() },
+                            onOpenLegend = { showLegend = true },
                             onCenterChanged = { mapCenter = it },
                             onCameraChanged = { point, zoom ->
                                 mapCenter = point
@@ -487,10 +487,6 @@ fun HomeScreen(
                                 }
                             },
                             modifier = Modifier.fillMaxSize(),
-                        )
-                        PriceLegendButton(
-                            onClick = { showLegend = true },
-                            modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
                         )
                         if (pickingOnMap) {
                             MapPickOverlay(

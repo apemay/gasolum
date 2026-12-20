@@ -148,7 +148,6 @@ import io.github.apemay.gasolum.ui.components.PlaceField
 import io.github.apemay.gasolum.ui.components.MapControl
 import io.github.apemay.gasolum.ui.components.DiscountRuleDialog
 import io.github.apemay.gasolum.ui.components.MapAttribution
-import io.github.apemay.gasolum.ui.components.PriceLegendButton
 import io.github.apemay.gasolum.ui.components.PriceLegendSheet
 import io.github.apemay.gasolum.ui.map.CountryMask
 import io.github.apemay.gasolum.ui.map.COLOR_VERY_CHEAP
@@ -1142,10 +1141,6 @@ private fun PickMap(
 
     Box(modifier = modifier) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
-        PriceLegendButton(
-            onClick = onOpenLegend,
-            modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
-        )
         if (picking) {
             MapPickOverlay(
                 iconRes = if (pickTarget == PickMode.Origin) {
@@ -1223,6 +1218,12 @@ private fun PickMap(
                 ) {
                     toggle()
                 }
+            }
+            MapControl(
+                iconRes = R.drawable.ic_palette,
+                description = stringResource(R.string.legend_title),
+            ) {
+                onOpenLegend()
             }
         }
         Column(

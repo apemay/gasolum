@@ -107,6 +107,7 @@ fun StationMapView(
     onFocusConsumed: () -> Unit = {},
     favoritesOnly: Boolean = false,
     onToggleFavorites: (() -> Unit)? = null,
+    onOpenLegend: (() -> Unit)? = null,
     onCenterChanged: (GeoPoint) -> Unit = {},
     onCameraChanged: (GeoPoint, Double) -> Unit = { _, _ -> },
     onVisibleRegionChanged: (LatLngBounds?) -> Unit = {},
@@ -282,6 +283,14 @@ fun StationMapView(
                     active = favoritesOnly,
                 ) {
                     toggle()
+                }
+            }
+            onOpenLegend?.let { openLegend ->
+                MapControl(
+                    iconRes = R.drawable.ic_palette,
+                    description = stringResource(R.string.legend_title),
+                ) {
+                    openLegend()
                 }
             }
         }

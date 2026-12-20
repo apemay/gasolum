@@ -351,13 +351,13 @@
     <string name="source_goriva">Goriva.si / Ministère de l’Environnement (Slovénie) · données ouvertes officielles</string>
     <string name="source_mzoe">MZOE (Croatie) · données ouvertes officielles</string>
     <string name="legend_title">Légende des prix</string>
-    <string name="legend_band_very_cheap">20 % les moins chers</string>
-    <string name="legend_band_cheap">20–40 %</string>
-    <string name="legend_band_mid">40–60 %</string>
-    <string name="legend_band_expensive">60–80 %</string>
-    <string name="legend_band_very_expensive">20 % les plus chers</string>
-    <string name="legend_price_hint" formatted="false">Chaque couleur regroupe 20 % des stations du même carburant, de la moins chère à la plus chère. Si votre carburant principal manque, le suivant disponible est utilisé et coloré selon l’échelle de ce carburant.</string>
-    <string name="legend_no_fuel">Gris : aucun des carburants sélectionnés</string>
+    <string name="legend_band_very_cheap" formatted="false">Très bon marché (20 % les plus bas)</string>
+    <string name="legend_band_cheap" formatted="false">Bon marché (20 % – 40 %)</string>
+    <string name="legend_band_mid" formatted="false">Moyen (40 % – 60 %)</string>
+    <string name="legend_band_expensive" formatted="false">Cher (60 % – 80 %)</string>
+    <string name="legend_band_very_expensive" formatted="false">Très cher (20 % les plus élevés)</string>
+    <string name="legend_price_hint" formatted="false">Couleurs selon le classement des prix de votre carburant principal (s’il manque, le carburant sélectionné suivant est utilisé) :</string>
+    <string name="legend_no_fuel">Aucun carburant sélectionné</string>
     <string name="tour_progress">%1$d / %2$d</string>
     <string name="tour_skip">Passer</string>
     <string name="tour_next">Suivant</string>
