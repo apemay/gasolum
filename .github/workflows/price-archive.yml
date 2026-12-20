@@ -34,19 +34,19 @@ jobs:
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          git config --global user.name "gasolum-archive[bot]"
-          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          set -euo pipefail
           url="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          if git ls-remote --exit-code --heads "$url" price-archive >/dev/null 2>&1; then
-            git clone --depth 1 --branch price-archive "$url" archive-data
-          else
-            mkdir -p archive-data
-            cd archive-data
-            git init
-            git checkout --orphan price-archive
-            git remote add origin "$url"
-          fi
+          mkdir -p archive-data
           cd archive-data
+          git init -b price-archive
+          git remote add origin "$url"
+          # Reuse the public data branch when it exists. The workflow may also
+          # be run the first time, before that branch has been created.
+          if git fetch --depth 1 origin price-archive; then
+            git reset --hard FETCH_HEAD
+          fi
+          git config user.name "gasolum-archive[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p countries
           if [ ! -f README.md ]; then
             cp ../docs/price-archive/README.md README.md

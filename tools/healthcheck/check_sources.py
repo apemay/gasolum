@@ -110,9 +110,20 @@ def check_spain() -> str:
     # Mirror the app's fallback: MITECO sometimes returns an empty current list
     # while the official historical dumps still work. Try the last seven days.
     today = datetime.now(timezone.utc).date()
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     fallback_error: str | None = None
     for days_back in range(1, 8):
         date = today - timedelta(days=days_back)
+        # MITECO history carries a midnight timestamp. If that midnight is
+        # already beyond the freshness limit, every older day is stale too:
+        # do not spend another request (or another retry) on it.
+        history_midnight = datetime.combine(date, datetime.min.time())
+        if now - history_midnight > MAX_AGE:
+            fallback_error = (
+                f"history {date} is older than the "
+                f"{MAX_AGE.total_seconds() / 3600:.0f} h freshness limit"
+            )
+            break
         url = (
             "https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/"
             f"PreciosCarburantes/EstacionesTerrestresHist/FiltroProvincia/"
