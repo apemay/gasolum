@@ -164,7 +164,7 @@ import io.github.apemay.gasolum.ui.map.PIN_MID
 import io.github.apemay.gasolum.ui.map.PIN_NEUTRAL
 import io.github.apemay.gasolum.ui.map.BRAND_LOGO_PROPERTY
 import io.github.apemay.gasolum.ui.map.addBrandLogoLayer
-import io.github.apemay.gasolum.ui.map.PRICE_LABEL_PROPERTY
+import io.github.apemay.gasolum.ui.map.addMapPriceLabel
 import io.github.apemay.gasolum.ui.map.updateMapPriceLabelLayer
 import io.github.apemay.gasolum.ui.map.updateCurrentLocationMarker
 import io.github.apemay.gasolum.ui.map.ensureBrandLogoImages
@@ -1368,7 +1368,9 @@ private fun updateStationPins(
             if (showBrandLogos) {
                 BrandLogos.forBrand(station.brand)?.let { addStringProperty(BRAND_LOGO_PROPERTY, it.slug) }
             }
-            price?.let { addStringProperty(PRICE_LABEL_PROPERTY, formatFuelPrice(it)) }
+            if (showPrices) {
+                price?.let { addMapPriceLabel(context, style, this, formatFuelPrice(it), tier) }
+            }
         }
     }
     val collection = FeatureCollection.fromFeatures(features)
@@ -1377,7 +1379,7 @@ private fun updateStationPins(
         existing.setGeoJson(collection)
         addBrandLogoLayer(style, ROUTE_PIN_SOURCE, ROUTE_BRAND_LOGO_LAYER, excludeClusters = false)
         updateMapPriceLabelLayer(
-            style, ROUTE_PIN_SOURCE, ROUTE_PRICE_LABEL_LAYER, PROPERTY_TIER,
+            style, ROUTE_PIN_SOURCE, ROUTE_PRICE_LABEL_LAYER,
             excludeClusters = false, visible = showPrices,
         )
         updateCurrentLocationMarker(context, style, myLocation)
@@ -1427,7 +1429,7 @@ private fun updateStationPins(
     )
     addBrandLogoLayer(style, ROUTE_PIN_SOURCE, ROUTE_BRAND_LOGO_LAYER, excludeClusters = false)
     updateMapPriceLabelLayer(
-        style, ROUTE_PIN_SOURCE, ROUTE_PRICE_LABEL_LAYER, PROPERTY_TIER,
+        style, ROUTE_PIN_SOURCE, ROUTE_PRICE_LABEL_LAYER,
         excludeClusters = false, visible = showPrices,
     )
     updateCurrentLocationMarker(context, style, myLocation)

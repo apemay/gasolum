@@ -455,7 +455,9 @@ private fun updateStations(
         if (showBrandLogos) {
             BrandLogos.forBrand(station.brand)?.let { feature.addStringProperty(BRAND_LOGO_PROPERTY, it.slug) }
         }
-        price?.let { feature.addStringProperty(PRICE_LABEL_PROPERTY, formatFuelPrice(it)) }
+        if (showPrices) {
+            price?.let { addMapPriceLabel(context, style, feature, formatFuelPrice(it), tier) }
+        }
         feature
     }
     val collection = FeatureCollection.fromFeatures(features)
@@ -464,7 +466,7 @@ private fun updateStations(
         existing.setGeoJson(collection)
         addBrandLogoLayer(style, SOURCE_ID, BRAND_LOGO_LAYER, excludeClusters = true)
         updateMapPriceLabelLayer(
-            style, SOURCE_ID, PRICE_LABEL_LAYER, PROPERTY_TIER,
+            style, SOURCE_ID, PRICE_LABEL_LAYER,
             excludeClusters = true, visible = showPrices,
         )
         updateCurrentLocationMarker(context, style, myLocation)
@@ -563,7 +565,7 @@ private fun updateStations(
     )
     addBrandLogoLayer(style, SOURCE_ID, BRAND_LOGO_LAYER, excludeClusters = true)
     updateMapPriceLabelLayer(
-        style, SOURCE_ID, PRICE_LABEL_LAYER, PROPERTY_TIER,
+        style, SOURCE_ID, PRICE_LABEL_LAYER,
         excludeClusters = true, visible = showPrices,
     )
     updateCurrentLocationMarker(context, style, myLocation)
