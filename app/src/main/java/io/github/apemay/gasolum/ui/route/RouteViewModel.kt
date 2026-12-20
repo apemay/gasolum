@@ -304,6 +304,26 @@ class RouteViewModel(
         }
     }
 
+    /** Reverses the route while keeping the currently selected points. */
+    fun swapOriginDestination() {
+        val current = _state.value
+        if (current.origin == null || current.destination == null) return
+        originJob?.cancel()
+        destinationJob?.cancel()
+        _state.update {
+            it.copy(
+                origin = it.destination,
+                destination = it.origin,
+                originQuery = it.destinationQuery,
+                destinationQuery = it.originQuery,
+                originResults = emptyList(),
+                destinationResults = emptyList(),
+                error = null,
+            )
+        }
+        scheduleRoute()
+    }
+
     fun clearOrigin() {
         originJob?.cancel()
         _state.update {

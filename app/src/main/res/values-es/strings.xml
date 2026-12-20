@@ -106,6 +106,7 @@
     <string name="mode_route">Ruta</string>
     <string name="route_origin">Origen</string>
     <string name="route_destination">Destino</string>
+    <string name="route_swap_origin_destination">Intercambiar origen y destino</string>
     <string name="settings_update_now">Actualizar precios ahora</string>
     <string name="settings_updating">Actualizando…</string>
     <string name="settings_update_done">Actualizadas %1$d estaciones</string>
@@ -264,6 +265,7 @@
     <string name="profile_no_favorite_routes">Aún no tienes rutas favoritas</string>
     <string name="route_favorite_add">Guardar ruta</string>
     <string name="route_favorite_remove">Quitar ruta</string>
+    <string name="navigation_open_with">Abrir con</string>
     <string name="search_my_location_short">Mi ubicación</string>
     <string name="search_map_short">Mapa</string>
     <string name="search_favorites_short">Favoritos</string>

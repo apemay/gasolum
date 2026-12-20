@@ -106,6 +106,7 @@
     <string name="mode_route">Itinéraire</string>
     <string name="route_origin">Départ</string>
     <string name="route_destination">Arrivée</string>
+    <string name="route_swap_origin_destination">Inverser le départ et l’arrivée</string>
     <string name="settings_update_now">Mettre à jour les prix</string>
     <string name="settings_updating">Mise à jour…</string>
     <string name="settings_update_done">%1$d stations mises à jour</string>
@@ -264,6 +265,7 @@
     <string name="profile_no_favorite_routes">Aucun itinéraire favori</string>
     <string name="route_favorite_add">Enregistrer l’itinéraire</string>
     <string name="route_favorite_remove">Supprimer l’itinéraire</string>
+    <string name="navigation_open_with">Ouvrir avec</string>
     <string name="search_my_location_short">Ma position</string>
     <string name="search_map_short">Carte</string>
     <string name="search_favorites_short">Favoris</string>

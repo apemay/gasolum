@@ -106,6 +106,7 @@
     <string name="mode_route">Ruta</string>
     <string name="route_origin">Polazište</string>
     <string name="route_destination">Odredište</string>
+    <string name="route_swap_origin_destination">Zamijeni polazište i odredište</string>
     <string name="settings_update_now">Ažuriraj cijene sada</string>
     <string name="settings_updating">Ažuriranje…</string>
     <string name="settings_update_done">Ažurirano: %1$d postaja</string>
@@ -264,6 +265,7 @@
     <string name="profile_no_favorite_routes">Još nema omiljenih ruta</string>
     <string name="route_favorite_add">Spremi rutu</string>
     <string name="route_favorite_remove">Ukloni rutu</string>
+    <string name="navigation_open_with">Otvori s</string>
     <string name="search_my_location_short">Moja lokacija</string>
     <string name="search_map_short">Karta</string>
     <string name="search_favorites_short">Favoriti</string>

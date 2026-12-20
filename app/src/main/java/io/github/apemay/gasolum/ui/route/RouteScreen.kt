@@ -321,78 +321,90 @@ fun RouteScreen(
                 .padding(top = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            PlaceField(
-                value = state.originQuery,
-                onValueChange = { query ->
-                    viewModel.onOriginQueryChange(query, mapCenter ?: state.userLocation ?: state.origin)
-                },
-                placeholder = stringResource(R.string.route_origin),
-                modifier = Modifier.fillMaxWidth().onGloballyPositioned { originBounds = it.boundsInRoot() },
-                shape = if (focusedField == PickMode.Origin) {
-                    RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
-                } else {
-                    MaterialTheme.shapes.medium
-                },
-                onFocus = { viewModel.setActiveField(PickMode.Origin) },
-                onFocusChange = { focused ->
-                    if (focused) {
-                        viewModel.cancelMapPick()
-                        focusedField = PickMode.Origin
-                    }
-                },
-                leading = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_origin),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PlaceField(
+                    value = state.originQuery,
+                    onValueChange = { query ->
+                        viewModel.onOriginQueryChange(query, mapCenter ?: state.userLocation ?: state.origin)
+                    },
+                    placeholder = stringResource(R.string.route_origin),
+                    modifier = Modifier.weight(1f).onGloballyPositioned { originBounds = it.boundsInRoot() },
+                    shape = if (focusedField == PickMode.Origin) {
+                        RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+                    } else {
+                        MaterialTheme.shapes.medium
+                    },
+                    onFocus = { viewModel.setActiveField(PickMode.Origin) },
+                    onFocusChange = { focused ->
+                        if (focused) {
+                            viewModel.cancelMapPick()
+                            focusedField = PickMode.Origin
+                        }
+                    },
+                    leading = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_origin),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                    trailing = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            originFavoriteLocation?.let { favorite ->
+                                FieldIcon(
+                                    iconRes = R.drawable.ic_edit,
+                                    description = stringResource(R.string.profile_rename_edit),
+                                    onClick = {
+                                        renameTarget = FavoriteRenameTarget(
+                                            kind = FavoriteKind.Location,
+                                            id = favorite.id,
+                                            officialName = favorite.name,
+                                            currentName = favorite.customName.orEmpty(),
+                                        )
+                                    },
+                                )
+                            }
+                            state.origin?.let { point ->
+                                FieldIcon(
+                                    iconRes = if (originFavorite) R.drawable.ic_favorite_filled
+                                    else R.drawable.ic_favorite_border,
+                                    description = stringResource(
+                                        if (originFavorite) R.string.station_favorite_remove
+                                        else R.string.station_favorite_add,
+                                    ),
+                                    onClick = {
+                                        if (originFavorite) {
+                                            favoriteRemoval.removeFavoriteLocation(favoriteLocationId(point))
+                                        } else {
+                                            viewModel.toggleFavoriteLocation(point, state.originQuery)
+                                        }
+                                    },
+                                )
+                            }
+                            if (state.originQuery.isNotEmpty()) {
+                                FieldIcon(
+                                    iconRes = R.drawable.ic_close,
+                                    description = stringResource(R.string.search_clear),
+                                    onClick = viewModel::clearOrigin,
+                                )
+                            }
+                        }
+                    },
+                )
+                if (state.origin != null && state.destination != null) {
+                    FieldIcon(
+                        iconRes = R.drawable.ic_swap,
+                        description = stringResource(R.string.route_swap_origin_destination),
+                        onClick = viewModel::swapOriginDestination,
                     )
-                },
-                trailing = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        originFavoriteLocation?.let { favorite ->
-                            FieldIcon(
-                                iconRes = R.drawable.ic_edit,
-                                description = stringResource(R.string.profile_rename_edit),
-                                onClick = {
-                                    renameTarget = FavoriteRenameTarget(
-                                        kind = FavoriteKind.Location,
-                                        id = favorite.id,
-                                        officialName = favorite.name,
-                                        currentName = favorite.customName.orEmpty(),
-                                    )
-                                },
-                            )
-                        }
-                        state.origin?.let { point ->
-                            FieldIcon(
-                                iconRes = if (originFavorite) R.drawable.ic_favorite_filled
-                                else R.drawable.ic_favorite_border,
-                                description = stringResource(
-                                    if (originFavorite) R.string.station_favorite_remove
-                                    else R.string.station_favorite_add,
-                                ),
-                                onClick = {
-                                    if (originFavorite) {
-                                        favoriteRemoval.removeFavoriteLocation(favoriteLocationId(point))
-                                    } else {
-                                        viewModel.toggleFavoriteLocation(point, state.originQuery)
-                                    }
-                                },
-                            )
-                        }
-                        if (state.originQuery.isNotEmpty()) {
-                            FieldIcon(
-                                iconRes = R.drawable.ic_close,
-                                description = stringResource(R.string.search_clear),
-                                onClick = viewModel::clearOrigin,
-                            )
-                        }
-                    }
-                },
-            )
+                }
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
