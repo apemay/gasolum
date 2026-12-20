@@ -767,7 +767,7 @@ fun HomeScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun SearchConditionsPanel(
     state: HomeUiState,
@@ -780,128 +780,95 @@ private fun SearchConditionsPanel(
     onRouteDetourCount: (Int) -> Unit,
     onHideOverLimit: (Boolean) -> Unit,
 ) {
-    Box(modifier = Modifier.fillMaxSize().zIndex(20f)) {
-        Box(
+    ModalBottomSheet(
+        onDismissRequest = onClose,
+        sheetState = rememberModalBottomSheetState(),
+        dragHandle = null,
+    ) {
+        Column(
             modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
-                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
-                    onClose()
-                },
-        )
-        Surface(
-            shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-            color = MaterialTheme.colorScheme.surface,
-            shadowElevation = 12.dp,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .heightIn(max = 420.dp),
+                .heightIn(max = 420.dp)
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .navigationBarsPadding()
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .padding(top = 2.dp, bottom = 2.dp)
-                        .size(width = 36.dp, height = 4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(MaterialTheme.colorScheme.outlineVariant)
-                        .align(Alignment.CenterHorizontally),
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(
-                            if (route) R.string.route_conditions_title else R.string.search_conditions_title,
-                        ),
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.weight(1f),
-                    )
-                    IconButton(onClick = onClose, modifier = Modifier.size(32.dp)) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_close),
-                            contentDescription = stringResource(R.string.common_close),
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
-                if (route) {
-                    Text(
-                        text = stringResource(R.string.settings_route_radius),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
-                    )
-                    SegmentedOptions(
-                        options = listOf("1", "3", "5", "10", "25").map { it to it },
-                        selected = state.routeRadiusKm.toString(),
-                        onSelect = { onRouteRadius(it.toInt()) },
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_route_detour_minutes),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
-                    )
-                    SegmentedOptions(
-                        options = listOf(
-                            "1" to "1",
-                            "3" to "3",
-                            "5" to "5",
-                            "10" to "10",
-                            "0" to stringResource(R.string.settings_route_all),
-                        ),
-                        selected = state.routeMaxDetourMinutes.toString(),
-                        onSelect = { onRouteDetour(it.toInt()) },
-                    )
-                    DetourCountSelector(
-                        selected = state.routeDetourCount,
-                        onSelect = onRouteDetourCount,
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalPadding = 0.dp,
-                    )
-                    SwitchRow(
-                        title = stringResource(R.string.settings_hide_over_limit),
-                        summary = stringResource(R.string.settings_hide_over_limit_summary),
-                        checked = state.hideOverLimitStations,
-                        onCheckedChange = onHideOverLimit,
-                        horizontalPadding = 0.dp,
-                    )
-                } else {
-                    Text(
-                        text = stringResource(R.string.settings_radius_km),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
-                    )
-                    SegmentedOptions(
-                        options = AppSettings.RADIUS_OPTIONS.map { it.toString() to it.toString() },
-                        selected = state.radiusKm.toString(),
-                        onSelect = { onRadius(it.toInt()) },
-                    )
-                }
+            Text(
+                text = stringResource(
+                    if (route) R.string.route_conditions_title else R.string.search_conditions_title,
+                ),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            if (route) {
                 Text(
-                    text = stringResource(R.string.station_status_filter),
+                    text = stringResource(R.string.settings_route_radius),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+                )
+                SegmentedOptions(
+                    options = listOf("1", "3", "5", "10", "25").map { it to it },
+                    selected = state.routeRadiusKm.toString(),
+                    onSelect = { onRouteRadius(it.toInt()) },
+                )
+                Text(
+                    text = stringResource(R.string.settings_route_detour_minutes),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
                 )
                 SegmentedOptions(
                     options = listOf(
-                        OpenFilter.ALL.name to stringResource(R.string.open_filter_all),
-                        OpenFilter.OPEN.name to stringResource(R.string.open_filter_open),
-                        OpenFilter.CLOSED.name to stringResource(R.string.open_filter_closed),
+                        "1" to "1",
+                        "3" to "3",
+                        "5" to "5",
+                        "10" to "10",
+                        "0" to stringResource(R.string.settings_route_all),
                     ),
-                    selected = state.openFilter.name,
-                    onSelect = { value -> onOpenFilter(OpenFilter.valueOf(value)) },
+                    selected = state.routeMaxDetourMinutes.toString(),
+                    onSelect = { onRouteDetour(it.toInt()) },
+                )
+                DetourCountSelector(
+                    selected = state.routeDetourCount,
+                    onSelect = onRouteDetourCount,
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalPadding = 0.dp,
+                )
+                SwitchRow(
+                    title = stringResource(R.string.settings_hide_over_limit),
+                    summary = stringResource(R.string.settings_hide_over_limit_summary),
+                    checked = state.hideOverLimitStations,
+                    onCheckedChange = onHideOverLimit,
+                    horizontalPadding = 0.dp,
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.settings_radius_km),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+                )
+                SegmentedOptions(
+                    options = AppSettings.RADIUS_OPTIONS.map { it.toString() to it.toString() },
+                    selected = state.radiusKm.toString(),
+                    onSelect = { onRadius(it.toInt()) },
                 )
             }
+            Text(
+                text = stringResource(R.string.station_status_filter),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+            )
+            SegmentedOptions(
+                options = listOf(
+                    OpenFilter.ALL.name to stringResource(R.string.open_filter_all),
+                    OpenFilter.OPEN.name to stringResource(R.string.open_filter_open),
+                    OpenFilter.CLOSED.name to stringResource(R.string.open_filter_closed),
+                ),
+                selected = state.openFilter.name,
+                onSelect = { value -> onOpenFilter(OpenFilter.valueOf(value)) },
+            )
         }
     }
 }
