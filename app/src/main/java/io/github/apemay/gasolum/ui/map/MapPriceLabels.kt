@@ -28,8 +28,8 @@ private const val CLUSTER_COUNT_PROPERTY = "point_count"
 
 /**
  * Adds a price label image to the map style and attaches its id to the station
- * feature. The image is a small white pill, outlined and lettered in the pin's
- * tier colour, with a short tail that visually joins it to the pin.
+ * feature. The image is a compact pill filled with the pin's tier colour, with
+ * a thin white outline, contrasting bold text and a short pointed tail.
  */
 internal fun addMapPriceLabel(
     context: Context,
@@ -38,10 +38,11 @@ internal fun addMapPriceLabel(
     priceText: String,
     tier: Int,
 ) {
-    val color = priceTierColor(tier)
-    val imageId = priceLabelImageId(priceText, color)
+    val fillColor = priceTierColor(tier)
+    val imageId = priceLabelImageId(priceText, fillColor)
     if (style.getImage(imageId) == null) {
-        style.addImage(imageId, priceLabelBitmap(context, priceText, color))
+        val textColor = if (tier == 2) Color.rgb(26, 26, 26) else Color.WHITE
+        style.addImage(imageId, priceLabelBitmap(context, priceText, fillColor, textColor))
     }
     feature.addStringProperty(PRICE_LABEL_PROPERTY, priceText)
     feature.addStringProperty(PRICE_LABEL_IMAGE_PROPERTY, imageId)
@@ -84,9 +85,9 @@ internal fun updateMapPriceLabelLayer(
                 PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
                 PropertyFactory.iconAllowOverlap(true),
                 PropertyFactory.iconIgnorePlacement(true),
-                // The current pin glyph is 27 dp tall after iconSize 0.72;
-                // this places the bubble tail just into the top of the pin.
-                PropertyFactory.iconOffset(arrayOf(0f, -22f)),
+                // The pin glyph is about 27 dp tall. Leave a 2 dp gap
+                // between the bubble tail and the top of the pin.
+                PropertyFactory.iconOffset(arrayOf(0f, -26f)),
             ),
     )
 }
@@ -103,14 +104,19 @@ private fun priceTierColor(tier: Int): Int = when (tier) {
 private fun priceLabelImageId(text: String, color: Int): String =
     String.format(Locale.ROOT, "price-label-%06X-%08X", color and 0xFFFFFF, text.hashCode())
 
-private fun priceLabelBitmap(context: Context, text: String, color: Int): Bitmap {
+private fun priceLabelBitmap(
+    context: Context,
+    text: String,
+    fillColor: Int,
+    textColor: Int,
+): Bitmap {
     val density = context.resources.displayMetrics.density
-    val stroke = 1.2f * density
-    val margin = stroke
-    val paddingH = 6f * density
-    val paddingV = 3.5f * density
-    val tailHeight = 4.5f * density
-    val tailWidth = 9f * density
+    val border = 1.2f * density
+    val margin = 0.5f * density
+    val paddingH = 3.5f * density
+    val paddingV = 1.8f * density
+    val tailHeight = 3.5f * density
+    val tailWidth = 7f * density
 
     val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = TypedValue.applyDimension(
@@ -120,51 +126,72 @@ private fun priceLabelBitmap(context: Context, text: String, color: Int): Bitmap
         )
         typeface = Typeface.DEFAULT_BOLD
         textAlign = Paint.Align.CENTER
-        this.color = color
+        color = textColor
     }
     val metrics = textPaint.fontMetrics
     val textHeight = metrics.descent - metrics.ascent
-    val pillWidth = textPaint.measureText(text) + paddingH * 2f
-    val pillHeight = textHeight + paddingV * 2f
-    val width = ceil(pillWidth + margin * 2f).toInt().coerceAtLeast(1)
-    val height = ceil(pillHeight + tailHeight + margin * 2f).toInt().coerceAtLeast(1)
+    val innerWidth = textPaint.measureText(text) + paddingH * 2f
+    val innerHeight = textHeight + paddingV * 2f
+    val outerWidth = innerWidth + border * 2f
+    val outerHeight = innerHeight + border * 2f
+    val width = ceil(outerWidth + margin * 2f).toInt().coerceAtLeast(1)
+    val height = ceil(outerHeight + tailHeight + margin * 2f).toInt().coerceAtLeast(1)
 
     val bitmap = createBitmap(width, height)
     val canvas = Canvas(bitmap)
-    val left = margin
-    val top = margin
-    val right = width - margin
-    val bottom = top + pillHeight
-    val radius = pillHeight / 2f
+    val centerX = width / 2f
+    val outerLeft = margin
+    val outerTop = margin
+    val outerRight = outerLeft + outerWidth
+    val outerBottom = outerTop + outerHeight
+    val innerLeft = outerLeft + border
+    val innerTop = outerTop + border
+    val innerRight = outerRight - border
+    val innerBottom = outerBottom - border
+    val tipY = height - margin
 
-    val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        this.color = Color.WHITE
+    val white = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
         style = Paint.Style.FILL
     }
-    val border = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        this.color = color
-        style = Paint.Style.STROKE
-        strokeWidth = stroke
-        strokeJoin = Paint.Join.ROUND
-        strokeCap = Paint.Cap.ROUND
+    val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = fillColor
+        style = Paint.Style.FILL
     }
 
-    canvas.drawRoundRect(left, top, right, bottom, radius, radius, fill)
-    canvas.drawRoundRect(left, top, right, bottom, radius, radius, border)
+    // Outer white shape, including the tail.
+    canvas.drawRoundRect(
+        outerLeft, outerTop, outerRight, outerBottom,
+        outerHeight / 2f, outerHeight / 2f, white,
+    )
+    canvas.drawPath(
+        Path().apply {
+            moveTo(centerX - tailWidth / 2f, outerBottom)
+            lineTo(centerX + tailWidth / 2f, outerBottom)
+            lineTo(centerX, tipY)
+            close()
+        },
+        white,
+    )
 
-    val baseY = bottom - stroke
-    val tipY = height - margin
-    val tail = Path().apply {
-        moveTo(width / 2f - tailWidth / 2f, baseY)
-        lineTo(width / 2f + tailWidth / 2f, baseY)
-        lineTo(width / 2f, tipY)
-        close()
-    }
-    canvas.drawPath(tail, fill)
-    canvas.drawLine(width / 2f - tailWidth / 2f, baseY, width / 2f, tipY, border)
-    canvas.drawLine(width / 2f + tailWidth / 2f, baseY, width / 2f, tipY, border)
+    // Inner category-coloured shape, leaving a thin white outline.
+    canvas.drawRoundRect(
+        innerLeft, innerTop, innerRight, innerBottom,
+        innerHeight / 2f, innerHeight / 2f, fill,
+    )
+    val innerTipY = tipY - border
+    val innerTailWidth = (tailWidth - border * 2f).coerceAtLeast(1f)
+    canvas.drawPath(
+        Path().apply {
+            moveTo(centerX - innerTailWidth / 2f, innerBottom)
+            lineTo(centerX + innerTailWidth / 2f, innerBottom)
+            lineTo(centerX, innerTipY)
+            close()
+        },
+        fill,
+    )
 
-    val baseline = top + pillHeight / 2f - (metrics.ascent + metrics.descent) / 2f
-    canvas.drawText(text, width / 2f, baseline, textPaint)
+    val baseline = outerTop + outerHeight / 2f - (metrics.ascent + metrics.descent) / 2f
+    canvas.drawText(text, centerX, baseline, textPaint)
     return bitmap
 }
