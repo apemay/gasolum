@@ -52,6 +52,7 @@ import io.github.apemay.gasolum.core.domain.GeoPoint
 import io.github.apemay.gasolum.core.domain.MapStyle
 import io.github.apemay.gasolum.core.domain.PriceTiers
 import io.github.apemay.gasolum.core.domain.Station
+import io.github.apemay.gasolum.ui.branding.BrandLogos
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -410,6 +411,7 @@ private fun updateStations(
     radiusHaloColor: Int,
 ) {
     ensurePinImages(context, style)
+    ensureBrandLogoImages(context, style)
     CountryMask.update(context, style, countries, primary)
     updateSatelliteView(style, satellite)
     updateRadius(style, center, radiusMetres, radiusColor, radiusHaloColor)
@@ -433,12 +435,14 @@ private fun updateStations(
             PROPERTY_DISCOUNTED,
             if (priceFuel?.let { station.priceOf(it)?.appliedDiscount != null } == true) 1 else 0,
         )
+        BrandLogos.forBrand(station.brand)?.let { feature.addStringProperty(BRAND_LOGO_PROPERTY, it.slug) }
         feature
     }
     val collection = FeatureCollection.fromFeatures(features)
     val existing = style.getSourceAs<GeoJsonSource>(SOURCE_ID)
     if (existing != null) {
         existing.setGeoJson(collection)
+        addBrandLogoLayer(style, SOURCE_ID, BRAND_LOGO_LAYER, excludeClusters = true)
         return
     }
     val options = GeoJsonOptions()
@@ -532,6 +536,7 @@ private fun updateStations(
                 PropertyFactory.iconSize(0.72f),
             ),
     )
+    addBrandLogoLayer(style, SOURCE_ID, BRAND_LOGO_LAYER, excludeClusters = true)
 }
 
 private fun updateRadius(
@@ -705,6 +710,7 @@ private const val METRES_PER_DEGREE = 111_320.0
 private const val CLUSTER_LAYER = "stations-clusters"
 private const val CLUSTER_COUNT_LAYER = "stations-cluster-count"
 private const val STATION_LAYER = "stations-points"
+private const val BRAND_LOGO_LAYER = "stations-brand-logos"
 private const val PROPERTY_STATION_ID = "stationId"
 private const val PROPERTY_TIER = "tier"
 private const val PROPERTY_CLUSTER_TIER = "clusterTier"

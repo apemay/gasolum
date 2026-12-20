@@ -70,6 +70,7 @@ import io.github.apemay.gasolum.data.osm.OsmFacilitiesRepository
 import java.time.ZonedDateTime
 import org.koin.core.context.GlobalContext
 import java.util.Locale
+import io.github.apemay.gasolum.ui.branding.BrandLogos
 import io.github.apemay.gasolum.ui.formatDecimal
 import io.github.apemay.gasolum.ui.formatDistance
 import io.github.apemay.gasolum.ui.formatFuelPrice
@@ -106,6 +107,7 @@ fun StationDetailsSheet(
         ?: station.prices.firstOrNull()?.fuel
     val primaryPrice = primaryFuel?.let(station::priceOf)
     val selectedFuel = fuels.firstOrNull { station.priceOf(it) != null } ?: primaryFuel
+    val brandLogo = BrandLogos.forBrand(station.brand)
     val prices = station.prices.sortedBy { it.fuel.ordinal }
     val tripColor = if (detourFailure == DetourFailure.OVER_LIMIT) {
         MaterialTheme.colorScheme.error
@@ -144,6 +146,12 @@ fun StationDetailsSheet(
         Row(verticalAlignment = Alignment.Top) {
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    brandLogo?.let { logo ->
+                        BrandLogoBadge(
+                            logo = logo,
+                            modifier = Modifier.padding(end = 8.dp),
+                        )
+                    }
                     Text(
                         text = favoriteDisplayName(customName, station.officialName()),
                         style = MaterialTheme.typography.titleMedium,

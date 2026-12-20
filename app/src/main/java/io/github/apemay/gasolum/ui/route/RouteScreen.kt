@@ -163,8 +163,12 @@ import io.github.apemay.gasolum.ui.map.PIN_VERY_EXPENSIVE
 import io.github.apemay.gasolum.ui.map.PIN_EXPENSIVE
 import io.github.apemay.gasolum.ui.map.PIN_MID
 import io.github.apemay.gasolum.ui.map.PIN_NEUTRAL
+import io.github.apemay.gasolum.ui.map.BRAND_LOGO_PROPERTY
+import io.github.apemay.gasolum.ui.map.addBrandLogoLayer
+import io.github.apemay.gasolum.ui.map.ensureBrandLogoImages
 import io.github.apemay.gasolum.ui.map.markerBitmap
 import io.github.apemay.gasolum.ui.map.pinBitmap
+import io.github.apemay.gasolum.ui.branding.BrandLogos
 import io.github.apemay.gasolum.ui.components.MapControls
 import io.github.apemay.gasolum.ui.components.MapZoomControls
 import io.github.apemay.gasolum.ui.formatDistance
@@ -1325,6 +1329,7 @@ private fun updateStationPins(
         runCatching { style.addImage(id, pinBitmap(context, color)) }
         runCatching { style.addImage("${id}_over", pinBitmap(context, color, striped = true)) }
     }
+    ensureBrandLogoImages(context, style)
     val features = stations.distinctBy { "${it.id.country.isoCode}:${it.id.sourceId}" }.map { station ->
         val price = station.priceOf(fuel)?.price?.value
         val tiers = priceTiersByCountry[station.id.country]?.get(fuel)
@@ -1338,12 +1343,14 @@ private fun updateStationPins(
                 PROPERTY_OVER_LIMIT,
                 if ("${station.id.country.isoCode}:${station.id.sourceId}" in overLimitStations) 1 else 0,
             )
+            BrandLogos.forBrand(station.brand)?.let { addStringProperty(BRAND_LOGO_PROPERTY, it.slug) }
         }
     }
     val collection = FeatureCollection.fromFeatures(features)
     val existing = style.getSourceAs<GeoJsonSource>(ROUTE_PIN_SOURCE)
     if (existing != null) {
         existing.setGeoJson(collection)
+        addBrandLogoLayer(style, ROUTE_PIN_SOURCE, ROUTE_BRAND_LOGO_LAYER, excludeClusters = false)
         return
     }
     style.addSource(GeoJsonSource(ROUTE_PIN_SOURCE, collection))
@@ -1388,6 +1395,7 @@ private fun updateStationPins(
             PropertyFactory.circleColor(0x00000000),
         ),
     )
+    addBrandLogoLayer(style, ROUTE_PIN_SOURCE, ROUTE_BRAND_LOGO_LAYER, excludeClusters = false)
 }
 
 private fun updateSatelliteView(style: Style, enabled: Boolean) {
@@ -1475,6 +1483,7 @@ private const val SATELLITE_LAYER = "satellite-layer"
 private const val ROUTE_PIN_SOURCE = "route-pin-source"
 private const val ROUTE_PIN_LAYER = "route-pin-layer"
 private const val ROUTE_PIN_HIT_LAYER = "route-pin-hit-layer"
+private const val ROUTE_BRAND_LOGO_LAYER = "route-brand-logo-layer"
 private const val ROUTE_PIN_OVER_LIMIT_LAYER = "route-pin-over-limit-layer"
 private const val PROPERTY_STATION_ID = "stationId"
 private const val PROPERTY_OVER_LIMIT = "overLimit"

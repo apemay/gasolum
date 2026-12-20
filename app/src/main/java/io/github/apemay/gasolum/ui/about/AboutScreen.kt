@@ -78,6 +78,8 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     stringResource(R.string.source_mimit),
                     stringResource(R.string.source_goriva),
                     stringResource(R.string.source_mzoe),
+                    stringResource(R.string.source_price_archive),
+                    stringResource(R.string.source_brand_logos),
                     stringResource(R.string.source_geofabrik),
                     stringResource(R.string.source_photon),
                     stringResource(R.string.source_natural_earth),
@@ -89,6 +91,15 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             )
             Text(
                 text = stringResource(R.string.about_osm),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 12.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+            )
+            Text(
+                text = stringResource(R.string.about_brand_logos),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
