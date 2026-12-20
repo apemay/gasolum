@@ -458,12 +458,6 @@ fun SettingsScreen(
 
         Section(stringResource(R.string.settings_section_advanced)) {
             RowItem(
-                title = stringResource(R.string.settings_tour_title),
-                summary = stringResource(R.string.settings_tour_summary),
-                onClick = onStartTour,
-            )
-            SettingDivider()
-            RowItem(
                 title = stringResource(R.string.settings_advanced_title),
                 summary = stringResource(R.string.settings_advanced_warning),
                 onClick = { showAdvanced = true },
@@ -510,6 +504,14 @@ fun SettingsScreen(
                     subtitle = stringResource(R.string.support_bug_subtitle),
                     iconRes = R.drawable.ic_bug,
                     onClick = { uriHandler.openUri(ISSUES_URL) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                SupportLinkCard(
+                    title = stringResource(R.string.settings_tour_title),
+                    subtitle = stringResource(R.string.settings_tour_summary),
+                    iconRes = R.drawable.ic_help,
+                    external = false,
+                    onClick = onStartTour,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 SupportLinkCard(
