@@ -793,8 +793,16 @@ private fun SearchConditionsPanel(
                 .heightIn(max = 420.dp)
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
-                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 12.dp),
         ) {
+            Box(
+                modifier = Modifier
+                    .padding(top = 6.dp, bottom = 2.dp)
+                    .size(width = 36.dp, height = 4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(MaterialTheme.colorScheme.outlineVariant)
+                    .align(Alignment.CenterHorizontally),
+            )
             Text(
                 text = stringResource(
                     if (route) R.string.route_conditions_title else R.string.search_conditions_title,
