@@ -24,6 +24,8 @@ their use is limited to nominative identification.
   `logo_<brand>_pin.png` for a compact mark) and referenced from
   `BrandLogos`.
 - The app performs **no logo network request**, no scraping and no logo API call.
+- The setting **Settings → Map → Show brand logos** is on by default. When it is
+  off, every pin uses the generic pump icon and station sheets show no logo.
   It does not use the brand websites at runtime. This keeps the APK offline,
   avoids extra network requests and avoids a logo changing without review.
 - Source, licence and aliases are recorded in this file. A logo without a

@@ -95,6 +95,7 @@ class BackupManagerTest {
             mapTheme = MapTheme.NIGHT,
             priceRankingAllCountries = true,
             showMapPrices = true,
+            showBrandLogos = false,
             vehicles = listOf(
                 VehicleProfile(
                     id = "vehicle-1",
@@ -205,6 +206,7 @@ class BackupManagerTest {
             osmFacilitiesEnabled = true,
             priceRankingAllCountries = true,
             showMapPrices = true,
+            showBrandLogos = false,
             appTourCompleted = true,
             discountsEnabled = true,
             onboardingDone = true,
@@ -258,6 +260,7 @@ class BackupManagerTest {
         assertTrue(restored.osmFacilitiesEnabled)
         assertTrue(restored.priceRankingAllCountries)
         assertTrue(restored.showMapPrices)
+        assertFalse(restored.showBrandLogos)
         assertTrue(restored.appTourCompleted)
         assertTrue(restored.discountsEnabled)
         assertTrue(restored.onboardingDone)

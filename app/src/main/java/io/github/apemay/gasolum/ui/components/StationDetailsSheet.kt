@@ -98,6 +98,7 @@ fun StationDetailsSheet(
     onAddRefuel: (() -> Unit)? = null,
     onConfigureDiscount: (() -> Unit)? = null,
     osmDetailsEnabled: Boolean = false,
+    showBrandLogos: Boolean = true,
 ) {
     val now = remember { ZonedDateTime.now() }
     val opening = remember(station.openingHours, station.is24h, now.toLocalDate()) {
@@ -107,7 +108,7 @@ fun StationDetailsSheet(
         ?: station.prices.firstOrNull()?.fuel
     val primaryPrice = primaryFuel?.let(station::priceOf)
     val selectedFuel = fuels.firstOrNull { station.priceOf(it) != null } ?: primaryFuel
-    val brandLogo = BrandLogos.forBrand(station.brand)
+    val brandLogo = if (showBrandLogos) BrandLogos.forBrand(station.brand) else null
     val prices = station.prices.sortedBy { it.fuel.ordinal }
     val tripColor = if (detourFailure == DetourFailure.OVER_LIMIT) {
         MaterialTheme.colorScheme.error

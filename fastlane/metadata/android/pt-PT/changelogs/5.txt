@@ -1,0 +1,9 @@
+Versão 1.1.0
+
+• Preços finais opcionais acima dos pinos, coloridos por faixa.
+• Marcador permanente da localização atual no mapa.
+• 16 novos logótipos de marcas, com créditos de licença.
+• Histórico de preços de 30 dias para Espanha e arquivo de reserva opcional.
+• Legenda de preços mais simples; os filtros do mapa abrem de baixo para cima.
+• Pesquisa melhorada: filtro por país e números de porta.
+• Os logótipos de marcas podem ser desativados nas definições.

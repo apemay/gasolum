@@ -89,6 +89,7 @@ data class HomeUiState(
     val osmFacilitiesEnabled: Boolean = false,
     val priceRankingAllCountries: Boolean = false,
     val showMapPrices: Boolean = false,
+    val showBrandLogos: Boolean = true,
     val discountsEnabled: Boolean = false,
     val discountRules: List<DiscountRule> = emptyList(),
 )
@@ -526,6 +527,7 @@ class HomeViewModel(
                         osmFacilitiesEnabled = settings.osmFacilitiesEnabled,
                         priceRankingAllCountries = settings.priceRankingAllCountries,
                         showMapPrices = settings.showMapPrices,
+                        showBrandLogos = settings.showBrandLogos,
                         discountsEnabled = settings.discountsEnabled,
                         discountRules = settings.discountRules,
                     )

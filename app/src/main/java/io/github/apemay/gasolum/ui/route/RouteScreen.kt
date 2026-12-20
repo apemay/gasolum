@@ -550,6 +550,7 @@ fun RouteScreen(
                 fuel = state.fuel,
                 priceTiersByCountry = state.priceTiersByCountry,
                 showMapPrices = showMapPrices,
+                showBrandLogos = state.showBrandLogos,
                 onSelectStation = { openStationDetails(it) },
                 onTap = { /* only the origin/destination menu changes the route */ },
                 myLocation = state.userLocation,
@@ -612,6 +613,7 @@ fun RouteScreen(
                 },
                 activeVehicle = state.activeVehicle,
                 osmDetailsEnabled = state.osmFacilitiesEnabled,
+                showBrandLogos = state.showBrandLogos,
                 onNavigate = { viewModel.openStation(station) },
                 onAddRefuel = { refuelStation = station },
                 onConfigureDiscount = {
@@ -993,6 +995,7 @@ private fun PickMap(
     fuel: FuelType,
     priceTiersByCountry: Map<Country, Map<FuelType, PriceTiers?>>,
     showMapPrices: Boolean = false,
+    showBrandLogos: Boolean = true,
     onSelectStation: (Station) -> Unit,
     onTap: (GeoPoint) -> Unit,
     myLocation: GeoPoint?,
@@ -1095,13 +1098,15 @@ private fun PickMap(
 
     LaunchedEffect(
         loadedStyle, origin, destination, route, stations, candidates, overLimitStations,
-        countries, fuel, priceTiersByCountry, satellite, primary, onPrimary, showMapPrices, myLocation,
+        countries, fuel, priceTiersByCountry, satellite, primary, onPrimary, showMapPrices,
+        showBrandLogos, myLocation,
     ) {
         val style = loadedStyle ?: return@LaunchedEffect
         runCatching {
             updatePoints(
                 context, style, origin, destination, route, stations, candidates, overLimitStations,
-                countries, fuel, priceTiersByCountry, satellite, primary, onPrimary, showMapPrices, myLocation,
+                countries, fuel, priceTiersByCountry, satellite, primary, onPrimary, showMapPrices,
+                showBrandLogos, myLocation,
             )
         }
     }
@@ -1266,6 +1271,7 @@ private fun updatePoints(
     primary: Int,
     onPrimary: Int,
     showMapPrices: Boolean,
+    showBrandLogos: Boolean,
     myLocation: GeoPoint?,
 ) {
     CountryMask.update(context, style, countries, primary)
@@ -1279,6 +1285,7 @@ private fun updatePoints(
         priceTiersByCountry = priceTiersByCountry,
         overLimitStations = overLimitStations,
         showPrices = showMapPrices,
+        showBrandLogos = showBrandLogos,
         myLocation = myLocation,
     )
     val features = listOfNotNull(
@@ -1329,6 +1336,7 @@ private fun updateStationPins(
     priceTiersByCountry: Map<Country, Map<FuelType, PriceTiers?>>,
     overLimitStations: Set<String> = emptySet(),
     showPrices: Boolean = false,
+    showBrandLogos: Boolean = true,
     myLocation: GeoPoint? = null,
 ) {
     val images = listOf(
@@ -1357,7 +1365,9 @@ private fun updateStationPins(
                 PROPERTY_OVER_LIMIT,
                 if ("${station.id.country.isoCode}:${station.id.sourceId}" in overLimitStations) 1 else 0,
             )
-            BrandLogos.forBrand(station.brand)?.let { addStringProperty(BRAND_LOGO_PROPERTY, it.slug) }
+            if (showBrandLogos) {
+                BrandLogos.forBrand(station.brand)?.let { addStringProperty(BRAND_LOGO_PROPERTY, it.slug) }
+            }
             price?.let { addStringProperty(PRICE_LABEL_PROPERTY, formatFuelPrice(it)) }
         }
     }

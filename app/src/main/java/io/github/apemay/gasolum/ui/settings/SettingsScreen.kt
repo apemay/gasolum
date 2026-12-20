@@ -225,6 +225,13 @@ fun SettingsScreen(
                 checked = state.settings.showMapPrices,
                 onCheckedChange = viewModel::setShowMapPrices,
             )
+            SettingDivider()
+            SwitchRow(
+                title = stringResource(R.string.settings_show_brand_logos),
+                summary = stringResource(R.string.settings_show_brand_logos_summary),
+                checked = state.settings.showBrandLogos,
+                onCheckedChange = viewModel::setShowBrandLogos,
+            )
         }
 
         Section(stringResource(R.string.settings_section_permissions)) {

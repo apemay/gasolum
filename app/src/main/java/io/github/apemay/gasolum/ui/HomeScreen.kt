@@ -465,6 +465,7 @@ fun HomeScreen(
                             countries = state.countries,
                             radiusMetres = state.center?.let { state.radiusKm * 1000 },
                             showPrices = state.showMapPrices,
+                            showBrandLogos = state.showBrandLogos,
                             onSelectStation = { selected = it },
                             onMapTap = { /* only explicit search / pick-on-map changes the center */ },
                             initialCenter = mapViews[MapViewMode.valueOf(mode.name)],
@@ -664,6 +665,7 @@ fun HomeScreen(
                 },
                 activeVehicle = state.activeVehicle,
                 osmDetailsEnabled = state.osmFacilitiesEnabled,
+                showBrandLogos = state.showBrandLogos,
                 onNavigate = { viewModel.openStation(station) },
                 onAddRefuel = { refuelStation = station },
                 onConfigureDiscount = {

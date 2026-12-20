@@ -1,0 +1,9 @@
+Versione 1.1.0
+
+• Prezzi finali facoltativi sopra i pin, colorati per fascia.
+• Indicatore permanente della posizione attuale sulla mappa.
+• 16 nuovi loghi di insegne, con crediti di licenza.
+• Storico prezzi di 30 giorni per la Spagna e archivio di riserva facoltativo.
+• Legenda prezzi più chiara; i filtri della mappa si aprono dal basso.
+• Ricerca migliorata: filtro per paese e numeri civici.
+• I loghi delle marche possono essere disattivati nelle impostazioni.

@@ -63,10 +63,11 @@ Precios de carburante en directo descargados directamente de fuentes oficiales, 
 
 - **Vehículos y repostajes:** Gestiona varios vehículos (consumo, capacidad del depósito y repostaje habitual), registra tus repostajes y consulta el ahorro estimado frente al precio medio local.
 - **Descuentos de carburante personalizados:** Crea reglas locales por marca o por una gasolinera concreta. Usa importes fijos en €/L o porcentajes, todos los combustibles o una selección y una excepción o exclusión por estación. Los precios finales se usan en el mapa, la lista, la ruta y los repostajes.
-- **Tour guiado inicial:** Un recorrido de cuatro pasos explica los controles principales en el primer uso; puedes repetirlo desde **Ajustes → Avanzado → Guía rápida**.
+- **Tour guiado inicial:** Un recorrido de cuatro pasos explica los controles principales en el primer uso; puedes repetirlo desde **Ajustes → Acerca de → Guía rápida**.
 - **Datos y privacidad en un solo lugar:** Ajustes reúne permisos, controles de datos en línea y sin conexión, consultas a OpenStreetMap, descargas de mapas y rutas, copias de seguridad y gestión de caché.
 - **Colores de precio inteligentes:** Destaca las gasolineras baratas y caras usando la escala propia de cada país o una escala unificada al cruzar fronteras.
 - **Precios opcionales en el mapa:** Muestra el precio final del combustible principal encima de cada pin, con descuentos incluidos. Desactivado por defecto.
+- **Historial de precios:** Gráfica de 30 días para gasolineras españolas y archivo público opcional de respaldo para España, Francia e Italia cuando falla una fuente oficial.
 - **Servicios de OpenStreetMap (opcional):** Consulta si una estación tiene aseos, tienda, lavado, aire, agua o acceso para autocaravanas (desactivado por defecto; más detalles en [Privacidad](#privacidad)).
 
 ## Capturas de pantalla
@@ -107,7 +108,11 @@ Los pines del mapa y la ficha de la gasolinera pueden mostrar el logotipo de la
 marca en lugar del icono genérico de surtidor. Los logotipos van incluidos en la
 app; Gasolum no descarga logotipos ni llama a ningún servicio de logotipos en
 tiempo de ejecución. Solo se incluyen logotipos con una licencia documentada de
-dominio público o CC0. Las marcas sin logotipo conservan el icono genérico.
+dominio público, CC0, CC BY 3.0 o CC BY-SA 4.0. La atribución y los enlaces de
+licencia aparecen en la pantalla Acerca de la app y en BRAND_LOGOS.md. Las marcas
+sin logotipo conservan el icono genérico. Puedes desactivar todos los logos de
+marca en **Ajustes → Mapa → Mostrar logos de marcas** para usar solo el icono
+genérico.
 
 Los nombres y logotipos de marca son propiedad de sus titulares y se muestran
 solo para identificar la marca de la estación; su uso no implica respaldo. Las
@@ -128,7 +133,7 @@ Gasolum no tiene cuentas, anuncios, rastreadores ni servidores propios. Todo se 
 ## Instalación
 
 ### Descarga
-Consigue el APK firmado en **[GitHub Releases](https://github.com/apemay/gasolum/releases/latest)** (con sumas de verificación `SHA-256`) o sigue las actualizaciones con **[Obtainium](https://obtainium.imranr.dev)**. F-Droid e IzzyOnDroid están previstos para más adelante.
+Consigue el APK firmado en **[GitHub Releases](https://github.com/apemay/gasolum/releases/latest)** (con sumas de verificación `SHA-256`) o sigue las actualizaciones con **[Obtainium](https://obtainium.imranr.dev)**. El envío a IzzyOnDroid está preparado para la 1.1.0. F-Droid exige seis meses de desarrollo público; consulta [`docs/publishing.md`](docs/publishing.md) para los plazos y la lista de inclusión.
 
 ### Compilar desde el código
 Requiere **JDK 21** y **Android SDK 36**.

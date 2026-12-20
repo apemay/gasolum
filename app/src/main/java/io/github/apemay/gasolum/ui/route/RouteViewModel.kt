@@ -122,6 +122,7 @@ data class RouteUiState(
     val osmFacilitiesEnabled: Boolean = false,
     val priceRankingAllCountries: Boolean = false,
     val showMapPrices: Boolean = false,
+    val showBrandLogos: Boolean = true,
 )
 
 class RouteViewModel(
@@ -204,6 +205,7 @@ class RouteViewModel(
                         osmFacilitiesEnabled = settings.osmFacilitiesEnabled,
                         priceRankingAllCountries = settings.priceRankingAllCountries,
                         showMapPrices = settings.showMapPrices,
+                        showBrandLogos = settings.showBrandLogos,
                         discountsEnabled = settings.discountsEnabled,
                         discountRules = settings.discountRules,
                         routeDetourCount = settings.routeDetourCount,

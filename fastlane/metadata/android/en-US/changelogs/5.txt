@@ -1,0 +1,9 @@
+Version 1.1.0
+
+• Optional final prices above map pins, coloured by price tier.
+• Permanent current-location marker on the map.
+• 16 more brand logos, with licence credits.
+• 30-day price history for Spanish stations and optional archive fallback.
+• Simpler price legend; map filters now slide up from the bottom.
+• Search improvements: country filter and house numbers.
+• Brand logos can be disabled in Settings.

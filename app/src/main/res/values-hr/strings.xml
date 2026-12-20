@@ -387,4 +387,6 @@
     <string name="map_attribution_collapse">Sakrij atribuciju karte</string>
     <string name="settings_show_map_prices">Prikaži cijene na karti</string>
     <string name="settings_show_map_prices_summary">Prikazuje cijenu glavnoga goriva iznad svakoga pina, uključujući popuste. Karta može izgledati gušće.</string>
+    <string name="settings_show_brand_logos">Prikaži logotipe marki</string>
+    <string name="settings_show_brand_logos_summary">Prikazuje logotip postaje na oznakama i karticama umjesto opće ikone</string>
 </resources>

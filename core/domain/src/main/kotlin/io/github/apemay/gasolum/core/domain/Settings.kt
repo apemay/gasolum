@@ -104,6 +104,8 @@ data class AppSettings(
     val priceRankingAllCountries: Boolean = false,
     /** Show the primary fuel final price above each station pin. Off by default. */
     val showMapPrices: Boolean = false,
+    /** Show curated brand logos on pins and station sheets. On by default. */
+    val showBrandLogos: Boolean = true,
     /** User vehicles. The active one determines the global primary fuel. */
     val vehicles: List<VehicleProfile> = emptyList(),
     val activeVehicleId: String? = null,

@@ -17,5 +17,6 @@ class AppSettingsTest {
         assertEquals(25, settings.routeDetourCount)
         assertTrue(settings.searchOnlySelectedCountries)
         assertFalse(settings.showMapPrices)
+        assertTrue(settings.showBrandLogos)
     }
 }

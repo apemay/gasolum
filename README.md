@@ -63,10 +63,11 @@ Live fuel prices downloaded directly from official government sources — no mid
 
 - **Vehicles & refuelling:** Manage multiple vehicles (with custom consumption, tank size, and usual fill), log refuellings, and see your estimated savings against local prices.
 - **Custom fuel discounts:** Create local rules by brand or by a specific station. Use fixed €/L or percentage discounts, all fuels or a selection, and a per-station override or exclusion. Final prices are used across the map, list, route and refuelling calculations.
-- **Guided first-run tour:** A short four-step tour explains the main controls on first launch; replay it from **Settings → Advanced → Quick tour**.
+- **Guided first-run tour:** A short four-step tour explains the main controls on first launch; replay it from **Settings → About → Quick tour**.
 - **Data and privacy in one place:** Settings brings together permissions, online and offline data controls, OpenStreetMap lookups, map and route downloads, backups and cache management.
 - **Smart price colours:** Highlight cheap and expensive stations using either each country's local price scale or one unified scale across borders.
 - **Optional prices on the map:** Show the primary fuel's final price above every pin, including discounts. Off by default.
+- **Price history:** A 30-day chart for Spanish stations, plus an optional public price-archive fallback for Spain, France and Italy when an official feed fails.
 - **Optional OpenStreetMap facilities:** Check if a station has toilets, a shop, car wash, air, water, or motorhome access (disabled by default; details in [Privacy](#privacy)).
 
 ## Screenshots
@@ -104,7 +105,10 @@ official connections.
 Station pins and the station detail sheet can show the brand logo instead of
 the generic pump icon. Brand logos are bundled in the app; Gasolum does not
 download logos or call a logo service at runtime. Only logos with a documented
-public-domain or CC0 licence are included. Unknown brands keep the generic icon.
+public-domain, CC0, CC BY 3.0 or CC BY-SA 4.0 licence are included. Attribution
+and licence links are shown in the app's About screen and in BRAND_LOGOS.md.
+Unknown brands keep the generic icon. You can switch all brand logos off in
+**Settings → Map → Show brand logos** to use only the generic pump icon.
 
 Brand names and logos are trademarks of their owners and are shown only to
 identify the station brand; their use does not imply endorsement. Sources,
@@ -124,7 +128,7 @@ Gasolum has no accounts, ads, trackers, or backend servers. Everything stays on 
 ## Installation
 
 ### Download
-Get the signed APK from **[GitHub Releases](https://github.com/apemay/gasolum/releases/latest)** (with `SHA-256` checksums) or track updates via **[Obtainium](https://obtainium.imranr.dev)**. F-Droid and IzzyOnDroid are planned next.
+Get the signed APK from **[GitHub Releases](https://github.com/apemay/gasolum/releases/latest)** (with `SHA-256` checksums) or track updates via **[Obtainium](https://obtainium.imranr.dev)**. The IzzyOnDroid submission is prepared for 1.1.0. F-Droid requires six months of public development; see [`docs/publishing.md`](docs/publishing.md) for the current timing and inclusion checklist.
 
 ### Build from source
 Requires **JDK 21** and **Android SDK 36**.

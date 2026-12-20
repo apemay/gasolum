@@ -493,6 +493,7 @@ fun UserScreen(
                 },
                 activeVehicle = state.settings.activeVehicle,
                 osmDetailsEnabled = state.settings.osmFacilitiesEnabled,
+                showBrandLogos = state.settings.showBrandLogos,
                 onConfigureDiscount = {
                     selectedStation = null
                     discountStation = station

@@ -1,0 +1,9 @@
+Verzija 1.1.0
+
+• Neobvezne konačne cijene iznad oznaka, obojene prema razredu cijene.
+• Trajna oznaka trenutne lokacije na karti.
+• 16 novih logotipa marki, s napomenama o licencijama.
+• Povijest cijena od 30 dana za Španjolsku i izborni arhivski rezervni izvor.
+• Jednostavnija legenda cijena; filtri karte otvaraju se odozdo.
+• Bolja pretraga: filtar po državi i kućni brojevi.
+• Logotipi marki mogu se isključiti u postavkama.

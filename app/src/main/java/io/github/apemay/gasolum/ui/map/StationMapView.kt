@@ -96,6 +96,7 @@ fun StationMapView(
     countries: Set<Country>,
     radiusMetres: Int?,
     showPrices: Boolean = false,
+    showBrandLogos: Boolean = true,
     onSelectStation: (Station) -> Unit,
     onMapTap: (GeoPoint) -> Unit,
     myLocation: GeoPoint?,
@@ -207,14 +208,15 @@ fun StationMapView(
 
     LaunchedEffect(
         loadedStyle, stations, fuels, priceTiersByCountry, countries, center, radiusMetres,
-        satellite, primary, onPrimary, radiusColor, radiusHaloColor, showPrices, myLocation,
+        satellite, primary, onPrimary, radiusColor, radiusHaloColor, showPrices, showBrandLogos,
+        myLocation,
     ) {
         val style = loadedStyle ?: return@LaunchedEffect
         runCatching {
             updateStations(
                 context, style, stations, fuels, priceTiersByCountry, countries,
                 center, radiusMetres, satellite, primary, onPrimary, radiusColor, radiusHaloColor,
-                showPrices, myLocation,
+                showPrices, showBrandLogos, myLocation,
             )
         }
     }
@@ -422,6 +424,7 @@ private fun updateStations(
     radiusColor: Int,
     radiusHaloColor: Int,
     showPrices: Boolean,
+    showBrandLogos: Boolean,
     myLocation: GeoPoint?,
 ) {
     ensurePinImages(context, style)
@@ -449,7 +452,9 @@ private fun updateStations(
             PROPERTY_DISCOUNTED,
             if (priceFuel?.let { station.priceOf(it)?.appliedDiscount != null } == true) 1 else 0,
         )
-        BrandLogos.forBrand(station.brand)?.let { feature.addStringProperty(BRAND_LOGO_PROPERTY, it.slug) }
+        if (showBrandLogos) {
+            BrandLogos.forBrand(station.brand)?.let { feature.addStringProperty(BRAND_LOGO_PROPERTY, it.slug) }
+        }
         price?.let { feature.addStringProperty(PRICE_LABEL_PROPERTY, formatFuelPrice(it)) }
         feature
     }

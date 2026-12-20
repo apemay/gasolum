@@ -314,6 +314,8 @@ class SettingsViewModel(
 
     fun setShowMapPrices(enabled: Boolean) = save { it.copy(showMapPrices = enabled) }
 
+    fun setShowBrandLogos(enabled: Boolean) = save { it.copy(showBrandLogos = enabled) }
+
     fun suggestedBackupName(): String = backupManager.suggestedName()
 
     fun createBackup(uri: android.net.Uri) {
