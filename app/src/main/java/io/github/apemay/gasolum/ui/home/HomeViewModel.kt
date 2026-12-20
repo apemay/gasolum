@@ -141,6 +141,8 @@ class HomeViewModel(
             }
             if (saved.homeCenter == null && saved.homeAutoLocate && _state.value.hasLocationPermission) {
                 resolveLocation()
+            } else if (_state.value.hasLocationPermission) {
+                resolveUserLocation()
             }
             _state
                 .map { it.searchQuery to it.center }
@@ -586,6 +588,16 @@ class HomeViewModel(
             if (point != null) {
                 _state.update { it.copy(userLocation = point, center = point) }
                 loadList()
+            }
+        }
+    }
+
+    /** Loads the position for the permanent map marker without moving the list. */
+    private fun resolveUserLocation() {
+        viewModelScope.launch {
+            val point = locationProvider.currentLocation()
+            if (point != null) {
+                _state.update { it.copy(userLocation = point) }
             }
         }
     }

@@ -167,6 +167,7 @@ import io.github.apemay.gasolum.ui.map.BRAND_LOGO_PROPERTY
 import io.github.apemay.gasolum.ui.map.addBrandLogoLayer
 import io.github.apemay.gasolum.ui.map.PRICE_LABEL_PROPERTY
 import io.github.apemay.gasolum.ui.map.updateMapPriceLabelLayer
+import io.github.apemay.gasolum.ui.map.updateCurrentLocationMarker
 import io.github.apemay.gasolum.ui.map.ensureBrandLogoImages
 import io.github.apemay.gasolum.ui.map.markerBitmap
 import io.github.apemay.gasolum.ui.map.pinBitmap
@@ -1095,13 +1096,13 @@ private fun PickMap(
 
     LaunchedEffect(
         loadedStyle, origin, destination, route, stations, candidates, overLimitStations,
-        countries, fuel, priceTiersByCountry, satellite, primary, onPrimary, showMapPrices,
+        countries, fuel, priceTiersByCountry, satellite, primary, onPrimary, showMapPrices, myLocation,
     ) {
         val style = loadedStyle ?: return@LaunchedEffect
         runCatching {
             updatePoints(
                 context, style, origin, destination, route, stations, candidates, overLimitStations,
-                countries, fuel, priceTiersByCountry, satellite, primary, onPrimary, showMapPrices,
+                countries, fuel, priceTiersByCountry, satellite, primary, onPrimary, showMapPrices, myLocation,
             )
         }
     }
@@ -1264,6 +1265,7 @@ private fun updatePoints(
     primary: Int,
     onPrimary: Int,
     showMapPrices: Boolean,
+    myLocation: GeoPoint?,
 ) {
     CountryMask.update(context, style, countries, primary)
     updateSatelliteView(style, satellite)
@@ -1276,6 +1278,7 @@ private fun updatePoints(
         priceTiersByCountry = priceTiersByCountry,
         overLimitStations = overLimitStations,
         showPrices = showMapPrices,
+        myLocation = myLocation,
     )
     val features = listOfNotNull(
         origin?.let { point(it, "origin") },
@@ -1325,6 +1328,7 @@ private fun updateStationPins(
     priceTiersByCountry: Map<Country, Map<FuelType, PriceTiers?>>,
     overLimitStations: Set<String> = emptySet(),
     showPrices: Boolean = false,
+    myLocation: GeoPoint? = null,
 ) {
     val images = listOf(
         PIN_VERY_CHEAP to COLOR_VERY_CHEAP,
@@ -1365,6 +1369,7 @@ private fun updateStationPins(
             style, ROUTE_PIN_SOURCE, ROUTE_PRICE_LABEL_LAYER, PROPERTY_TIER,
             excludeClusters = false, visible = showPrices,
         )
+        updateCurrentLocationMarker(context, style, myLocation)
         return
     }
     style.addSource(GeoJsonSource(ROUTE_PIN_SOURCE, collection))
@@ -1414,6 +1419,7 @@ private fun updateStationPins(
         style, ROUTE_PIN_SOURCE, ROUTE_PRICE_LABEL_LAYER, PROPERTY_TIER,
         excludeClusters = false, visible = showPrices,
     )
+    updateCurrentLocationMarker(context, style, myLocation)
 }
 
 private fun updateSatelliteView(style: Style, enabled: Boolean) {

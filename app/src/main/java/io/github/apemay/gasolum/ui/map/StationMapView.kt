@@ -206,14 +206,14 @@ fun StationMapView(
 
     LaunchedEffect(
         loadedStyle, stations, fuels, priceTiersByCountry, countries, center, radiusMetres,
-        satellite, primary, onPrimary, radiusColor, radiusHaloColor, showPrices,
+        satellite, primary, onPrimary, radiusColor, radiusHaloColor, showPrices, myLocation,
     ) {
         val style = loadedStyle ?: return@LaunchedEffect
         runCatching {
             updateStations(
                 context, style, stations, fuels, priceTiersByCountry, countries,
                 center, radiusMetres, satellite, primary, onPrimary, radiusColor, radiusHaloColor,
-                showPrices,
+                showPrices, myLocation,
             )
         }
     }
@@ -413,6 +413,7 @@ private fun updateStations(
     radiusColor: Int,
     radiusHaloColor: Int,
     showPrices: Boolean,
+    myLocation: GeoPoint?,
 ) {
     ensurePinImages(context, style)
     ensureBrandLogoImages(context, style)
@@ -452,6 +453,7 @@ private fun updateStations(
             style, SOURCE_ID, PRICE_LABEL_LAYER, PROPERTY_TIER,
             excludeClusters = true, visible = showPrices,
         )
+        updateCurrentLocationMarker(context, style, myLocation)
         return
     }
     val options = GeoJsonOptions()
@@ -550,6 +552,7 @@ private fun updateStations(
         style, SOURCE_ID, PRICE_LABEL_LAYER, PROPERTY_TIER,
         excludeClusters = true, visible = showPrices,
     )
+    updateCurrentLocationMarker(context, style, myLocation)
 }
 
 private fun updateRadius(
