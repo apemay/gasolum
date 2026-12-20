@@ -22,3 +22,17 @@ Never commit the keystore or `keystore.properties`.
 
 Manual release alternative: build locally, create the tag/release in GitHub and
 upload `gasolum-<version>.apk` plus its `.sha256` file.
+
+
+## Price archive workflow
+
+`price-archive.yml` updates the public **price-archive** branch once a day and
+can be run manually. It mirrors only sources with clear redistribution terms
+(Spain, France and Italy), writes a per-country latest snapshot plus rolling
+30-day per-fuel history files, and validates that the official feeds contain a
+reasonable number of stations before committing. Portugal, Slovenia and Croatia
+are intentionally excluded until their terms are confirmed.
+
+The workflow uses the repository's own `GITHUB_TOKEN` with `contents: write`;
+no extra secret is needed. The data branch is public and contains no code or
+credentials.
