@@ -56,7 +56,7 @@ Live fuel prices downloaded directly from official government sources — no mid
 
 </div>
 
-**Why these 6 countries?** Gasolum has no backend server of its own and never asks you for personal API keys, so it only integrates official government portals with direct, open access from your phone. Countries like Germany (which requires a personal TankerKönig API key) or the United Kingdom (which requires OAuth credentials and a UK IP) are left out to keep the app serverless and private, while most other countries simply lack an official open-data feed.
+**Why these 6 countries?** Gasolum has no backend server of its own and never asks you for personal API keys, so it only integrates official government portals with direct, open access from your phone. Countries like Germany (which requires a personal TankerKönig API key) or the United Kingdom (which requires OAuth credentials and a UK IP) are left out to keep the app serverless and private, while most other countries simply lack an official open-data feed. The additional European sources reviewed in 2026 are documented in [`docs/country-expansion.md`](docs/country-expansion.md).
 
 
 ## More built in
