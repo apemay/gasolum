@@ -4,6 +4,7 @@
  */
 package io.github.apemay.gasolum.ui.map
 
+import java.util.Locale
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.Property
@@ -37,12 +38,12 @@ internal fun updateMapPriceLabelLayer(
 
     val priceColor = Expression.match(
         Expression.get(tierProperty),
-        Expression.literal(0), Expression.literal(COLOR_VERY_CHEAP),
-        Expression.literal(1), Expression.literal(COLOR_CHEAP),
-        Expression.literal(2), Expression.literal(COLOR_MID),
-        Expression.literal(3), Expression.literal(COLOR_EXPENSIVE),
-        Expression.literal(4), Expression.literal(COLOR_VERY_EXPENSIVE),
-        Expression.literal(COLOR_NEUTRAL),
+        Expression.literal(0), Expression.literal(colorLiteral(COLOR_VERY_CHEAP)),
+        Expression.literal(1), Expression.literal(colorLiteral(COLOR_CHEAP)),
+        Expression.literal(2), Expression.literal(colorLiteral(COLOR_MID)),
+        Expression.literal(3), Expression.literal(colorLiteral(COLOR_EXPENSIVE)),
+        Expression.literal(4), Expression.literal(colorLiteral(COLOR_VERY_EXPENSIVE)),
+        Expression.literal(colorLiteral(COLOR_NEUTRAL)),
     )
     val filter = if (excludeClusters) {
         Expression.all(
@@ -61,7 +62,7 @@ internal fun updateMapPriceLabelLayer(
                 PropertyFactory.textSize(11f),
                 PropertyFactory.textColor(priceColor),
                 PropertyFactory.textHaloColor(0xCC000000.toInt()),
-                PropertyFactory.textHaloWidth(1.2f),
+                PropertyFactory.textHaloWidth(0.9f),
                 PropertyFactory.textAnchor(Property.TEXT_ANCHOR_BOTTOM),
                 PropertyFactory.textOffset(arrayOf(0f, -2.6f)),
                 PropertyFactory.textAllowOverlap(true),
@@ -69,3 +70,7 @@ internal fun updateMapPriceLabelLayer(
             ),
     )
 }
+
+/** MapLibre colour expressions need CSS colour strings, not ARGB integers. */
+private fun colorLiteral(color: Int): String =
+    String.format(Locale.ROOT, "#%06X", color and 0xFFFFFF)
