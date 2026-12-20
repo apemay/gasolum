@@ -384,4 +384,6 @@
     <string name="map_attribution_satellite_credit">Satelitske snimke © Esri</string>
     <string name="map_attribution_expand">Prikaži atribuciju karte</string>
     <string name="map_attribution_collapse">Sakrij atribuciju karte</string>
+    <string name="settings_show_map_prices">Prikaži cijene na karti</string>
+    <string name="settings_show_map_prices_summary">Prikazuje cijenu glavnoga goriva iznad svakoga pina, uključujući popuste. Karta može izgledati gušće.</string>
 </resources>

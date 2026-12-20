@@ -88,6 +88,7 @@ data class HomeUiState(
     val activeVehicle: VehicleProfile? = null,
     val osmFacilitiesEnabled: Boolean = false,
     val priceRankingAllCountries: Boolean = false,
+    val showMapPrices: Boolean = false,
     val discountsEnabled: Boolean = false,
     val discountRules: List<DiscountRule> = emptyList(),
 )
@@ -522,6 +523,7 @@ class HomeViewModel(
                         activeVehicle = settings.activeVehicle,
                         osmFacilitiesEnabled = settings.osmFacilitiesEnabled,
                         priceRankingAllCountries = settings.priceRankingAllCountries,
+                        showMapPrices = settings.showMapPrices,
                         discountsEnabled = settings.discountsEnabled,
                         discountRules = settings.discountRules,
                     )

@@ -82,6 +82,7 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
             preferences[HIDE_OVER_LIMIT] = updated.hideOverLimitStations
             preferences[OSM_FACILITIES] = updated.osmFacilitiesEnabled
             preferences[PRICE_RANKING_ALL_COUNTRIES] = updated.priceRankingAllCountries
+            preferences[SHOW_MAP_PRICES] = updated.showMapPrices
             preferences[VEHICLES] = Json.encodeToString(updated.vehicles)
             preferences[ACTIVE_VEHICLE_ID] = updated.activeVehicleId.orEmpty()
             preferences[DISCOUNTS_ENABLED] = updated.discountsEnabled
@@ -148,6 +149,7 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         searchOnlySelectedCountries = this[SEARCH_ONLY_COUNTRIES] ?: true,
         osmFacilitiesEnabled = this[OSM_FACILITIES] ?: false,
         priceRankingAllCountries = this[PRICE_RANKING_ALL_COUNTRIES] ?: false,
+        showMapPrices = this[SHOW_MAP_PRICES] ?: false,
         onboardingDone = this[ONBOARDING] ?: false,
         appTourCompleted = this[APP_TOUR_COMPLETED] ?: false,
         useDynamicColor = this[DYNAMIC_COLOR] ?: false,
@@ -212,6 +214,7 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         val HIDE_OVER_LIMIT = booleanPreferencesKey("hide_over_limit_stations")
         val OSM_FACILITIES = booleanPreferencesKey("osm_facilities_enabled")
         val PRICE_RANKING_ALL_COUNTRIES = booleanPreferencesKey("price_ranking_all_countries")
+        val SHOW_MAP_PRICES = booleanPreferencesKey("show_map_prices")
         val VEHICLES = stringPreferencesKey("vehicles")
         val ACTIVE_VEHICLE_ID = stringPreferencesKey("active_vehicle_id")
         val DISCOUNTS_ENABLED = booleanPreferencesKey("discounts_enabled")

@@ -465,6 +465,7 @@ fun HomeScreen(
                             priceTiersByCountry = state.priceTiersByCountry,
                             countries = state.countries,
                             radiusMetres = state.center?.let { state.radiusKm * 1000 },
+                            showPrices = state.showMapPrices,
                             onSelectStation = { selected = it },
                             onMapTap = { /* only explicit search / pick-on-map changes the center */ },
                             initialCenter = mapViews[MapViewMode.valueOf(mode.name)],

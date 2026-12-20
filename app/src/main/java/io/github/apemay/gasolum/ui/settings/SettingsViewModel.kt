@@ -312,6 +312,8 @@ class SettingsViewModel(
     fun setPriceRankingAllCountries(enabled: Boolean) =
         save { it.copy(priceRankingAllCountries = enabled) }
 
+    fun setShowMapPrices(enabled: Boolean) = save { it.copy(showMapPrices = enabled) }
+
     fun suggestedBackupName(): String = backupManager.suggestedName()
 
     fun createBackup(uri: android.net.Uri) {

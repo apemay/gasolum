@@ -102,6 +102,8 @@ data class AppSettings(
     val mapTheme: MapTheme = MapTheme.AUTO,
     /** Use one price colour scale across all selected countries instead of one per country. */
     val priceRankingAllCountries: Boolean = false,
+    /** Show the primary fuel final price above each station pin. Off by default. */
+    val showMapPrices: Boolean = false,
     /** User vehicles. The active one determines the global primary fuel. */
     val vehicles: List<VehicleProfile> = emptyList(),
     val activeVehicleId: String? = null,

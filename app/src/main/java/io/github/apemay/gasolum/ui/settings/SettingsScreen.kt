@@ -218,6 +218,13 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
+            SettingDivider()
+            SwitchRow(
+                title = stringResource(R.string.settings_show_map_prices),
+                summary = stringResource(R.string.settings_show_map_prices_summary),
+                checked = state.settings.showMapPrices,
+                onCheckedChange = viewModel::setShowMapPrices,
+            )
         }
 
         Section(stringResource(R.string.settings_section_permissions)) {

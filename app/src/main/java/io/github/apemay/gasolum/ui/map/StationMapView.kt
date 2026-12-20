@@ -53,6 +53,7 @@ import io.github.apemay.gasolum.core.domain.MapStyle
 import io.github.apemay.gasolum.core.domain.PriceTiers
 import io.github.apemay.gasolum.core.domain.Station
 import io.github.apemay.gasolum.ui.branding.BrandLogos
+import io.github.apemay.gasolum.ui.formatFuelPrice
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -94,6 +95,7 @@ fun StationMapView(
     priceTiersByCountry: Map<Country, Map<FuelType, PriceTiers?>>,
     countries: Set<Country>,
     radiusMetres: Int?,
+    showPrices: Boolean = false,
     onSelectStation: (Station) -> Unit,
     onMapTap: (GeoPoint) -> Unit,
     myLocation: GeoPoint?,
@@ -204,13 +206,14 @@ fun StationMapView(
 
     LaunchedEffect(
         loadedStyle, stations, fuels, priceTiersByCountry, countries, center, radiusMetres,
-        satellite, primary, onPrimary, radiusColor, radiusHaloColor,
+        satellite, primary, onPrimary, radiusColor, radiusHaloColor, showPrices,
     ) {
         val style = loadedStyle ?: return@LaunchedEffect
         runCatching {
             updateStations(
                 context, style, stations, fuels, priceTiersByCountry, countries,
                 center, radiusMetres, satellite, primary, onPrimary, radiusColor, radiusHaloColor,
+                showPrices,
             )
         }
     }
@@ -409,6 +412,7 @@ private fun updateStations(
     onPrimary: Int,
     radiusColor: Int,
     radiusHaloColor: Int,
+    showPrices: Boolean,
 ) {
     ensurePinImages(context, style)
     ensureBrandLogoImages(context, style)
@@ -436,6 +440,7 @@ private fun updateStations(
             if (priceFuel?.let { station.priceOf(it)?.appliedDiscount != null } == true) 1 else 0,
         )
         BrandLogos.forBrand(station.brand)?.let { feature.addStringProperty(BRAND_LOGO_PROPERTY, it.slug) }
+        price?.let { feature.addStringProperty(PRICE_LABEL_PROPERTY, formatFuelPrice(it)) }
         feature
     }
     val collection = FeatureCollection.fromFeatures(features)
@@ -443,6 +448,10 @@ private fun updateStations(
     if (existing != null) {
         existing.setGeoJson(collection)
         addBrandLogoLayer(style, SOURCE_ID, BRAND_LOGO_LAYER, excludeClusters = true)
+        updateMapPriceLabelLayer(
+            style, SOURCE_ID, PRICE_LABEL_LAYER, PROPERTY_TIER,
+            excludeClusters = true, visible = showPrices,
+        )
         return
     }
     val options = GeoJsonOptions()
@@ -537,6 +546,10 @@ private fun updateStations(
             ),
     )
     addBrandLogoLayer(style, SOURCE_ID, BRAND_LOGO_LAYER, excludeClusters = true)
+    updateMapPriceLabelLayer(
+        style, SOURCE_ID, PRICE_LABEL_LAYER, PROPERTY_TIER,
+        excludeClusters = true, visible = showPrices,
+    )
 }
 
 private fun updateRadius(
@@ -711,6 +724,7 @@ private const val CLUSTER_LAYER = "stations-clusters"
 private const val CLUSTER_COUNT_LAYER = "stations-cluster-count"
 private const val STATION_LAYER = "stations-points"
 private const val BRAND_LOGO_LAYER = "stations-brand-logos"
+private const val PRICE_LABEL_LAYER = "stations-price-labels"
 private const val PROPERTY_STATION_ID = "stationId"
 private const val PROPERTY_TIER = "tier"
 private const val PROPERTY_CLUSTER_TIER = "clusterTier"

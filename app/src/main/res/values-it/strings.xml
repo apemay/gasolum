@@ -384,4 +384,6 @@
     <string name="map_attribution_satellite_credit">Immagini satellitari © Esri</string>
     <string name="map_attribution_expand">Mostra attribuzione della mappa</string>
     <string name="map_attribution_collapse">Nascondi attribuzione della mappa</string>
+    <string name="settings_show_map_prices">Mostra i prezzi sulla mappa</string>
+    <string name="settings_show_map_prices_summary">Mostra il prezzo del carburante principale sopra ogni pin, sconti inclusi. La mappa può risultare più affollata.</string>
 </resources>

@@ -5,6 +5,7 @@
 package io.github.apemay.gasolum.core.domain
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -15,5 +16,6 @@ class AppSettingsTest {
 
         assertEquals(25, settings.routeDetourCount)
         assertTrue(settings.searchOnlySelectedCountries)
+        assertFalse(settings.showMapPrices)
     }
 }
