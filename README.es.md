@@ -6,6 +6,8 @@
 
 **Precios oficiales de carburante y desvíos reales calculados en el móvil en el sur de Europa.**
 
+La app oficial Gasolum es y seguirá siendo gratuita, sin anuncios, pagos ni solicitud de donaciones.
+
 Android nativo · código abierto (GPLv3) · sin anuncios, sin rastreadores, sin servidores propios.
 
 **Español** · [**English**](README.md)
@@ -79,13 +81,46 @@ Precios de carburante en directo descargados directamente de fuentes oficiales, 
 </table>
 </div>
 
+## Archivo de precios de respaldo
+
+Gasolum descarga normalmente los precios directamente de las fuentes oficiales.
+Como red de seguridad opcional, la app puede usar una rama pública de solo
+datos de este repositorio cuando una fuente oficial falla o devuelve una
+respuesta vacía.
+
+El archivo contiene únicamente instantáneas de estaciones y precios de fuentes
+cuyos términos permiten redistribuirlos: MITECO (España, CC BY 4.0), Roulez-Éco
+(Francia, Licence Ouverte 2.0) y MIMIT (Italia, IODL 2.0). No sustituye a las
+fuentes oficiales. La rama de datos tiene su propio README con fuentes,
+licencias y atribución.
+
+Portugal, Eslovenia y Croacia **no** están incluidos todavía en el archivo
+público: sus términos no permiten claramente la redistribución, así que la app
+sigue descargándolos directamente de sus portales oficiales. Podrán añadirse
+cuando se confirmen los términos. Esto afecta solo al archivo opcional, no a las
+conexiones oficiales en directo.
+
+
+
+Los pines del mapa y la ficha de la gasolinera pueden mostrar el logotipo de la
+marca en lugar del icono genérico de surtidor. Los logotipos van incluidos en la
+app; Gasolum no descarga logotipos ni llama a ningún servicio de logotipos en
+tiempo de ejecución. Solo se incluyen logotipos con una licencia documentada de
+dominio público o CC0. Las marcas sin logotipo conservan el icono genérico.
+
+Los nombres y logotipos de marca son propiedad de sus titulares y se muestran
+solo para identificar la marca de la estación; su uso no implica respaldo. Las
+fuentes, licencias y el procedimiento para retirarlos están en
+[BRAND_LOGOS.md](BRAND_LOGOS.md).
+
+
 ## Privacidad
 
 Gasolum no tiene cuentas, anuncios, rastreadores ni servidores propios. Todo se queda en tu dispositivo:
 
 - **Ubicación:** solo se usa para centrar el mapa y encontrar gasolineras cercanas; nunca se envía a ningún sitio.
 - **Rutas y desvíos:** se calculan 100 % en local con **BRouter** una vez descargados los segmentos de navegación. Tus rutas nunca salen del móvil.
-- **Red:** se usa estrictamente para descargar precios oficiales, teselas de mapa (OpenFreeMap / Esri satélite), búsquedas opcionales de direcciones con Photon y —solo si se activa— consultas de servicios de OpenStreetMap mediante Overpass. Estos servicios reciben tu IP y, en el caso de Overpass, las coordenadas de la gasolinera; las consultas opcionales se pueden desactivar en Ajustes.
+- **Red:** se usa estrictamente para descargar precios oficiales, teselas de mapa (OpenFreeMap / Esri satélite), búsquedas opcionales de direcciones con Photon, el archivo opcional de respaldo de precios en GitHub y —solo si se activa— consultas de servicios de OpenStreetMap mediante Overpass. Estos servicios reciben tu IP y, en el caso de Overpass, las coordenadas de la gasolinera; las consultas opcionales se pueden desactivar en Ajustes. Los logotipos de marca van incluidos en la app; no generan peticiones de red.
 - **Copias de seguridad:** archivos JSON exportados e importados localmente mediante el selector de archivos de Android. Incluyen ajustes, favoritos, estado de navegación, vehículos, historial de repostajes y reglas de descuento.
 
 
@@ -114,12 +149,9 @@ Consulta [`docs/publishing.md`](docs/publishing.md) para las compilaciones firma
 
 
 
-## Apoyo y donaciones
+## Licencia
 
-Gasolum es software libre con licencia **[GNU GPL v3.0](LICENSE)**. Si te ahorra dinero al repostar, considera apoyar su desarrollo:
-
-
-[![Ko-fi](https://img.shields.io/badge/Ko--fi-apemay-FF5E5B?style=flat-square&logo=ko-fi&logoColor=white)](https://ko-fi.com/apemay) [![GitHub Sponsors](https://img.shields.io/badge/GitHub-Sponsors-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/apemay) [![Estrella en GitHub](https://img.shields.io/badge/Estrella_en_GitHub-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/apemay/gasolum/stargazers)
+Gasolum es software libre con licencia **[GNU GPL v3.0](LICENSE)**. El nombre y el logotipo están cubiertos por la [política de marca](TRADEMARK.md). Los logotipos de marcas de terceros se documentan en [BRAND_LOGOS.md](BRAND_LOGOS.md).
 
 ---
 
