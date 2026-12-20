@@ -56,7 +56,7 @@ Precios de carburante en directo descargados directamente de fuentes oficiales, 
 
 </div>
 
-**¿Por qué estos 6 países?** Gasolum no tiene servidores propios y nunca te pide claves API personales, así que solo integra portales oficiales con acceso abierto y directo desde tu móvil. Países como Alemania (que requiere una clave personal de TankerKönig) o Reino Unido (que requiere credenciales OAuth y una IP británica) quedan fuera para mantener la app sin servidores y privada, mientras que la mayoría de los demás simplemente carecen de una fuente oficial de datos abiertos. Las fuentes europeas adicionales revisadas en 2026 están documentadas en [`docs/country-expansion.md`](docs/country-expansion.md).
+**¿Por qué estos 6 países?** Gasolum no tiene servidores propios y nunca te pide claves API personales, así que solo integra portales oficiales con acceso abierto y directo desde tu móvil. Países como Alemania (que requiere una clave personal de TankerKönig) o Reino Unido (que requiere credenciales OAuth y una IP británica) quedan fuera para mantener la app sin servidores y privada, mientras que la mayoría de los demás simplemente carecen de una fuente oficial de datos abiertos. Las fuentes europeas adicionales revisadas en 2026 están documentadas en [`docs/country-expansion.md`](docs/country-expansion.md). La disponibilidad de las fuentes se vigila con un [healthcheck diario](docs/healthcheck.md) que envía un correo al responsable tras dos días consecutivos de fallo.
 
 
 ## Más funciones incluidas

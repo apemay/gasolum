@@ -33,3 +33,6 @@ AGENTS.md.tokens
 # Python
 __pycache__/
 *.pyc
+
+# Local healthcheck state
+.healthcheck-state.json
