@@ -387,7 +387,7 @@
     <string name="map_attribution_expand">Prikaži atribucijo zemljevida</string>
     <string name="map_attribution_collapse">Skrij atribucijo zemljevida</string>
     <string name="settings_show_map_prices">Prikaži cene na zemljevidu</string>
-    <string name="settings_show_map_prices_summary">Prikaže ceno glavnega goriva nad vsakim pinom, vključno s popusti. Zemljevid je lahko bolj natrpan.</string>
+    <string name="settings_show_map_prices_summary">Prikaže ceno glavnega goriva nad vsakim pinom, vključno s popusti.</string>
     <string name="settings_show_brand_logos">Prikaži logotipe blagovnih znamk</string>
     <string name="settings_show_brand_logos_summary">Prikaže logotip postaje na oznakah in karticah namesto splošne ikone</string>
 </resources>

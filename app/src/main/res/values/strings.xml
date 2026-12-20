@@ -385,7 +385,7 @@
     <string name="map_attribution_expand">Show map attribution</string>
     <string name="map_attribution_collapse">Hide map attribution</string>
     <string name="settings_show_map_prices">Show prices on the map</string>
-    <string name="settings_show_map_prices_summary">Shows the primary fuel price above each pin, including discounts. This can make the map busier.</string>
+    <string name="settings_show_map_prices_summary">Shows the primary fuel price above each pin, including discounts.</string>
     <string name="settings_show_brand_logos">Show brand logos</string>
     <string name="settings_show_brand_logos_summary">Show the station logo on pins and station sheets instead of the generic pump icon</string>
 </resources>

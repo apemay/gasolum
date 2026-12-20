@@ -386,7 +386,7 @@
     <string name="map_attribution_expand">Afficher l’attribution de la carte</string>
     <string name="map_attribution_collapse">Masquer l’attribution de la carte</string>
     <string name="settings_show_map_prices">Afficher les prix sur la carte</string>
-    <string name="settings_show_map_prices_summary">Affiche le prix du carburant principal au-dessus de chaque pin, remises comprises. La carte peut être plus chargée.</string>
+    <string name="settings_show_map_prices_summary">Affiche le prix du carburant principal au-dessus de chaque pin, remises comprises.</string>
     <string name="settings_show_brand_logos">Afficher les logos des marques</string>
     <string name="settings_show_brand_logos_summary">Affiche le logo de la station sur les marqueurs et les fiches à la place de l’icône générique</string>
 </resources>
