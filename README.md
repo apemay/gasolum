@@ -6,6 +6,8 @@
 
 **Official fuel prices and real on-device detours across Southern Europe.**
 
+The official Gasolum app is and will remain free, with no ads, payments or donation requests.
+
 Native Android · open-source (GPLv3) · no ads, no trackers, no backend servers.
 
 **English** · [**Español**](README.es.md)
@@ -54,16 +56,19 @@ Live fuel prices downloaded directly from official government sources — no mid
 
 </div>
 
-**Why these 6 countries?** Gasolum has no backend server of its own and never asks you for personal API keys, so it only integrates official government portals with direct, open access from your phone. Countries like Germany (which requires a personal TankerKönig API key) or the United Kingdom (which requires OAuth credentials and a UK IP) are left out to keep the app serverless and private, while most other countries simply lack an official open-data feed.
+**Why these 6 countries?** Gasolum has no backend server of its own and never asks you for personal API keys, so it only integrates official government portals with direct, open access from your phone. Countries like Germany (which requires a personal TankerKönig API key) or the United Kingdom (which requires OAuth credentials and a UK IP) are left out to keep the app serverless and private, while most other countries simply lack an official open-data feed. The additional European sources reviewed in 2026 are documented in [`docs/country-expansion.md`](docs/country-expansion.md). Source uptime is monitored by a daily [source healthcheck](docs/healthcheck.md) workflow that emails the maintainer after two consecutive days of failure.
 
 
 ## More built in
 
 - **Vehicles & refuelling:** Manage multiple vehicles (with custom consumption, tank size, and usual fill), log refuellings, and see your estimated savings against local prices.
 - **Custom fuel discounts:** Create local rules by brand or by a specific station. Use fixed €/L or percentage discounts, all fuels or a selection, and a per-station override or exclusion. Final prices are used across the map, list, route and refuelling calculations.
-- **Guided first-run tour:** A short four-step tour explains the main controls on first launch; replay it from **Settings → Advanced → Quick tour**.
+- **Guided first-run tour:** A short four-step tour explains the main controls on first launch; replay it from **Settings → About → Quick tour**.
 - **Data and privacy in one place:** Settings brings together permissions, online and offline data controls, OpenStreetMap lookups, map and route downloads, backups and cache management.
 - **Smart price colours:** Highlight cheap and expensive stations using either each country's local price scale or one unified scale across borders.
+- **Optional prices on the map:** Show the primary fuel's final price as a compact bubble attached to each pin, including discounts. Off by default.
+- **Route swap and navigation choice:** Reverse origin and destination with one tap, and choose which installed navigation app opens a station.
+- **Price history:** A 30-day chart for Spanish stations, plus an optional public price-archive fallback for Spain, France and Italy when an official feed fails.
 - **Optional OpenStreetMap facilities:** Check if a station has toilets, a shop, car wash, air, water, or motorhome access (disabled by default; details in [Privacy](#privacy)).
 
 ## Screenshots
@@ -79,20 +84,52 @@ Live fuel prices downloaded directly from official government sources — no mid
 </table>
 </div>
 
+## Price archive fallback
+
+Gasolum normally downloads prices directly from the official government feeds.
+As an optional safety net, the app can fall back to a public, data-only branch
+of this repository when an official feed fails or returns an empty response.
+
+The archive contains only price/station snapshots for sources whose terms allow
+redistribution: MITECO (Spain, CC BY 4.0), Roulez-Éco (France, Licence Ouverte
+2.0) and MIMIT (Italy, IODL 2.0). It does not replace the official feeds. The
+data branch has its own README with sources, licences and attribution.
+
+Portugal, Slovenia and Croatia are **not** included in the public archive yet:
+their terms do not clearly allow redistribution, so the app continues to fetch
+them directly from their official portals. They can be added after confirmation
+of the relevant terms. This affects only the optional archive, not the live
+official connections.
+
+
+
+Station pins and the station detail sheet can show the brand logo instead of
+the generic pump icon. Brand logos are bundled in the app; Gasolum does not
+download logos or call a logo service at runtime. Only logos with a documented
+public-domain, CC0, CC BY 3.0 or CC BY-SA 4.0 licence are included. Attribution
+and licence links are shown in the app's About screen and in BRAND_LOGOS.md.
+Unknown brands keep the generic icon. You can switch all brand logos off in
+**Settings → Map → Show brand logos** to use only the generic pump icon.
+
+Brand names and logos are trademarks of their owners and are shown only to
+identify the station brand; their use does not imply endorsement. Sources,
+licences and the removal procedure are in [BRAND_LOGOS.md](BRAND_LOGOS.md).
+
+
 ## Privacy
 
 Gasolum has no accounts, ads, trackers, or backend servers. Everything stays on your device:
 
 - **Location:** Used only to centre the map and find nearby stations; never sent anywhere.
 - **Routes & detours:** Calculated 100% locally via **BRouter** once routing segments are downloaded. Your routes never leave the phone.
-- **Network:** Used strictly to fetch official fuel prices, map tiles (OpenFreeMap / Esri satellite), optional address searches via Photon, and — only if enabled — OpenStreetMap facility lookups via Overpass. These services receive your IP and, for Overpass, the station coordinates; the optional lookups can be disabled in Settings.
+- **Network:** Used strictly to fetch official fuel prices, map tiles (OpenFreeMap using the OpenMapTiles schema / Esri satellite), optional address searches via Photon, the optional price-archive fallback on GitHub, and — only if enabled — OpenStreetMap facility lookups via Overpass. These services receive your IP and, for Overpass, the station coordinates; the optional lookups can be disabled in Settings. Brand logos are bundled; they do not cause network requests.
 - **Backups:** Plain JSON files exported and imported locally through Android's file picker. They include settings, favourites, navigation state, vehicles, refuelling history and discount rules.
 
 
 ## Installation
 
 ### Download
-Get the signed APK from **[GitHub Releases](https://github.com/apemay/gasolum/releases/latest)** (with `SHA-256` checksums) or track updates via **[Obtainium](https://obtainium.imranr.dev)**. F-Droid and IzzyOnDroid are planned next.
+Get the signed APK from **[GitHub Releases](https://github.com/apemay/gasolum/releases/latest)** (with `SHA-256` checksums) or track updates via **[Obtainium](https://obtainium.imranr.dev)**. The IzzyOnDroid submission is prepared for 1.1.0. F-Droid requires six months of public development; see [`docs/publishing.md`](docs/publishing.md) for the current timing and inclusion checklist.
 
 ### Build from source
 Requires **JDK 21** and **Android SDK 36**.
@@ -114,12 +151,9 @@ Contributions and feedback are welcome!
 
 
 
-## Support & Donations
+## License
 
-Gasolum is free software licensed under **[GNU GPL v3.0](LICENSE)**. If it saves you money at the pump, consider supporting its development:
-
-
-[![Ko-fi](https://img.shields.io/badge/Ko--fi-apemay-FF5E5B?style=flat-square&logo=ko-fi&logoColor=white)](https://ko-fi.com/apemay) [![GitHub Sponsors](https://img.shields.io/badge/GitHub-Sponsors-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/apemay) [![Star on GitHub](https://img.shields.io/badge/Star_on_GitHub-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/apemay/gasolum/stargazers)
+Gasolum is free software licensed under **[GNU GPL v3.0](LICENSE)**. The name and logo are covered by the [trademark policy](TRADEMARK.md). Third-party brand logos are documented in [BRAND_LOGOS.md](BRAND_LOGOS.md).
 
 ---
 

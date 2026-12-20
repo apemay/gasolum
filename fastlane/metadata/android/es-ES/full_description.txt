@@ -5,11 +5,13 @@ Gasolum muestra los precios oficiales de carburante de España (MITECO), Francia
 • Modo ruta con el tiempo y la distancia extra reales de cada parada, no una estimación en línea recta.
 • Reglas de descuento locales por marca o estación concreta: importe fijo en €/L o porcentaje, todos los carburantes o una selección y excepciones o exclusiones por estación. Los precios finales se usan en el mapa, la lista, la ruta y los repostajes.
 • Varios vehículos, historial de repostajes, ahorro estimado y copias JSON que incluyen ajustes, favoritos, navegación, vehículos, repostajes y reglas de descuento.
-• Tour guiado de los controles principales en el primer uso, reproducible desde Ajustes.
+• Historial de precios de 30 días para gasolineras españolas y archivo de respaldo opcional.
+• Tour guiado de los controles principales en el primer uso, reproducible desde Ajustes → Acerca de.
 • Ajustes de datos y privacidad para permisos, búsquedas en línea, servicios de OpenStreetMap, datos de mapas y rutas, descargas y gestión de caché.
 • Servicios opcionales de OpenStreetMap en las estaciones: aseos, tienda, lavado, aire, agua y acceso para autocaravanas.
 • Rutas sin conexión con BRouter una vez cacheados los segmentos necesarios. La búsqueda de municipios y gasolineras funciona sin conexión; la de calles requiere el índice opcional de calles sin conexión. Las teselas del mapa y los precios oficiales actualizados siguen necesitando conexión.
 • Escalas de color por país o entre los países seleccionados, con leyenda del mapa y carburante alternativo.
+• Precios finales opcionales como bocadillos compactos de color unidos a los pines del mapa, marcador permanente de la ubicación actual y logotipos de marcas reconocidas (se pueden ocultar en Ajustes).
 • Compatible con el navegador que ya usas: OsmAnd, Organic Maps, Google Maps, Waze…, incluida la ruta con parada.
 • Mapa MapLibre con estilos libres basados en OpenStreetMap e imágenes satelitales opcionales.
 • Interfaz en inglés, español, francés, croata, italiano, portugués y esloveno.

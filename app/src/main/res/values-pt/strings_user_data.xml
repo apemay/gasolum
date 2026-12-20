@@ -52,19 +52,10 @@
     <string name="refuel_monthly_chart">Gastos por mês</string>
     <string name="refuel_history">Histórico</string>
     <string name="refuel_edit">Editar</string>
-    <string name="refuel_duplicate">Duplicar</string>
+    <string name="refuel_duplicate">Copiar</string>
     <string name="refuel_delete">Eliminar</string>
     <string name="refuel_delete_title">Eliminar abastecimento</string>
     <string name="refuel_delete_body">Eliminar este abastecimento?</string>
-    <string name="savings_title">Poupança estimada</string>
-    <string name="savings_reference_custom">Face ao seu preço de referência: %1$s</string>
-    <string name="savings_reference_median">Face à mediana local: %1$s</string>
-    <string name="savings_price_difference">Diferença de preço: %1$s €/%2$s</string>
-    <string name="savings_gross">Poupança estimada: %1$s</string>
-    <string name="savings_detour_cost">Custo de combustível do desvio: %1$s</string>
-    <string name="savings_net">Poupança líquida estimada: %1$s</string>
-    <string name="savings_missing_consumption">Defina o consumo em O meu veículo para calcular o custo do desvio.</string>
-    <string name="savings_missing_quantity">Defina a quantidade por abastecimento em O meu veículo para estimar a poupança.</string>
     <string name="settings_osm_facilities">Consultar serviços ao abrir o posto</string>
     <string name="settings_osm_facilities_summary">Envia as coordenadas do posto para servidores externos ao abrir a ficha.</string>
     <string name="osm_facilities_title">Dados do OpenStreetMap</string>
@@ -92,4 +83,15 @@
     <string name="vehicles_hint">O veículo ativo define o combustível principal da app e é usado nos cálculos de rota e poupança.</string>
     <string name="vehicles_manage">Gerir</string>
     <string name="vehicle_add">Adicionar veículo</string>
+    <string name="savings_vs_median">%1$s €/%2$s face à mediana local (%3$s)</string>
+    <string name="savings_vs_reference">%1$s €/%2$s face ao seu preço de referência (%3$s)</string>
+    <string name="savings_positive">%1$s € de poupança estimada (%2$s)</string>
+    <string name="savings_negative">%1$s € de custo adicional estimado (%2$s)</string>
+    <string name="savings_zero">%1$s € de diferença estimada (%2$s)</string>
+    <string name="savings_standard_tank">depósito de %1$s l</string>
+    <string name="price_history_title">Histórico de preços · últimos %1$d dias</string>
+    <string name="price_history_loading">A carregar histórico de preços…</string>
+    <string name="price_history_none">Ainda não há preços históricos.</string>
+    <string name="price_history_unavailable">O histórico de preços ainda não está disponível para este país.</string>
+    <string name="refuel_more_actions">Mais ações</string>
 </resources>

@@ -77,6 +77,19 @@ object PriceEndpoints {
         }
     }
 
+    /**
+     * Product-filtered historical dump (about 85 KB per day and province).
+     * The official product ids are the ones used by the Ministry's open-data
+     * service; the history view uses them to avoid downloading every fuel of a
+     * province just to draw one station's chart.
+     */
+    fun spainHistoryProduct(date: String, provinceId: String, productId: Int): String {
+        require(date.matches(Regex("\\d{2}-\\d{2}-\\d{4}"))) { "Invalid Spanish history date" }
+        require(provinceId.all(Char::isDigit)) { "Province id must be numeric" }
+        require(productId > 0) { "Product id must be positive" }
+        return "$SPAIN_HISTORY_DEFAULT/FiltroProvinciaProducto/$date/$provinceId/$productId"
+    }
+
     fun france(override: String? = null): String = normalizeOverride(override) ?: FRANCE_DEFAULT
 
     fun italyPrices(override: String? = null): String =

@@ -1,0 +1,9 @@
+Version 1.1.0
+
+• Prix finaux facultatifs en bulles compactes colorées sur les marqueurs.
+• Marqueur permanent de la position actuelle sur la carte.
+• 16 logos d’enseignes en plus, crédits inclus ; désactivables.
+• Historique de prix sur 30 jours pour l’Espagne et archive de repli facultative.
+• Légende simplifiée ; les filtres de la carte ont une poignée de glissement.
+• Recherche : filtre par pays et numéros de rue.
+• Itinéraire : inverser départ et arrivée et choisir le navigateur.

@@ -50,6 +50,7 @@ data class SourceSnapshotEntity(
 data class PlaceAggregate(
     val name: String,
     val province: String?,
+    val country: String?,
     val latitude: Double,
     val longitude: Double,
     val stationCount: Int,

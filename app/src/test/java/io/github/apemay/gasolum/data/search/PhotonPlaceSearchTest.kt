@@ -33,4 +33,31 @@ class PhotonPlaceSearchTest {
 
         assertEquals(userAgent, sentUserAgent)
     }
+    @Test
+    fun `parses house numbers and country code`() = runBlocking {
+        val engine = MockEngine {
+            respond(
+                content = """
+                    {"features":[{"type":"Feature","properties":{
+                        "osm_type":"N","osm_id":1,"osm_key":"place","osm_value":"house",
+                        "street":"Calle Mayor","housenumber":"12","city":"Valencia",
+                        "countrycode":"ES"
+                    },"geometry":{"type":"Point","coordinates":[-0.37,39.47]}}]}
+                """.trimIndent(),
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val search = PhotonPlaceSearch(
+            HttpClient(engine),
+            "Gasolum/9.9.9 (+https://github.com/apemay/gasolum)",
+        )
+
+        val result = search.search("Calle Mayor 12, Valencia", limit = 5).single()
+
+        assertEquals("Calle Mayor, 12", result.name)
+        assertEquals("Valencia", result.city)
+        assertEquals("ES", result.countryCode)
+    }
+
 }

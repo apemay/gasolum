@@ -33,7 +33,7 @@
     <string name="about_gpl">GPL-3.0 text</string>
     <string name="about_data_sources">Data sources</string>
     <string name="about_libraries">Libraries</string>
-    <string name="about_osm">Map data © OpenStreetMap contributors (ODbL). Styles and tiles by OpenFreeMap. Satellite imagery © Esri (when satellite mode is enabled).</string>
+    <string name="about_osm">Map data © OpenStreetMap contributors (ODbL). Styles and tiles by OpenFreeMap. OpenMapTiles schema © OpenMapTiles (CC BY 4.0). Satellite imagery © Esri (when satellite mode is enabled).</string>
     <string name="source_miteco">MITECO (Spain) · CC BY 4.0</string>
     <string name="source_roulez">Roulez-Éco (France) · Licence Ouverte 2.0</string>
     <string name="source_dgeg">DGEG (Portugal) · unofficial source, no explicit licence</string>
@@ -99,11 +99,14 @@
     <string name="offline_downloaded_size" formatted="false">%1$s / %2$s</string>
     <string name="settings_online_search">Online search (Photon)</string>
     <string name="settings_online_search_summary">Sends searches to photon.komoot.io; turn it off to search locally only.</string>
+    <string name="settings_search_only_countries">Only selected countries</string>
+    <string name="settings_search_only_countries_summary">Filter address results to the enabled countries. Applies to online and offline search.</string>
     <string name="source_photon">Photon (Komoot) · online address search · ODbL data</string>
     <string name="mode_nearby">Location</string>
     <string name="mode_route">Route</string>
     <string name="route_origin">Origin</string>
     <string name="route_destination">Destination</string>
+    <string name="route_swap_origin_destination">Swap origin and destination</string>
     <string name="settings_update_now">Update prices now</string>
     <string name="settings_updating">Updating…</string>
     <string name="settings_update_done">Updated: %1$d stations</string>
@@ -121,8 +124,7 @@
     <string name="onboarding_permissions_body">Your approximate location is used only to show stations near you and to centre the map. It is never sent to a server.</string>
     <string name="onboarding_permissions_note">You can skip it: the app also works without location.</string>
     <string name="onboarding_support_title">Free software</string>
-    <string name="onboarding_support_body">Gasolum is a free and open-source app with no ads or trackers. If it helps you save at the pump, you can support its development:</string>
-    <string name="onboarding_support_donate">Choose how you want to support the project:</string>
+    <string name="onboarding_support_body">Gasolum is free and open-source software, with no ads or trackers. Its source code and issue tracker are on GitHub.</string>
     <string name="onboarding_ready_title">All set</string>
     <string name="onboarding_ready_body">Prices for the selected countries will now stay up to date automatically.</string>
     <string name="onboarding_start">Start</string>
@@ -135,7 +137,7 @@
     <string name="map_theme_dark">Night</string>
     <string name="map_theme_system">System</string>
     <string name="settings_map_theme_hint">Auto switches to night between 20:00 and 07:00. System follows the app theme.</string>
-    <string name="map_attribution">© OpenStreetMap · OpenMapTiles</string>
+    <string name="map_attribution">© OpenStreetMap</string>
     <string name="map_satellite">Satellite view</string>
     <string name="map_attribution_satellite">© Esri · OpenStreetMap</string>
     <string name="route_confirm_origin">Confirm origin</string>
@@ -219,15 +221,10 @@
     <string name="settings_price_urls_section">Price sources</string>
     <string name="settings_price_urls_hint">You normally do not need to change these. Only do so if an official source stops working. Leave it empty to use the default URL.</string>
     <string name="settings_https_only">Only HTTPS URLs are allowed.</string>
-    <string name="support_kofi_title">Support on Ko-fi</string>
-    <string name="support_kofi_subtitle">Buy me a coffee to keep the app running</string>
-    <string name="support_github_title">GitHub Sponsors</string>
-    <string name="support_github_subtitle">Sponsor monthly or one-off development</string>
     <string name="support_source_title">Source code</string>
     <string name="support_source_subtitle">Browse the open-source repository on GitHub</string>
     <string name="support_bug_title">Report a bug</string>
     <string name="support_bug_subtitle">Let us know if you find any problem</string>
-    <string name="onboarding_support_optional">All features are free. Contributions are completely voluntary and help maintain the project.</string>
     <string name="settings_mode_conditions">Conditions by mode</string>
     <string name="settings_mode_conditions_summary">Radius, open state, favourites and detour calculation.</string>
     <string name="mode_conditions_hint">These are the same options as the filter button in each mode.</string>
@@ -239,6 +236,7 @@
     <string name="mode_conditions_nearby">Location</string>
     <string name="mode_conditions_nearby_hint">Radius around your position or the selected point. Without a selected location, only stations visible on the map are listed.</string>
     <string name="mode_conditions_route">Route</string>
+    <string name="route_detours_calculating">Calculating detours…</string>
     <string name="route_detour_calculating">Calculating detour…</string>
     <string name="route_detour_failed">No detour available</string>
     <string name="settings_hide_unreachable">Hide unreachable stations</string>
@@ -267,6 +265,7 @@
     <string name="profile_no_favorite_routes">No favorite routes yet</string>
     <string name="route_favorite_add">Save route</string>
     <string name="route_favorite_remove">Remove route</string>
+    <string name="navigation_open_with">Open with</string>
     <string name="search_my_location_short">My location</string>
     <string name="search_map_short">Map</string>
     <string name="search_favorites_short">Favorites</string>
@@ -353,13 +352,13 @@
     <string name="source_goriva">Goriva.si / Ministry of the Environment (Slovenia) · official open data</string>
     <string name="source_mzoe">MZOE (Croatia) · official open data</string>
     <string name="legend_title">Price legend</string>
-    <string name="legend_band_very_cheap">Cheapest 20%</string>
-    <string name="legend_band_cheap">20–40%</string>
-    <string name="legend_band_mid">40–60%</string>
-    <string name="legend_band_expensive">60–80%</string>
-    <string name="legend_band_very_expensive">Most expensive 20%</string>
-    <string name="legend_price_hint" formatted="false">Each colour groups 20% of the stations offering the same fuel, from cheapest to most expensive. If your primary fuel is missing, the next available one is used and coloured on that fuel’s scale.</string>
-    <string name="legend_no_fuel">Grey: none of the selected fuels</string>
+    <string name="legend_band_very_cheap" formatted="false">Very cheap (lowest 20%)</string>
+    <string name="legend_band_cheap" formatted="false">Cheap (20% – 40%)</string>
+    <string name="legend_band_mid" formatted="false">Average (40% – 60%)</string>
+    <string name="legend_band_expensive" formatted="false">Expensive (60% – 80%)</string>
+    <string name="legend_band_very_expensive" formatted="false">Very expensive (top 20%)</string>
+    <string name="legend_price_hint" formatted="false">Colours by the price ranking of your primary fuel (if missing, the next selected fuel is used):</string>
+    <string name="legend_no_fuel">No selected fuel</string>
     <string name="tour_progress">%1$d / %2$d</string>
     <string name="tour_skip">Skip</string>
     <string name="tour_next">Next</string>
@@ -375,4 +374,20 @@
     <string name="settings_tour_title">Quick tour</string>
     <string name="settings_tour_summary">See the main controls of the app again.</string>
     <string name="about_legal_disclaimer">Gasolum is an independent open-source project and is not affiliated with any government agency, fuel brand, fuel data provider, or third-party mapping and routing service mentioned.</string>
+    <string name="price_update_title">Updating prices…</string>
+    <string name="source_price_archive">GitHub price archive (optional fallback) · MITECO / Roulez-Éco / MIMIT</string>
+    <string name="price_update_preparing">Preparing update…</string>
+    <string name="source_brand_logos">Brand logos: Wikimedia Commons / Simple Icons (public domain, CC0, CC BY and CC BY-SA)</string>
+    <string name="about_brand_logos">Brand names and logos are trademarks of their owners and are shown only to identify stations. Their use does not imply endorsement.</string>
+    <string name="about_brand_logo_credits">CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0/): Ballenoil, Petroprix and AGLA (Autopistero20502020); Petrol (Petrol); Pingo Doce (55polo55). CC BY 3.0 (creativecommons.org/licenses/by/3.0/): OZ Energia (OZ Energia). Cropped or scaled copies keep those licences. Details and links: BRAND_LOGOS.md.</string>
+    <string name="map_attribution_osm">Map data © OpenStreetMap contributors (ODbL)</string>
+    <string name="map_attribution_openmaptiles">Schema and tiles © OpenMapTiles (CC BY 4.0)</string>
+    <string name="map_attribution_openfreemap">Tiles: OpenFreeMap</string>
+    <string name="map_attribution_satellite_credit">Satellite imagery © Esri</string>
+    <string name="map_attribution_expand">Show map attribution</string>
+    <string name="map_attribution_collapse">Hide map attribution</string>
+    <string name="settings_show_map_prices">Show prices on the map</string>
+    <string name="settings_show_map_prices_summary">Shows the primary fuel price above each pin, including discounts.</string>
+    <string name="settings_show_brand_logos">Show brand logos</string>
+    <string name="settings_show_brand_logos_summary">Show the station logo on pins and station sheets instead of the generic pump icon</string>
 </resources>

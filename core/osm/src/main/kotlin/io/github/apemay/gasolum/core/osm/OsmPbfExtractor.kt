@@ -15,7 +15,8 @@ import java.io.InputStream
 import java.util.zip.InflaterInputStream
 
 /**
- * Extracts streets and places (`place=*`) from an `.osm.pbf` in **three passes**:
+ * Extracts streets, house-number addresses and places (`place=*`) from an
+ * `.osm.pbf` in **three passes**:
  *
  * 1. *ways* with `highway` + `name`: the required node ids are stored;
  * 2. nodes: only coordinates for those ids are kept, and `place` tags are captured;
@@ -46,7 +47,9 @@ class OsmPbfExtractor {
             for (group in block.primitivegroupList) {
                 for (way in group.waysList) {
                     ways++
-                    if (!hasTag(block, way, HIGHWAY) || !hasTag(block, way, NAME)) continue
+                    val isStreet = hasTag(block, way, HIGHWAY) && hasTag(block, way, NAME)
+                    val isAddress = hasTag(block, way, ADDR_HOUSENUMBER)
+                    if (!isStreet && !isAddress) continue
                     var ref = 0L
                     for (i in 0 until way.refsCount) {
                         ref += way.getRefs(i)
@@ -67,6 +70,7 @@ class OsmPbfExtractor {
                     }
                     val place = placeFrom(tags, lat, lon)
                     if (place != null) places.add(place)
+                    addressFrom(tags, lat, lon)?.let { places.add(it) }
                 }
                 for (node in group.nodesList) {
                     val lat = 1e-9 * (block.latOffset + block.granularity * node.lat)
@@ -83,6 +87,7 @@ class OsmPbfExtractor {
                     }
                     val place = placeFrom(tags, lat, lon)
                     if (place != null) places.add(place)
+                    addressFrom(tags, lat, lon)?.let { places.add(it) }
                 }
             }
         }
@@ -92,25 +97,40 @@ class OsmPbfExtractor {
         forEachBlock(file, onBytes = { report(3, it, places.size) }) { block ->
             for (group in block.primitivegroupList) {
                 for (way in group.waysList) {
-                    if (!hasTag(block, way, HIGHWAY)) continue
+                    if (!hasTag(block, way, HIGHWAY) && !hasTag(block, way, ADDR_HOUSENUMBER)) continue
                     val tags = wayTags(block, way)
-                    val name = tags[NAME] ?: continue
                     val centroid = centroid(way, coordinates) ?: continue
-                    places.add(
-                        OsmPlace(
-                            name = name,
-                            city = tags[CITY],
-                            kind = PlaceKind.STREET,
-                            latitude = centroid.first,
-                            longitude = centroid.second,
-                        ),
-                    )
-                    streets++
+                    val name = tags[NAME]
+                    if (hasTag(block, way, HIGHWAY) && name != null) {
+                        places.add(
+                            OsmPlace(
+                                name = name,
+                                city = tags[ADDR_CITY],
+                                kind = PlaceKind.STREET,
+                                latitude = centroid.first,
+                                longitude = centroid.second,
+                            ),
+                        )
+                        streets++
+                    }
+                    addressFrom(tags, centroid.first, centroid.second)?.let { places.add(it) }
                 }
             }
         }
         report(3, totalBytes, places.size)
         return places.distinctBy { "${it.name.lowercase()}|${it.latitude}|${it.longitude}" }
+    }
+
+    internal fun addressFrom(tags: Map<String, String>, lat: Double, lon: Double): OsmPlace? {
+        val number = tags[ADDR_HOUSENUMBER] ?: return null
+        val street = tags[ADDR_STREET] ?: tags[ADDR_PLACE] ?: return null
+        return OsmPlace(
+            name = "$street $number",
+            city = tags[ADDR_CITY] ?: tags[ADDR_TOWN] ?: tags[ADDR_VILLAGE],
+            kind = PlaceKind.ADDRESS,
+            latitude = lat,
+            longitude = lon,
+        )
     }
 
     private fun placeFrom(tags: Map<String, String>, lat: Double, lon: Double): OsmPlace? {
@@ -244,7 +264,12 @@ class OsmPbfExtractor {
         const val HIGHWAY = "highway"
         const val NAME = "name"
         const val PLACE = "place"
-        const val CITY = "addr:city"
+        const val ADDR_HOUSENUMBER = "addr:housenumber"
+        const val ADDR_STREET = "addr:street"
+        const val ADDR_PLACE = "addr:place"
+        const val ADDR_CITY = "addr:city"
+        const val ADDR_TOWN = "addr:town"
+        const val ADDR_VILLAGE = "addr:village"
         const val BUFFER_SIZE = 1 shl 16
     }
 }

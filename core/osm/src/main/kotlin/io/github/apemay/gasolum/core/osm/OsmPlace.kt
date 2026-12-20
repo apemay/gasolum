@@ -5,7 +5,7 @@
 package io.github.apemay.gasolum.core.osm
 
 /** Type of place indexed for offline search. */
-enum class PlaceKind { STREET, CITY, TOWN, VILLAGE, HAMLET, SUBURB, LOCALITY, ISLAND, OTHER }
+enum class PlaceKind { STREET, ADDRESS, CITY, TOWN, VILLAGE, HAMLET, SUBURB, LOCALITY, ISLAND, OTHER }
 
 /** Result of extracting the `.osm.pbf`. */
 data class OsmPlace(

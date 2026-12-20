@@ -67,8 +67,6 @@ import androidx.core.net.toUri
 
 private const val SOURCE_URL = "https://github.com/apemay/gasolum"
 private const val ISSUES_URL = "https://github.com/apemay/gasolum/issues"
-private const val KOFI_URL = "https://ko-fi.com/apemay"
-private const val GITHUB_SPONSORS_URL = "https://github.com/sponsors/apemay"
 
 @Composable
 fun OnboardingScreen() {
@@ -386,29 +384,7 @@ private fun SupportStep() {
         style = MaterialTheme.typography.bodyLarge,
     )
     Spacer(modifier = Modifier.height(14.dp))
-    Text(
-        text = stringResource(R.string.onboarding_support_donate),
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
-    )
-    Spacer(modifier = Modifier.height(8.dp))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SupportLinkCard(
-            title = stringResource(R.string.support_kofi_title),
-            subtitle = stringResource(R.string.support_kofi_subtitle),
-            iconRes = R.drawable.ic_coffee,
-            featured = true,
-            onClick = { openUrl(context, KOFI_URL) },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        SupportLinkCard(
-            title = stringResource(R.string.support_github_title),
-            subtitle = stringResource(R.string.support_github_subtitle),
-            iconRes = R.drawable.ic_favorite_filled,
-            featured = true,
-            onClick = { openUrl(context, GITHUB_SPONSORS_URL) },
-            modifier = Modifier.fillMaxWidth(),
-        )
         SupportLinkCard(
             title = stringResource(R.string.support_source_title),
             subtitle = stringResource(R.string.support_source_subtitle),
@@ -424,12 +400,6 @@ private fun SupportStep() {
             modifier = Modifier.fillMaxWidth(),
         )
     }
-    Spacer(modifier = Modifier.height(16.dp))
-    Text(
-        text = stringResource(R.string.onboarding_support_optional),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
 }
 
 @Composable

@@ -52,19 +52,10 @@
     <string name="refuel_monthly_chart">Troškovi po mjesecima</string>
     <string name="refuel_history">Povijest</string>
     <string name="refuel_edit">Uredi</string>
-    <string name="refuel_duplicate">Dupliciraj</string>
+    <string name="refuel_duplicate">Kopiraj</string>
     <string name="refuel_delete">Izbriši</string>
     <string name="refuel_delete_title">Izbriši tankanje</string>
     <string name="refuel_delete_body">Izbrisati ovo tankanje?</string>
-    <string name="savings_title">Procijenjena ušteda</string>
-    <string name="savings_reference_custom">U odnosu na tvoju referentnu cijenu: %1$s</string>
-    <string name="savings_reference_median">U odnosu na lokalni medijan: %1$s</string>
-    <string name="savings_price_difference">Razlika u cijeni: %1$s €/%2$s</string>
-    <string name="savings_gross">Procijenjena ušteda: %1$s</string>
-    <string name="savings_detour_cost">Trošak goriva za obilazak: %1$s</string>
-    <string name="savings_net">Procijenjena neto ušteda: %1$s</string>
-    <string name="savings_missing_consumption">Postavi potrošnju u podacima vozila za izračun troška obilaska.</string>
-    <string name="savings_missing_quantity">Postavi količinu po tankanju u podacima vozila za procjenu uštede.</string>
     <string name="settings_osm_facilities">Provjeri usluge pri otvaranju postaje</string>
     <string name="settings_osm_facilities_summary">Pri otvaranju kartice šalje koordinate postaje vanjskim poslužiteljima.</string>
     <string name="osm_facilities_title">Podaci OpenStreetMap</string>
@@ -92,4 +83,15 @@
     <string name="vehicles_hint">Aktivno vozilo određuje glavno gorivo aplikacije i koristi se za izračun ruta i ušteda.</string>
     <string name="vehicles_manage">Upravljaj</string>
     <string name="vehicle_add">Dodaj vozilo</string>
+    <string name="savings_vs_median">%1$s €/%2$s u odnosu na lokalnu medijanu (%3$s)</string>
+    <string name="savings_vs_reference">%1$s €/%2$s u odnosu na vašu referentnu cijenu (%3$s)</string>
+    <string name="savings_positive">%1$s € procijenjene uštede (%2$s)</string>
+    <string name="savings_negative">%1$s € procijenjenog dodatnog troška (%2$s)</string>
+    <string name="savings_zero">%1$s € procijenjene razlike (%2$s)</string>
+    <string name="savings_standard_tank">spremnik od %1$s l</string>
+    <string name="price_history_title">Povijest cijena · posljednjih %1$d dana</string>
+    <string name="price_history_loading">Učitavanje povijesti cijena…</string>
+    <string name="price_history_none">Još nema povijesnih cijena.</string>
+    <string name="price_history_unavailable">Povijest cijena još nije dostupna za ovu zemlju.</string>
+    <string name="refuel_more_actions">Više radnji</string>
 </resources>

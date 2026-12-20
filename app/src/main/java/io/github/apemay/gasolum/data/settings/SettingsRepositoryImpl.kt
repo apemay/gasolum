@@ -70,6 +70,7 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
             preferences[THEME] = updated.themeMode.name
             preferences[LANGUAGE] = updated.languageTag.orEmpty()
             preferences[ONLINE_SEARCH] = updated.onlineSearch
+            preferences[SEARCH_ONLY_COUNTRIES] = updated.searchOnlySelectedCountries
             preferences[ONBOARDING] = updated.onboardingDone
             preferences[APP_TOUR_COMPLETED] = updated.appTourCompleted
             preferences[MAP_THEME] = updated.mapTheme.name
@@ -81,6 +82,8 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
             preferences[HIDE_OVER_LIMIT] = updated.hideOverLimitStations
             preferences[OSM_FACILITIES] = updated.osmFacilitiesEnabled
             preferences[PRICE_RANKING_ALL_COUNTRIES] = updated.priceRankingAllCountries
+            preferences[SHOW_MAP_PRICES] = updated.showMapPrices
+            preferences[SHOW_BRAND_LOGOS] = updated.showBrandLogos
             preferences[VEHICLES] = Json.encodeToString(updated.vehicles)
             preferences[ACTIVE_VEHICLE_ID] = updated.activeVehicleId.orEmpty()
             preferences[DISCOUNTS_ENABLED] = updated.discountsEnabled
@@ -144,15 +147,19 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         themeMode = ThemeMode.entries.firstOrNull { it.name == this[THEME] } ?: ThemeMode.SYSTEM,
         languageTag = this[LANGUAGE]?.takeIf { it.isNotBlank() },
         onlineSearch = this[ONLINE_SEARCH] ?: true,
+        searchOnlySelectedCountries = this[SEARCH_ONLY_COUNTRIES] ?: true,
         osmFacilitiesEnabled = this[OSM_FACILITIES] ?: false,
         priceRankingAllCountries = this[PRICE_RANKING_ALL_COUNTRIES] ?: false,
+        showMapPrices = this[SHOW_MAP_PRICES] ?: false,
+        showBrandLogos = this[SHOW_BRAND_LOGOS] ?: true,
         onboardingDone = this[ONBOARDING] ?: false,
         appTourCompleted = this[APP_TOUR_COMPLETED] ?: false,
         useDynamicColor = this[DYNAMIC_COLOR] ?: false,
         routeRadiusKm = this[ROUTE_RADIUS] ?: 5,
         routeMaxDetourMinutes = this[ROUTE_DETOUR] ?: 5,
         routeDetourCount = this[ROUTE_DETOUR_COUNT]
-            ?.takeIf { it in AppSettings.ROUTE_DETOUR_COUNT_OPTIONS } ?: 10,
+            ?.takeIf { it in AppSettings.ROUTE_DETOUR_COUNT_OPTIONS }
+            ?: 25,
         hideUnreachableStations = this[HIDE_UNREACHABLE] ?: true,
         hideOverLimitStations = this[HIDE_OVER_LIMIT] ?: false,
         mapTheme = when (this[MAP_THEME]) {
@@ -197,6 +204,7 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         val THEME = stringPreferencesKey("theme_mode")
         val LANGUAGE = stringPreferencesKey("language_tag")
         val ONLINE_SEARCH = booleanPreferencesKey("online_search")
+        val SEARCH_ONLY_COUNTRIES = booleanPreferencesKey("search_only_selected_countries")
         val ONBOARDING = booleanPreferencesKey("onboarding_done")
         val APP_TOUR_COMPLETED = booleanPreferencesKey("app_tour_completed")
         val MAP_THEME = stringPreferencesKey("map_theme")
@@ -208,6 +216,8 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         val HIDE_OVER_LIMIT = booleanPreferencesKey("hide_over_limit_stations")
         val OSM_FACILITIES = booleanPreferencesKey("osm_facilities_enabled")
         val PRICE_RANKING_ALL_COUNTRIES = booleanPreferencesKey("price_ranking_all_countries")
+        val SHOW_MAP_PRICES = booleanPreferencesKey("show_map_prices")
+        val SHOW_BRAND_LOGOS = booleanPreferencesKey("show_brand_logos")
         val VEHICLES = stringPreferencesKey("vehicles")
         val ACTIVE_VEHICLE_ID = stringPreferencesKey("active_vehicle_id")
         val DISCOUNTS_ENABLED = booleanPreferencesKey("discounts_enabled")

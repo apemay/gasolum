@@ -8,10 +8,10 @@ import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import io.github.apemay.gasolum.core.domain.Country
-import io.github.apemay.gasolum.core.domain.RefreshPricesUseCase
 import io.github.apemay.gasolum.core.domain.SettingsRepository
 import io.github.apemay.gasolum.core.domain.SnapshotStore
 import io.github.apemay.gasolum.core.domain.StationRepository
+import io.github.apemay.gasolum.data.refresh.PriceRefreshManager
 import org.koin.core.component.KoinComponent
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -29,7 +29,7 @@ class PriceRefreshWorker(
 ) : CoroutineWorker(appContext, params), KoinComponent {
 
     override suspend fun doWork(): Result {
-        val refresher: RefreshPricesUseCase = get()
+        val refresher: PriceRefreshManager = get()
         val stations: StationRepository = get()
         val snapshots: SnapshotStore = get()
         val settings: SettingsRepository = get()

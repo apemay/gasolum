@@ -4,6 +4,13 @@ package io.github.apemay.gasolum.ui
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.border
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
@@ -65,6 +72,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -91,6 +99,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -98,6 +107,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -108,6 +119,7 @@ import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
 import io.github.apemay.gasolum.core.domain.GeoMath
 import io.github.apemay.gasolum.core.domain.GeoPoint
 import io.github.apemay.gasolum.core.domain.PlaceResult
+import io.github.apemay.gasolum.core.domain.favoriteLocationDisplayName
 import io.github.apemay.gasolum.core.domain.favoriteLocationId
 import io.github.apemay.gasolum.core.domain.officialName
 import io.github.apemay.gasolum.core.domain.OpenFilter
@@ -122,7 +134,8 @@ import io.github.apemay.gasolum.ui.home.StationSort
 import io.github.apemay.gasolum.ui.components.DiscountQuickButton
 import io.github.apemay.gasolum.ui.components.DiscountRuleDialog
 import io.github.apemay.gasolum.ui.components.FieldIcon
-import io.github.apemay.gasolum.ui.components.PriceLegendButton
+import io.github.apemay.gasolum.ui.components.DetourProgressBar
+import io.github.apemay.gasolum.ui.components.PriceRefreshBar
 import io.github.apemay.gasolum.ui.components.PriceLegendSheet
 import io.github.apemay.gasolum.ui.components.MapPickOverlay
 import io.github.apemay.gasolum.ui.components.StationDetailsSheet
@@ -202,6 +215,7 @@ fun HomeScreen(
         viewModel.reloadNavigation()
     }
     var selected by remember { mutableStateOf<Station?>(null) }
+    var routeDetourBusy by remember { mutableStateOf(false) }
     var discountStation by remember { mutableStateOf<Station?>(null) }
     var renameTarget by remember { mutableStateOf<FavoriteRenameTarget?>(null) }
     var refuelStation by remember { mutableStateOf<Station?>(null) }
@@ -214,6 +228,17 @@ fun HomeScreen(
     var searchFocused by remember { mutableStateOf(false) }
     var searchBounds by remember { mutableStateOf<Rect?>(null) }
     val listedStations = displayedStations(state.stations, mapBounds, state.center)
+    val selectedStation = selected?.let { current ->
+        state.stations.firstOrNull { it.id == current.id } ?: current
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.refreshIfStale()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val density = LocalDensity.current
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -310,13 +335,14 @@ fun HomeScreen(
                     onTourTarget = { step, bounds -> tourTargets[step] = bounds },
                 )
                 if (mode == HomeMode.NEARBY) {
+                    val centerFavorite = state.center?.let { point ->
+                        state.favoriteLocations.firstOrNull { it.id == favoriteLocationId(point) }
+                    }
                     HomeHeader(
                         state = state,
-                        onQueryChange = viewModel::onSearchQueryChange,
-                        onClearQuery = { viewModel.onSearchQueryChange("") },
-                        isFavorite = state.center?.let { point ->
-                            state.favoriteLocations.any { it.id == favoriteLocationId(point) }
-                        } == true,
+                        onQueryChange = { query -> viewModel.onSearchQueryChange(query, mapCenter) },
+                        onClearQuery = { viewModel.onSearchQueryChange("", mapCenter) },
+                        isFavorite = centerFavorite != null,
                         onToggleFavorite = {
                             state.center?.let { point ->
                                 val id = favoriteLocationId(point)
@@ -325,6 +351,16 @@ fun HomeScreen(
                                 } else {
                                     viewModel.toggleFavoriteLocation(point, state.searchQuery)
                                 }
+                            }
+                        },
+                        onRenameFavorite = centerFavorite?.let { favorite ->
+                            {
+                                renameTarget = FavoriteRenameTarget(
+                                    kind = FavoriteKind.Location,
+                                    id = favorite.id,
+                                    officialName = favorite.name,
+                                    currentName = favorite.customName.orEmpty(),
+                                )
                             }
                         },
                         active = searchFocused,
@@ -355,6 +391,7 @@ fun HomeScreen(
                     onToggleFavorites = { toggleFavoriteFilter() },
                     onShowRouteMap = { showRouteList = false },
                     freshnessAgeMinutes = state.freshnessAgeMinutes,
+                    onDetourBusyChanged = { routeDetourBusy = it },
                     bar = { status, progress, done, total, visibleStations ->
                         val busy = status == RouteStatus.Downloading || status == RouteStatus.Calculating
                         CommonBar(
@@ -387,7 +424,7 @@ fun HomeScreen(
                             onTourTarget = { step, bounds -> tourTargets[step] = bounds },
                         )
                     },
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.weight(1f),
                 )
             } else {
                 CommonBar(
@@ -416,7 +453,7 @@ fun HomeScreen(
                 } == true
                 val showSearchArea = showMap && mode == HomeMode.NEARBY &&
                     !pickingOnMap && !searchFocused && movedFromSelection
-                Box(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.weight(1f)) {
                     if (showMap) {
                         StationMapView(
                             stations = state.stations,
@@ -427,6 +464,8 @@ fun HomeScreen(
                             priceTiersByCountry = state.priceTiersByCountry,
                             countries = state.countries,
                             radiusMetres = state.center?.let { state.radiusKm * 1000 },
+                            showPrices = state.showMapPrices,
+                            showBrandLogos = state.showBrandLogos,
                             onSelectStation = { selected = it },
                             onMapTap = { /* only explicit search / pick-on-map changes the center */ },
                             initialCenter = mapViews[MapViewMode.valueOf(mode.name)],
@@ -435,6 +474,7 @@ fun HomeScreen(
                             onFocusConsumed = { mapFocus = null },
                             favoritesOnly = state.favoritesOnly,
                             onToggleFavorites = { toggleFavoriteFilter() },
+                            onOpenLegend = { showLegend = true },
                             onCenterChanged = { mapCenter = it },
                             onCameraChanged = { point, zoom ->
                                 mapCenter = point
@@ -448,10 +488,6 @@ fun HomeScreen(
                                 }
                             },
                             modifier = Modifier.fillMaxSize(),
-                        )
-                        PriceLegendButton(
-                            onClick = { showLegend = true },
-                            modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
                         )
                         if (pickingOnMap) {
                             MapPickOverlay(
@@ -507,6 +543,24 @@ fun HomeScreen(
                     }
                 }
             }
+            AnimatedVisibility(
+                visible = state.priceRefresh.running,
+                enter = expandVertically(expandFrom = Alignment.Bottom) +
+                    slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                exit = shrinkVertically(shrinkTowards = Alignment.Bottom) +
+                    slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+            ) {
+                PriceRefreshBar(state = state.priceRefresh)
+            }
+            AnimatedVisibility(
+                visible = mode == HomeMode.ROUTE && routeDetourBusy,
+                enter = expandVertically(expandFrom = Alignment.Bottom) +
+                    slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                exit = shrinkVertically(shrinkTowards = Alignment.Bottom) +
+                    slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+            ) {
+                DetourProgressBar()
+            }
         }
     }
 
@@ -530,7 +584,7 @@ fun HomeScreen(
                     viewModel.onPlaceSelected(
                         PlaceResult(
                             id = 0,
-                            name = favorite.name,
+                            name = favoriteLocationDisplayName(favorite.customName, favorite.name),
                             city = null,
                             kind = "favorite",
                             latitude = favorite.latitude,
@@ -578,7 +632,7 @@ fun HomeScreen(
         }
     }
 
-    selected?.let { station ->
+    selectedStation?.let { station ->
         ModalBottomSheet(
             onDismissRequest = { selected = null },
             sheetState = rememberModalBottomSheetState(),
@@ -611,6 +665,7 @@ fun HomeScreen(
                 },
                 activeVehicle = state.activeVehicle,
                 osmDetailsEnabled = state.osmFacilitiesEnabled,
+                showBrandLogos = state.showBrandLogos,
                 onNavigate = { viewModel.openStation(station) },
                 onAddRefuel = { refuelStation = station },
                 onConfigureDiscount = {
@@ -692,6 +747,14 @@ fun HomeScreen(
         onDismiss = { renameTarget = null },
         onSave = { target, name ->
             favoriteRemoval.renameFavorite(target, name)
+            if (target.kind == FavoriteKind.Location) {
+                val display = name.trim().ifEmpty { target.officialName }
+                state.center?.let { center ->
+                    if (favoriteLocationId(center) == target.id) {
+                        viewModel.setSelectedLocationName(display)
+                    }
+                }
+            }
             renameTarget = null
         },
     )
@@ -706,7 +769,7 @@ fun HomeScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun SearchConditionsPanel(
     state: HomeUiState,
@@ -719,128 +782,103 @@ private fun SearchConditionsPanel(
     onRouteDetourCount: (Int) -> Unit,
     onHideOverLimit: (Boolean) -> Unit,
 ) {
-    Box(modifier = Modifier.fillMaxSize().zIndex(20f)) {
-        Box(
+    ModalBottomSheet(
+        onDismissRequest = onClose,
+        sheetState = rememberModalBottomSheetState(),
+        dragHandle = null,
+    ) {
+        Column(
             modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
-                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
-                    onClose()
-                },
-        )
-        Surface(
-            shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-            color = MaterialTheme.colorScheme.surface,
-            shadowElevation = 12.dp,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .heightIn(max = 420.dp),
+                .heightIn(max = 420.dp)
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 12.dp),
         ) {
-            Column(
+            Box(
                 modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .navigationBarsPadding()
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .padding(top = 2.dp, bottom = 2.dp)
-                        .size(width = 36.dp, height = 4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(MaterialTheme.colorScheme.outlineVariant)
-                        .align(Alignment.CenterHorizontally),
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(
-                            if (route) R.string.route_conditions_title else R.string.search_conditions_title,
-                        ),
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.weight(1f),
-                    )
-                    IconButton(onClick = onClose, modifier = Modifier.size(32.dp)) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_close),
-                            contentDescription = stringResource(R.string.common_close),
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
-                if (route) {
-                    Text(
-                        text = stringResource(R.string.settings_route_radius),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
-                    )
-                    SegmentedOptions(
-                        options = listOf("1", "3", "5", "10", "25").map { it to it },
-                        selected = state.routeRadiusKm.toString(),
-                        onSelect = { onRouteRadius(it.toInt()) },
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_route_detour_minutes),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
-                    )
-                    SegmentedOptions(
-                        options = listOf(
-                            "1" to "1",
-                            "3" to "3",
-                            "5" to "5",
-                            "10" to "10",
-                            "0" to stringResource(R.string.settings_route_all),
-                        ),
-                        selected = state.routeMaxDetourMinutes.toString(),
-                        onSelect = { onRouteDetour(it.toInt()) },
-                    )
-                    DetourCountSelector(
-                        selected = state.routeDetourCount,
-                        onSelect = onRouteDetourCount,
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalPadding = 0.dp,
-                    )
-                    SwitchRow(
-                        title = stringResource(R.string.settings_hide_over_limit),
-                        summary = stringResource(R.string.settings_hide_over_limit_summary),
-                        checked = state.hideOverLimitStations,
-                        onCheckedChange = onHideOverLimit,
-                        horizontalPadding = 0.dp,
-                    )
-                } else {
-                    Text(
-                        text = stringResource(R.string.settings_radius_km),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
-                    )
-                    SegmentedOptions(
-                        options = AppSettings.RADIUS_OPTIONS.map { it.toString() to it.toString() },
-                        selected = state.radiusKm.toString(),
-                        onSelect = { onRadius(it.toInt()) },
-                    )
-                }
+                    .padding(top = 6.dp, bottom = 2.dp)
+                    .size(width = 36.dp, height = 4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(MaterialTheme.colorScheme.outlineVariant)
+                    .align(Alignment.CenterHorizontally),
+            )
+            Text(
+                text = stringResource(
+                    if (route) R.string.route_conditions_title else R.string.search_conditions_title,
+                ),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            if (route) {
                 Text(
-                    text = stringResource(R.string.station_status_filter),
+                    text = stringResource(R.string.settings_route_radius),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+                )
+                SegmentedOptions(
+                    options = listOf("1", "3", "5", "10", "25").map { it to it },
+                    selected = state.routeRadiusKm.toString(),
+                    onSelect = { onRouteRadius(it.toInt()) },
+                )
+                Text(
+                    text = stringResource(R.string.settings_route_detour_minutes),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
                 )
                 SegmentedOptions(
                     options = listOf(
-                        OpenFilter.ALL.name to stringResource(R.string.open_filter_all),
-                        OpenFilter.OPEN.name to stringResource(R.string.open_filter_open),
-                        OpenFilter.CLOSED.name to stringResource(R.string.open_filter_closed),
+                        "1" to "1",
+                        "3" to "3",
+                        "5" to "5",
+                        "10" to "10",
+                        "0" to stringResource(R.string.settings_route_all),
                     ),
-                    selected = state.openFilter.name,
-                    onSelect = { value -> onOpenFilter(OpenFilter.valueOf(value)) },
+                    selected = state.routeMaxDetourMinutes.toString(),
+                    onSelect = { onRouteDetour(it.toInt()) },
+                )
+                DetourCountSelector(
+                    selected = state.routeDetourCount,
+                    onSelect = onRouteDetourCount,
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalPadding = 0.dp,
+                )
+                SwitchRow(
+                    title = stringResource(R.string.settings_hide_over_limit),
+                    summary = stringResource(R.string.settings_hide_over_limit_summary),
+                    checked = state.hideOverLimitStations,
+                    onCheckedChange = onHideOverLimit,
+                    horizontalPadding = 0.dp,
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.settings_radius_km),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+                )
+                SegmentedOptions(
+                    options = AppSettings.RADIUS_OPTIONS.map { it.toString() to it.toString() },
+                    selected = state.radiusKm.toString(),
+                    onSelect = { onRadius(it.toInt()) },
                 )
             }
+            Text(
+                text = stringResource(R.string.station_status_filter),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+            )
+            SegmentedOptions(
+                options = listOf(
+                    OpenFilter.ALL.name to stringResource(R.string.open_filter_all),
+                    OpenFilter.OPEN.name to stringResource(R.string.open_filter_open),
+                    OpenFilter.CLOSED.name to stringResource(R.string.open_filter_closed),
+                ),
+                selected = state.openFilter.name,
+                onSelect = { value -> onOpenFilter(OpenFilter.valueOf(value)) },
+            )
         }
     }
 }
@@ -872,6 +910,7 @@ private fun HomeHeader(
     onClearQuery: () -> Unit,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
+    onRenameFavorite: (() -> Unit)? = null,
     active: Boolean,
     onFocusChanged: (Boolean) -> Unit,
     onBounds: (Rect) -> Unit,
@@ -911,6 +950,13 @@ private fun HomeHeader(
                             horizontalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
                             if (state.placeSelected && state.center != null) {
+                                if (isFavorite && onRenameFavorite != null) {
+                                    FieldIcon(
+                                        iconRes = R.drawable.ic_edit,
+                                        description = stringResource(R.string.profile_rename_edit),
+                                        onClick = onRenameFavorite,
+                                    )
+                                }
                                 FieldIcon(
                                     iconRes = if (isFavorite) R.drawable.ic_favorite_filled
                                     else R.drawable.ic_favorite_border,

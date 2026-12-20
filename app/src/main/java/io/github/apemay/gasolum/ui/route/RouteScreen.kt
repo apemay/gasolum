@@ -105,6 +105,7 @@ import io.github.apemay.gasolum.core.domain.PriceTiers
 import io.github.apemay.gasolum.core.domain.GeoMath
 import io.github.apemay.gasolum.core.domain.GeoPoint
 import io.github.apemay.gasolum.core.domain.PlaceResult
+import io.github.apemay.gasolum.core.domain.favoriteLocationDisplayName
 import io.github.apemay.gasolum.core.domain.favoriteLocationId
 import io.github.apemay.gasolum.core.domain.favoriteRouteId
 import io.github.apemay.gasolum.core.domain.officialName
@@ -147,7 +148,6 @@ import io.github.apemay.gasolum.ui.components.PlaceField
 import io.github.apemay.gasolum.ui.components.MapControl
 import io.github.apemay.gasolum.ui.components.DiscountRuleDialog
 import io.github.apemay.gasolum.ui.components.MapAttribution
-import io.github.apemay.gasolum.ui.components.PriceLegendButton
 import io.github.apemay.gasolum.ui.components.PriceLegendSheet
 import io.github.apemay.gasolum.ui.map.CountryMask
 import io.github.apemay.gasolum.ui.map.COLOR_VERY_CHEAP
@@ -162,11 +162,19 @@ import io.github.apemay.gasolum.ui.map.PIN_VERY_EXPENSIVE
 import io.github.apemay.gasolum.ui.map.PIN_EXPENSIVE
 import io.github.apemay.gasolum.ui.map.PIN_MID
 import io.github.apemay.gasolum.ui.map.PIN_NEUTRAL
+import io.github.apemay.gasolum.ui.map.BRAND_LOGO_PROPERTY
+import io.github.apemay.gasolum.ui.map.addBrandLogoLayer
+import io.github.apemay.gasolum.ui.map.addMapPriceLabel
+import io.github.apemay.gasolum.ui.map.updateMapPriceLabelLayer
+import io.github.apemay.gasolum.ui.map.updateCurrentLocationMarker
+import io.github.apemay.gasolum.ui.map.ensureBrandLogoImages
 import io.github.apemay.gasolum.ui.map.markerBitmap
 import io.github.apemay.gasolum.ui.map.pinBitmap
+import io.github.apemay.gasolum.ui.branding.BrandLogos
 import io.github.apemay.gasolum.ui.components.MapControls
 import io.github.apemay.gasolum.ui.components.MapZoomControls
 import io.github.apemay.gasolum.ui.formatDistance
+import io.github.apemay.gasolum.ui.formatFuelPrice
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -176,29 +184,39 @@ fun RouteScreen(
     onToggleFavorites: (() -> Unit)? = null,
     onShowRouteMap: (() -> Unit)? = null,
     freshnessAgeMinutes: Long? = null,
+    onDetourBusyChanged: (Boolean) -> Unit = {},
     bar: (@Composable (RouteStatus, Int, Int, Int, Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: RouteViewModel = viewModel(factory = routeViewModelFactory())
     val state by viewModel.state.collectAsState()
+    val showMapPrices = state.showMapPrices
+    val detouring = state.detouring
+    LaunchedEffect(detouring) { onDetourBusyChanged(detouring) }
+    DisposableEffect(Unit) { onDispose { onDetourBusyChanged(false) } }
     val settingsViewModel: SettingsViewModel = viewModel(factory = settingsViewModelFactory())
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val favoriteRemoval = rememberFavoriteRemovalController(snackbarHostState, scope)
     val refuelViewModel: RefuelViewModel = viewModel(factory = refuelViewModelFactory())
     var refuelStation by remember { mutableStateOf<Station?>(null) }
-    val originFavorite = state.origin?.let { point ->
-        state.favoriteLocations.any { it.id == favoriteLocationId(point) }
-    } == true
-    val destinationFavorite = state.destination?.let { point ->
-        state.favoriteLocations.any { it.id == favoriteLocationId(point) }
-    } == true
+    val originFavoriteLocation = state.origin?.let { point ->
+        state.favoriteLocations.firstOrNull { it.id == favoriteLocationId(point) }
+    }
+    val destinationFavoriteLocation = state.destination?.let { point ->
+        state.favoriteLocations.firstOrNull { it.id == favoriteLocationId(point) }
+    }
+    val originFavorite = originFavoriteLocation != null
+    val destinationFavorite = destinationFavoriteLocation != null
     val routeFavorite = state.origin?.let { origin ->
         state.destination?.let { destination ->
             state.favoriteRoutes.any { it.id == favoriteRouteId(origin, destination) }
         }
     } == true
     var selectedStation by remember { mutableStateOf<Station?>(null) }
+    val freshSelectedStation = selectedStation?.let { current ->
+        state.rows.firstOrNull { it.station.id == current.id }?.station ?: current
+    }
     var discountStation by remember { mutableStateOf<Station?>(null) }
     var renameTarget by remember { mutableStateOf<FavoriteRenameTarget?>(null) }
     var focusedField by remember { mutableStateOf<PickMode?>(null) }
@@ -229,12 +247,22 @@ fun RouteScreen(
     LaunchedEffect(state.origin, state.destination, routeViewportLoaded, state.navigationRestored) {
         if (!routeViewportLoaded || !state.navigationRestored) return@LaunchedEffect
         val current = state.origin to state.destination
-        if (lastRouteEndpoints == null) {
+        val previous = lastRouteEndpoints
+        if (previous == null) {
             lastRouteEndpoints = current
-        } else if (current != lastRouteEndpoints) {
-            routeViewport = null
-            lastRouteEndpoints = current
+            return@LaunchedEffect
         }
+        if (current == previous) return@LaunchedEffect
+        val removedEndpoint = (previous.first != null && current.first == null) ||
+            (previous.second != null && current.second == null)
+        // Clearing an endpoint must not reset the camera. Keep the view the
+        // user is looking at; replacing an endpoint still re-frames the route.
+        routeViewport = if (removedEndpoint) {
+            mapCenter?.let { MapViewport(center = it, zoom = mapZoom) } ?: routeViewport
+        } else {
+            null
+        }
+        lastRouteEndpoints = current
     }
     LaunchedEffect(mapCenter, mapZoom) {
         val center = mapCenter ?: return@LaunchedEffect
@@ -293,69 +321,99 @@ fun RouteScreen(
                 .padding(top = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            PlaceField(
-                value = state.originQuery,
-                onValueChange = viewModel::onOriginQueryChange,
-                placeholder = stringResource(R.string.route_origin),
-                modifier = Modifier.fillMaxWidth().onGloballyPositioned { originBounds = it.boundsInRoot() },
-                shape = if (focusedField == PickMode.Origin) {
-                    RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
-                } else {
-                    MaterialTheme.shapes.medium
-                },
-                onFocus = { viewModel.setActiveField(PickMode.Origin) },
-                onFocusChange = { focused ->
-                    if (focused) {
-                        viewModel.cancelMapPick()
-                        focusedField = PickMode.Origin
-                    }
-                },
-                leading = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_origin),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PlaceField(
+                    value = state.originQuery,
+                    onValueChange = { query ->
+                        viewModel.onOriginQueryChange(query, mapCenter ?: state.userLocation ?: state.origin)
+                    },
+                    placeholder = stringResource(R.string.route_origin),
+                    modifier = Modifier.weight(1f).onGloballyPositioned { originBounds = it.boundsInRoot() },
+                    shape = if (focusedField == PickMode.Origin) {
+                        RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+                    } else {
+                        MaterialTheme.shapes.medium
+                    },
+                    onFocus = { viewModel.setActiveField(PickMode.Origin) },
+                    onFocusChange = { focused ->
+                        if (focused) {
+                            viewModel.cancelMapPick()
+                            focusedField = PickMode.Origin
+                        }
+                    },
+                    leading = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_origin),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                    trailing = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            originFavoriteLocation?.let { favorite ->
+                                FieldIcon(
+                                    iconRes = R.drawable.ic_edit,
+                                    description = stringResource(R.string.profile_rename_edit),
+                                    onClick = {
+                                        renameTarget = FavoriteRenameTarget(
+                                            kind = FavoriteKind.Location,
+                                            id = favorite.id,
+                                            officialName = favorite.name,
+                                            currentName = favorite.customName.orEmpty(),
+                                        )
+                                    },
+                                )
+                            }
+                            state.origin?.let { point ->
+                                FieldIcon(
+                                    iconRes = if (originFavorite) R.drawable.ic_favorite_filled
+                                    else R.drawable.ic_favorite_border,
+                                    description = stringResource(
+                                        if (originFavorite) R.string.station_favorite_remove
+                                        else R.string.station_favorite_add,
+                                    ),
+                                    onClick = {
+                                        if (originFavorite) {
+                                            favoriteRemoval.removeFavoriteLocation(favoriteLocationId(point))
+                                        } else {
+                                            viewModel.toggleFavoriteLocation(point, state.originQuery)
+                                        }
+                                    },
+                                )
+                            }
+                            if (state.originQuery.isNotEmpty()) {
+                                FieldIcon(
+                                    iconRes = R.drawable.ic_close,
+                                    description = stringResource(R.string.search_clear),
+                                    onClick = viewModel::clearOrigin,
+                                )
+                            }
+                        }
+                    },
+                )
+                if (state.origin != null && state.destination != null) {
+                    FieldIcon(
+                        iconRes = R.drawable.ic_swap,
+                        description = stringResource(R.string.route_swap_origin_destination),
+                        onClick = viewModel::swapOriginDestination,
                     )
-                },
-                trailing = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        state.origin?.let { point ->
-                            FieldIcon(
-                                iconRes = if (originFavorite) R.drawable.ic_favorite_filled
-                                else R.drawable.ic_favorite_border,
-                                description = stringResource(
-                                    if (originFavorite) R.string.station_favorite_remove
-                                    else R.string.station_favorite_add,
-                                ),
-                                onClick = {
-                                    if (originFavorite) {
-                                        favoriteRemoval.removeFavoriteLocation(favoriteLocationId(point))
-                                    } else {
-                                        viewModel.toggleFavoriteLocation(point, state.originQuery)
-                                    }
-                                },
-                            )
-                        }
-                        if (state.originQuery.isNotEmpty()) {
-                            FieldIcon(
-                                iconRes = R.drawable.ic_close,
-                                description = stringResource(R.string.search_clear),
-                                onClick = viewModel::clearOrigin,
-                            )
-                        }
-                    }
-                },
-            )
+                }
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 PlaceField(
                     value = state.destinationQuery,
-                    onValueChange = viewModel::onDestinationQueryChange,
+                    onValueChange = { query ->
+                    viewModel.onDestinationQueryChange(query, mapCenter ?: state.userLocation ?: state.origin)
+                },
                     placeholder = stringResource(R.string.route_destination),
                     modifier = Modifier
                         .weight(1f)
@@ -384,6 +442,20 @@ fun RouteScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
+                            destinationFavoriteLocation?.let { favorite ->
+                                FieldIcon(
+                                    iconRes = R.drawable.ic_edit,
+                                    description = stringResource(R.string.profile_rename_edit),
+                                    onClick = {
+                                        renameTarget = FavoriteRenameTarget(
+                                            kind = FavoriteKind.Location,
+                                            id = favorite.id,
+                                            officialName = favorite.name,
+                                            currentName = favorite.customName.orEmpty(),
+                                        )
+                                    },
+                                )
+                            }
                             state.destination?.let { point ->
                                 FieldIcon(
                                     iconRes = if (destinationFavorite) R.drawable.ic_favorite_filled
@@ -489,6 +561,8 @@ fun RouteScreen(
                 countries = state.countries,
                 fuel = state.fuel,
                 priceTiersByCountry = state.priceTiersByCountry,
+                showMapPrices = showMapPrices,
+                showBrandLogos = state.showBrandLogos,
                 onSelectStation = { openStationDetails(it) },
                 onTap = { /* only the origin/destination menu changes the route */ },
                 myLocation = state.userLocation,
@@ -515,7 +589,7 @@ fun RouteScreen(
         PriceLegendSheet(onDismiss = { showLegend = false })
     }
 
-    selectedStation?.let { station ->
+    freshSelectedStation?.let { station ->
         ModalBottomSheet(
             onDismissRequest = { selectedStation = null },
             sheetState = rememberModalBottomSheetState(),
@@ -551,6 +625,7 @@ fun RouteScreen(
                 },
                 activeVehicle = state.activeVehicle,
                 osmDetailsEnabled = state.osmFacilitiesEnabled,
+                showBrandLogos = state.showBrandLogos,
                 onNavigate = { viewModel.openStation(station) },
                 onAddRefuel = { refuelStation = station },
                 onConfigureDiscount = {
@@ -616,7 +691,7 @@ fun RouteScreen(
             onFavoriteSelected = { favorite ->
                 val place = PlaceResult(
                     id = 0,
-                    name = favorite.name,
+                    name = favoriteLocationDisplayName(favorite.customName, favorite.name),
                     city = null,
                     kind = "favorite",
                     latitude = favorite.latitude,
@@ -661,6 +736,15 @@ fun RouteScreen(
         onDismiss = { renameTarget = null },
         onSave = { target, name ->
             favoriteRemoval.renameFavorite(target, name)
+            if (target.kind == FavoriteKind.Location) {
+                val display = name.trim().ifEmpty { target.officialName }
+                if (state.origin?.let { favoriteLocationId(it) } == target.id) {
+                    viewModel.setOriginName(display)
+                }
+                if (state.destination?.let { favoriteLocationId(it) } == target.id) {
+                    viewModel.setDestinationName(display)
+                }
+            }
             renameTarget = null
         },
     )
@@ -922,6 +1006,8 @@ private fun PickMap(
     countries: Set<Country>,
     fuel: FuelType,
     priceTiersByCountry: Map<Country, Map<FuelType, PriceTiers?>>,
+    showMapPrices: Boolean = false,
+    showBrandLogos: Boolean = true,
     onSelectStation: (Station) -> Unit,
     onTap: (GeoPoint) -> Unit,
     myLocation: GeoPoint?,
@@ -1024,13 +1110,15 @@ private fun PickMap(
 
     LaunchedEffect(
         loadedStyle, origin, destination, route, stations, candidates, overLimitStations,
-        countries, fuel, priceTiersByCountry, satellite, primary, onPrimary,
+        countries, fuel, priceTiersByCountry, satellite, primary, onPrimary, showMapPrices,
+        showBrandLogos, myLocation,
     ) {
         val style = loadedStyle ?: return@LaunchedEffect
         runCatching {
             updatePoints(
                 context, style, origin, destination, route, stations, candidates, overLimitStations,
-                countries, fuel, priceTiersByCountry, satellite, primary, onPrimary,
+                countries, fuel, priceTiersByCountry, satellite, primary, onPrimary, showMapPrices,
+                showBrandLogos, myLocation,
             )
         }
     }
@@ -1070,10 +1158,6 @@ private fun PickMap(
 
     Box(modifier = modifier) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
-        PriceLegendButton(
-            onClick = onOpenLegend,
-            modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
-        )
         if (picking) {
             MapPickOverlay(
                 iconRes = if (pickTarget == PickMode.Origin) {
@@ -1152,6 +1236,12 @@ private fun PickMap(
                     toggle()
                 }
             }
+            MapControl(
+                iconRes = R.drawable.ic_palette,
+                description = stringResource(R.string.legend_title),
+            ) {
+                onOpenLegend()
+            }
         }
         Column(
             modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp),
@@ -1192,6 +1282,9 @@ private fun updatePoints(
     satellite: Boolean,
     primary: Int,
     onPrimary: Int,
+    showMapPrices: Boolean,
+    showBrandLogos: Boolean,
+    myLocation: GeoPoint?,
 ) {
     CountryMask.update(context, style, countries, primary)
     updateSatelliteView(style, satellite)
@@ -1203,6 +1296,9 @@ private fun updatePoints(
         fuel = fuel,
         priceTiersByCountry = priceTiersByCountry,
         overLimitStations = overLimitStations,
+        showPrices = showMapPrices,
+        showBrandLogos = showBrandLogos,
+        myLocation = myLocation,
     )
     val features = listOfNotNull(
         origin?.let { point(it, "origin") },
@@ -1251,6 +1347,9 @@ private fun updateStationPins(
     fuel: FuelType,
     priceTiersByCountry: Map<Country, Map<FuelType, PriceTiers?>>,
     overLimitStations: Set<String> = emptySet(),
+    showPrices: Boolean = false,
+    showBrandLogos: Boolean = true,
+    myLocation: GeoPoint? = null,
 ) {
     val images = listOf(
         PIN_VERY_CHEAP to COLOR_VERY_CHEAP,
@@ -1264,6 +1363,7 @@ private fun updateStationPins(
         runCatching { style.addImage(id, pinBitmap(context, color)) }
         runCatching { style.addImage("${id}_over", pinBitmap(context, color, striped = true)) }
     }
+    ensureBrandLogoImages(context, style)
     val features = stations.distinctBy { "${it.id.country.isoCode}:${it.id.sourceId}" }.map { station ->
         val price = station.priceOf(fuel)?.price?.value
         val tiers = priceTiersByCountry[station.id.country]?.get(fuel)
@@ -1277,12 +1377,24 @@ private fun updateStationPins(
                 PROPERTY_OVER_LIMIT,
                 if ("${station.id.country.isoCode}:${station.id.sourceId}" in overLimitStations) 1 else 0,
             )
+            if (showBrandLogos) {
+                BrandLogos.forBrand(station.brand)?.let { addStringProperty(BRAND_LOGO_PROPERTY, it.slug) }
+            }
+            if (showPrices) {
+                price?.let { addMapPriceLabel(context, style, this, formatFuelPrice(it), tier) }
+            }
         }
     }
     val collection = FeatureCollection.fromFeatures(features)
     val existing = style.getSourceAs<GeoJsonSource>(ROUTE_PIN_SOURCE)
     if (existing != null) {
         existing.setGeoJson(collection)
+        addBrandLogoLayer(style, ROUTE_PIN_SOURCE, ROUTE_BRAND_LOGO_LAYER, excludeClusters = false)
+        updateMapPriceLabelLayer(
+            style, ROUTE_PIN_SOURCE, ROUTE_PRICE_LABEL_LAYER,
+            excludeClusters = false, visible = showPrices,
+        )
+        updateCurrentLocationMarker(context, style, myLocation)
         return
     }
     style.addSource(GeoJsonSource(ROUTE_PIN_SOURCE, collection))
@@ -1327,6 +1439,12 @@ private fun updateStationPins(
             PropertyFactory.circleColor(0x00000000),
         ),
     )
+    addBrandLogoLayer(style, ROUTE_PIN_SOURCE, ROUTE_BRAND_LOGO_LAYER, excludeClusters = false)
+    updateMapPriceLabelLayer(
+        style, ROUTE_PIN_SOURCE, ROUTE_PRICE_LABEL_LAYER,
+        excludeClusters = false, visible = showPrices,
+    )
+    updateCurrentLocationMarker(context, style, myLocation)
 }
 
 private fun updateSatelliteView(style: Style, enabled: Boolean) {
@@ -1414,6 +1532,8 @@ private const val SATELLITE_LAYER = "satellite-layer"
 private const val ROUTE_PIN_SOURCE = "route-pin-source"
 private const val ROUTE_PIN_LAYER = "route-pin-layer"
 private const val ROUTE_PIN_HIT_LAYER = "route-pin-hit-layer"
+private const val ROUTE_BRAND_LOGO_LAYER = "route-brand-logo-layer"
+private const val ROUTE_PRICE_LABEL_LAYER = "route-price-label-layer"
 private const val ROUTE_PIN_OVER_LIMIT_LAYER = "route-pin-over-limit-layer"
 private const val PROPERTY_STATION_ID = "stationId"
 private const val PROPERTY_OVER_LIMIT = "overLimit"

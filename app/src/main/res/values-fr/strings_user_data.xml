@@ -52,19 +52,10 @@
     <string name="refuel_monthly_chart">Dépenses par mois</string>
     <string name="refuel_history">Historique</string>
     <string name="refuel_edit">Modifier</string>
-    <string name="refuel_duplicate">Dupliquer</string>
+    <string name="refuel_duplicate">Copier</string>
     <string name="refuel_delete">Supprimer</string>
     <string name="refuel_delete_title">Supprimer le ravitaillement</string>
     <string name="refuel_delete_body">Supprimer ce ravitaillement ?</string>
-    <string name="savings_title">Économie estimée</string>
-    <string name="savings_reference_custom">Par rapport à votre prix de référence : %1$s</string>
-    <string name="savings_reference_median">Par rapport à la médiane locale : %1$s</string>
-    <string name="savings_price_difference">Écart de prix : %1$s €/%2$s</string>
-    <string name="savings_gross">Économie estimée : %1$s</string>
-    <string name="savings_detour_cost">Coût du carburant du détour : %1$s</string>
-    <string name="savings_net">Économie nette estimée : %1$s</string>
-    <string name="savings_missing_consumption">Définissez la consommation dans Mon véhicule pour calculer le coût du détour.</string>
-    <string name="savings_missing_quantity">Définissez la quantité par ravitaillement dans Mon véhicule pour estimer l’économie.</string>
     <string name="settings_osm_facilities">Consulter les services à l’ouverture de la fiche</string>
     <string name="settings_osm_facilities_summary">Envoie les coordonnées de la station à des serveurs externes à l’ouverture de sa fiche.</string>
     <string name="osm_facilities_title">Données OpenStreetMap</string>
@@ -92,4 +83,15 @@
     <string name="vehicles_hint">Le véhicule actif définit le carburant principal de l’application et sert aux calculs d’itinéraire et d’économies.</string>
     <string name="vehicles_manage">Gérer</string>
     <string name="vehicle_add">Ajouter un véhicule</string>
+    <string name="savings_vs_median">%1$s €/%2$s par rapport à la médiane locale (%3$s)</string>
+    <string name="savings_vs_reference">%1$s €/%2$s par rapport à votre prix de référence (%3$s)</string>
+    <string name="savings_positive">%1$s € d’économie estimée (%2$s)</string>
+    <string name="savings_negative">%1$s € de surcoût estimé (%2$s)</string>
+    <string name="savings_zero">%1$s € d’écart estimé (%2$s)</string>
+    <string name="savings_standard_tank">réservoir de %1$s l</string>
+    <string name="price_history_title">Historique des prix · %1$d derniers jours</string>
+    <string name="price_history_loading">Chargement de l’historique des prix…</string>
+    <string name="price_history_none">Aucun prix historique pour le moment.</string>
+    <string name="price_history_unavailable">L’historique des prix n’est pas encore disponible pour ce pays.</string>
+    <string name="refuel_more_actions">Plus d’actions</string>
 </resources>

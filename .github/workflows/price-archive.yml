@@ -1,0 +1,68 @@
+name: Price archive
+
+on:
+  schedule:
+    # Daily, after the European sources have published the new day's prices.
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: price-archive
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare data branch checkout
+        shell: bash
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config --global user.name "gasolum-archive[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          url="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads "$url" price-archive >/dev/null 2>&1; then
+            git clone --depth 1 --branch price-archive "$url" archive-data
+          else
+            mkdir -p archive-data
+            cd archive-data
+            git init
+            git checkout --orphan price-archive
+            git remote add origin "$url"
+          fi
+          cd archive-data
+          mkdir -p countries
+          if [ ! -f README.md ]; then
+            cp ../docs/price-archive/README.md README.md
+          fi
+
+      - name: Generate current snapshots and rolling history
+        run: ./gradlew :tools:price-archive:run --args="--out ${{ github.workspace }}/archive-data" --console=plain
+
+      - name: Commit and push data branch
+        shell: bash
+        run: |
+          cd archive-data
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No archive changes."
+            exit 0
+          fi
+          git commit -m "chore(price-archive): snapshot $(date -u +%F)"
+          git push origin HEAD:price-archive

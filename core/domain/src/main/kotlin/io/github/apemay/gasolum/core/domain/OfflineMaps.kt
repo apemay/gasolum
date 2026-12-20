@@ -34,12 +34,17 @@ data class PlaceResult(
     val kind: String,
     val latitude: Double,
     val longitude: Double,
+    val countryCode: String? = null,
 ) {
     val point: GeoPoint get() = GeoPoint(latitude, longitude)
 }
 
 interface GeocodingRepository {
-    suspend fun search(query: String, limit: Int = 20): List<PlaceResult>
+    suspend fun search(
+        query: String,
+        limit: Int = 20,
+        near: GeoPoint? = null,
+    ): List<PlaceResult>
 
     suspend fun placeCount(): Int
 

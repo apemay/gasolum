@@ -5,11 +5,13 @@ Gasolum prikazuje službene cijene goriva u Španjolskoj (MITECO), Francuskoj (R
 • Način rute sa stvarnim dodatnim vremenom i udaljenošću za svako zaustavljanje, a ne procjenom u ravnoj crti.
 • Lokalna pravila popusta po marki ili određenoj postaji: fiksni iznos u €/L ili postotak, sva goriva ili odabir, s iznimkama ili isključenjima po postaji. Konačne cijene koriste se na karti, popisu, ruti i pri točenjima.
 • Više vozila, povijest točenja, procijenjena ušteda i JSON sigurnosne kopije koje uključuju postavke, omiljene, navigaciju, vozila, točenja i pravila popusta.
-• Vođeni obilazak glavnih kontrola pri prvom korištenju, koji se može ponoviti u postavkama.
+• Povijest cijena od 30 dana za španjolske postaje i izborni arhivski rezervni izvor.
+• Vođeni obilazak glavnih kontrola pri prvom korištenju, koji se može ponoviti u Postavkama → O aplikaciji.
 • Postavke podataka i privatnosti za dopuštenja, mrežnu pretragu, usluge OpenStreetMap, podatke karata i ruta, preuzimanja i upravljanje predmemorijom.
 • Opcionalne usluge OpenStreetMap na postajama: toaleti, trgovina, pranje, zrak, voda i pristup za kampere.
 • Izračun ruta izvan mreže s BRouterom nakon što se potrebni cestovni segmenti spreme u predmemoriju. Pretraga gradova i postaja radi izvan mreže; pretraga ulica treba opcionalni indeks ulica izvan mreže. Pločice karte i svježe službene cijene i dalje trebaju vezu.
 • Ljestvice boja po zemljama ili među odabranim zemljama, s legendom karte i rezervnim gorivom.
+• Neobvezne konačne cijene kao kompaktni obojeni mjehurići povezani s oznakama na karti, trajna oznaka trenutne lokacije i logotipi prepoznatih marki (mogu se sakriti u postavkama).
 • Kompatibilno s navigacijskom aplikacijom koju već koristiš: OsmAnd, Organic Maps, Google Maps, Waze…, uključujući rute sa zaustavljanjem.
 • Karta MapLibre s besplatnim stilovima OpenStreetMap i opcionalnim satelitskim snimkama.
 • Sučelje na engleskom, španjolskom, francuskom, hrvatskom, talijanskom, portugalskom i slovenskom.

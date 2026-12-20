@@ -49,7 +49,7 @@ fun MapPickOverlay(
         Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(start = 16.dp, end = 88.dp, bottom = 12.dp),
+                .padding(start = 16.dp, end = 88.dp, bottom = 40.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {

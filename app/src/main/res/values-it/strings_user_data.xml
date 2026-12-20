@@ -52,19 +52,10 @@
     <string name="refuel_monthly_chart">Spesa mensile</string>
     <string name="refuel_history">Storico</string>
     <string name="refuel_edit">Modifica</string>
-    <string name="refuel_duplicate">Duplica</string>
+    <string name="refuel_duplicate">Copia</string>
     <string name="refuel_delete">Elimina</string>
     <string name="refuel_delete_title">Elimina rifornimento</string>
     <string name="refuel_delete_body">Eliminare questo rifornimento?</string>
-    <string name="savings_title">Risparmio stimato</string>
-    <string name="savings_reference_custom">Rispetto al tuo prezzo di riferimento: %1$s</string>
-    <string name="savings_reference_median">Rispetto alla mediana locale: %1$s</string>
-    <string name="savings_price_difference">Differenza di prezzo: %1$s €/%2$s</string>
-    <string name="savings_gross">Risparmio stimato: %1$s</string>
-    <string name="savings_detour_cost">Costo del carburante per la deviazione: %1$s</string>
-    <string name="savings_net">Risparmio netto stimato: %1$s</string>
-    <string name="savings_missing_consumption">Imposta il consumo in «Il mio veicolo» per calcolare il costo della deviazione.</string>
-    <string name="savings_missing_quantity">Imposta la quantità per rifornimento in «Il mio veicolo» per stimare il risparmio.</string>
     <string name="settings_osm_facilities">Consulta i servizi all’apertura della scheda</string>
     <string name="settings_osm_facilities_summary">Invia le coordinate della stazione a server esterni all’apertura della scheda.</string>
     <string name="osm_facilities_title">Dati OpenStreetMap</string>
@@ -92,4 +83,15 @@
     <string name="vehicles_hint">Il veicolo attivo imposta il carburante principale dell’app e viene usato per il calcolo di percorsi e risparmi.</string>
     <string name="vehicles_manage">Gestisci</string>
     <string name="vehicle_add">Aggiungi veicolo</string>
+    <string name="savings_vs_median">%1$s €/%2$s rispetto alla mediana locale (%3$s)</string>
+    <string name="savings_vs_reference">%1$s €/%2$s rispetto al tuo prezzo di riferimento (%3$s)</string>
+    <string name="savings_positive">%1$s € di risparmio stimato (%2$s)</string>
+    <string name="savings_negative">%1$s € di costo aggiuntivo stimato (%2$s)</string>
+    <string name="savings_zero">%1$s € di differenza stimata (%2$s)</string>
+    <string name="savings_standard_tank">serbatoio da %1$s l</string>
+    <string name="price_history_title">Storico prezzi · ultimi %1$d giorni</string>
+    <string name="price_history_loading">Caricamento storico prezzi…</string>
+    <string name="price_history_none">Non ci sono ancora prezzi storici.</string>
+    <string name="price_history_unavailable">Lo storico dei prezzi non è ancora disponibile per questo paese.</string>
+    <string name="refuel_more_actions">Altre azioni</string>
 </resources>

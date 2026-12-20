@@ -75,6 +75,11 @@ data class AppSettings(
     val languageTag: String? = null,
     /** Photon fallback for addresses outside the offline index. */
     val onlineSearch: Boolean = true,
+    /**
+     * Filters online and offline place results to the countries selected in
+     * Settings. Defaults to true; users can disable it to search worldwide.
+     */
+    val searchOnlySelectedCountries: Boolean = true,
     /** Optional OpenStreetMap facility lookup through Overpass. */
     val osmFacilitiesEnabled: Boolean = false,
     /** False until the welcome flow has been completed. */
@@ -88,7 +93,7 @@ data class AppSettings(
     /** Maximum accepted detour in minutes; 0 means no limit. */
     val routeMaxDetourMinutes: Int = 5,
     /** Number of station detours calculated automatically while the route is shown. */
-    val routeDetourCount: Int = 10,
+    val routeDetourCount: Int = 25,
     /** Hide stations for which no road route exists (e.g. another island). */
     val hideUnreachableStations: Boolean = true,
     /** Hide stations whose detour exceeds the configured maximum. */
@@ -97,6 +102,10 @@ data class AppSettings(
     val mapTheme: MapTheme = MapTheme.AUTO,
     /** Use one price colour scale across all selected countries instead of one per country. */
     val priceRankingAllCountries: Boolean = false,
+    /** Show the primary fuel final price above each station pin. Off by default. */
+    val showMapPrices: Boolean = false,
+    /** Show curated brand logos on pins and station sheets. On by default. */
+    val showBrandLogos: Boolean = true,
     /** User vehicles. The active one determines the global primary fuel. */
     val vehicles: List<VehicleProfile> = emptyList(),
     val activeVehicleId: String? = null,

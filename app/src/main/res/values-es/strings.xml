@@ -33,7 +33,7 @@
     <string name="about_gpl">Texto de la GPL-3.0</string>
     <string name="about_data_sources">Fuentes de datos</string>
     <string name="about_libraries">Bibliotecas</string>
-    <string name="about_osm">Datos de mapa © colaboradores de OpenStreetMap (ODbL). Estilos y teselas de OpenFreeMap. Imágenes satélite © Esri (cuando se activa el modo satélite).</string>
+    <string name="about_osm">Datos de mapa © colaboradores de OpenStreetMap (ODbL). Estilos y teselas de OpenFreeMap. Esquema OpenMapTiles © OpenMapTiles (CC BY 4.0). Imágenes satélite © Esri (cuando se activa el modo satélite).</string>
     <string name="source_miteco">MITECO (España) · CC BY 4.0</string>
     <string name="source_roulez">Roulez-Éco (Francia) · Licence Ouverte 2.0</string>
     <string name="source_dgeg">DGEG (Portugal) · fuente no oficial, sin licencia explícita</string>
@@ -99,11 +99,14 @@
     <string name="offline_downloaded_size" formatted="false">%1$s / %2$s</string>
     <string name="settings_online_search">Búsqueda online (Photon)</string>
     <string name="settings_online_search_summary">Envía las búsquedas a photon.komoot.io; si lo apagas, busca solo en local.</string>
+    <string name="settings_search_only_countries">Solo países seleccionados</string>
+    <string name="settings_search_only_countries_summary">Filtra los resultados de direcciones a los países activados. Se aplica a las búsquedas con y sin conexión</string>
     <string name="source_photon">Photon (Komoot) · búsqueda de direcciones online · datos ODbL</string>
     <string name="mode_nearby">Ubicación</string>
     <string name="mode_route">Ruta</string>
     <string name="route_origin">Origen</string>
     <string name="route_destination">Destino</string>
+    <string name="route_swap_origin_destination">Intercambiar origen y destino</string>
     <string name="settings_update_now">Actualizar precios ahora</string>
     <string name="settings_updating">Actualizando…</string>
     <string name="settings_update_done">Actualizadas %1$d estaciones</string>
@@ -121,8 +124,7 @@
     <string name="onboarding_permissions_body">Tu ubicación aproximada se usa solo para mostrar gasolineras cercanas y centrar el mapa. Nunca se envía a un servidor.</string>
     <string name="onboarding_permissions_note">Puedes omitirlo: la app también funciona sin ubicación.</string>
     <string name="onboarding_support_title">Software libre</string>
-    <string name="onboarding_support_body">Gasolum es una app gratuita y de código abierto, sin anuncios ni rastreadores. Si te ayuda a ahorrar al repostar, puedes apoyar su desarrollo:</string>
-    <string name="onboarding_support_donate">Elige cómo quieres apoyar el proyecto:</string>
+    <string name="onboarding_support_body">Gasolum es software libre y de código abierto, sin anuncios ni rastreadores. Su código fuente y su gestor de incidencias están en GitHub.</string>
     <string name="onboarding_ready_title">Todo listo</string>
     <string name="onboarding_ready_body">Los precios de los países seleccionados se mantendrán actualizados automáticamente.</string>
     <string name="onboarding_start">Empezar</string>
@@ -135,7 +137,7 @@
     <string name="map_theme_dark">Noche</string>
     <string name="map_theme_system">Sistema</string>
     <string name="settings_map_theme_hint">Auto cambia a noche entre las 20:00 y las 07:00. Sistema sigue el tema de la app.</string>
-    <string name="map_attribution">© OpenStreetMap · OpenMapTiles</string>
+    <string name="map_attribution">© OpenStreetMap</string>
     <string name="map_satellite">Vista satélite</string>
     <string name="map_attribution_satellite">© Esri · OpenStreetMap</string>
     <string name="route_confirm_origin">Confirmar origen</string>
@@ -219,15 +221,10 @@
     <string name="settings_price_urls_section">Fuentes de precios</string>
     <string name="settings_price_urls_hint">Normalmente no hace falta cambiarlas. Hazlo solo si una fuente oficial deja de funcionar. Déjalo vacío para usar la URL por defecto.</string>
     <string name="settings_https_only">Solo se permiten URLs https.</string>
-    <string name="support_kofi_title">Apoyar en Ko-fi</string>
-    <string name="support_kofi_subtitle">Invítame a un café para mantener la app</string>
-    <string name="support_github_title">GitHub Sponsors</string>
-    <string name="support_github_subtitle">Patrocina el desarrollo mensual o puntual</string>
     <string name="support_source_title">Código fuente</string>
     <string name="support_source_subtitle">Consulta el repositorio abierto en GitHub</string>
     <string name="support_bug_title">Informar de un fallo</string>
     <string name="support_bug_subtitle">Avisa si encuentras algún problema</string>
-    <string name="onboarding_support_optional">Todas las funciones son gratuitas. Las aportaciones son totalmente voluntarias y ayudan a mantener el proyecto.</string>
     <string name="settings_mode_conditions">Condiciones por modo</string>
     <string name="settings_mode_conditions_summary">Radio, estado, favoritos y cálculo de desvíos.</string>
     <string name="mode_conditions_hint">Son las mismas opciones que las del botón de filtros de cada modo.</string>
@@ -239,6 +236,7 @@
     <string name="mode_conditions_nearby">Ubicación</string>
     <string name="mode_conditions_nearby_hint">Radio alrededor de tu ubicación o del punto elegido. Sin una ubicación seleccionada, solo se listan las estaciones visibles en el mapa.</string>
     <string name="mode_conditions_route">Ruta</string>
+    <string name="route_detours_calculating">Calculando desvíos…</string>
     <string name="route_detour_calculating">Calculando desvío…</string>
     <string name="route_detour_failed">Desvío no disponible</string>
     <string name="settings_hide_unreachable">Ocultar gasolineras sin acceso</string>
@@ -267,6 +265,7 @@
     <string name="profile_no_favorite_routes">Aún no tienes rutas favoritas</string>
     <string name="route_favorite_add">Guardar ruta</string>
     <string name="route_favorite_remove">Quitar ruta</string>
+    <string name="navigation_open_with">Abrir con</string>
     <string name="search_my_location_short">Mi ubicación</string>
     <string name="search_map_short">Mapa</string>
     <string name="search_favorites_short">Favoritos</string>
@@ -354,13 +353,13 @@
     <string name="source_goriva">Goriva.si / Ministerio de Medio Ambiente (Eslovenia) · datos abiertos oficiales</string>
     <string name="source_mzoe">MZOE (Croacia) · datos abiertos oficiales</string>
     <string name="legend_title">Leyenda de precios</string>
-    <string name="legend_band_very_cheap">20% más barato</string>
-    <string name="legend_band_cheap">20–40%</string>
-    <string name="legend_band_mid">40–60%</string>
-    <string name="legend_band_expensive">60–80%</string>
-    <string name="legend_band_very_expensive">20% más caro</string>
-    <string name="legend_price_hint" formatted="false">Cada color agrupa un 20% de las gasolineras del mismo combustible, de más barata a más cara. Si falta tu carburante principal, se usa el siguiente disponible y se colorea con la escala de ese combustible.</string>
-    <string name="legend_no_fuel">Gris: sin ninguno de los carburantes seleccionados</string>
+    <string name="legend_band_very_cheap" formatted="false">Muy barata (Top 20% más bajo)</string>
+    <string name="legend_band_cheap" formatted="false">Barata (20% – 40%)</string>
+    <string name="legend_band_mid" formatted="false">Media (40% – 60%)</string>
+    <string name="legend_band_expensive" formatted="false">Cara (60% – 80%)</string>
+    <string name="legend_band_very_expensive" formatted="false">Muy cara (20% más alto)</string>
+    <string name="legend_price_hint" formatted="false">Colores según el ranking de precios de tu combustible principal (si falta, se usa el siguiente seleccionado):</string>
+    <string name="legend_no_fuel">Sin el combustible seleccionado</string>
     <string name="tour_progress">%1$d / %2$d</string>
     <string name="tour_skip">Saltar</string>
     <string name="tour_next">Siguiente</string>
@@ -376,4 +375,20 @@
     <string name="settings_tour_title">Guía rápida</string>
     <string name="settings_tour_summary">Vuelve a ver los controles principales de la aplicación.</string>
     <string name="about_legal_disclaimer">Gasolum es un proyecto independiente de código abierto y no está afiliado con ningún organismo oficial, marca de carburante, proveedor de datos ni servicio externo de mapas o rutas mencionado.</string>
+    <string name="price_update_title">Actualizando precios…</string>
+    <string name="source_price_archive">Archivo de precios en GitHub (respaldo opcional) · MITECO / Roulez-Éco / MIMIT</string>
+    <string name="price_update_preparing">Preparando actualización…</string>
+    <string name="source_brand_logos">Logotipos de marca: Wikimedia Commons / Simple Icons (dominio público, CC0, CC BY y CC BY-SA)</string>
+    <string name="about_brand_logos">Los nombres y logotipos de marca son propiedad de sus titulares y se muestran solo para identificar las gasolineras. Su uso no implica respaldo.</string>
+    <string name="about_brand_logo_credits">CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0/): Ballenoil, Petroprix y AGLA (Autopistero20502020); Petrol (Petrol); Pingo Doce (55polo55). CC BY 3.0 (creativecommons.org/licenses/by/3.0/): OZ Energia (OZ Energia). Las copias recortadas o escaladas conservan esas licencias. Detalles y enlaces: BRAND_LOGOS.md.</string>
+    <string name="map_attribution_osm">Datos de mapa © colaboradores de OpenStreetMap (ODbL)</string>
+    <string name="map_attribution_openmaptiles">Esquema y teselas © OpenMapTiles (CC BY 4.0)</string>
+    <string name="map_attribution_openfreemap">Teselas: OpenFreeMap</string>
+    <string name="map_attribution_satellite_credit">Imágenes de satélite © Esri</string>
+    <string name="map_attribution_expand">Mostrar atribución del mapa</string>
+    <string name="map_attribution_collapse">Ocultar atribución del mapa</string>
+    <string name="settings_show_map_prices">Mostrar precios en el mapa</string>
+    <string name="settings_show_map_prices_summary">Muestra el precio del combustible principal encima de cada pin, con los descuentos aplicados.</string>
+    <string name="settings_show_brand_logos">Mostrar logos de marcas</string>
+    <string name="settings_show_brand_logos_summary">Muestra el logotipo de la estación en los pines y fichas en lugar del icono genérico</string>
 </resources>

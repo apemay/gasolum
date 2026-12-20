@@ -87,6 +87,7 @@ import io.github.apemay.gasolum.ui.components.BackButton
 import io.github.apemay.gasolum.ui.fuelLabel
 import io.github.apemay.gasolum.ui.countryLabel
 import io.github.apemay.gasolum.ui.formatDate
+import io.github.apemay.gasolum.ui.formatDateTime
 
 private data class LanguageOption(val tag: String?, val label: String)
 
@@ -217,6 +218,20 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
+            SettingDivider()
+            SwitchRow(
+                title = stringResource(R.string.settings_show_map_prices),
+                summary = stringResource(R.string.settings_show_map_prices_summary),
+                checked = state.settings.showMapPrices,
+                onCheckedChange = viewModel::setShowMapPrices,
+            )
+            SettingDivider()
+            SwitchRow(
+                title = stringResource(R.string.settings_show_brand_logos),
+                summary = stringResource(R.string.settings_show_brand_logos_summary),
+                checked = state.settings.showBrandLogos,
+                onCheckedChange = viewModel::setShowBrandLogos,
+            )
         }
 
         Section(stringResource(R.string.settings_section_permissions)) {
@@ -251,7 +266,7 @@ fun SettingsScreen(
         Section(
             title = stringResource(R.string.settings_data_prices_title),
             trailing = state.lastPriceUpdateAt?.let { timestamp ->
-                stringResource(R.string.settings_last_price_update, formatDate(timestamp))
+                stringResource(R.string.settings_last_price_update, formatDateTime(timestamp))
             },
             topPadding = 12.dp,
         ) {
@@ -332,6 +347,12 @@ fun SettingsScreen(
                 summary = stringResource(R.string.settings_online_search_summary),
                 checked = state.settings.onlineSearch,
                 onCheckedChange = viewModel::setOnlineSearch,
+            )
+            SwitchRow(
+                title = stringResource(R.string.settings_search_only_countries),
+                summary = stringResource(R.string.settings_search_only_countries_summary),
+                checked = state.settings.searchOnlySelectedCountries,
+                onCheckedChange = viewModel::setSearchOnlySelectedCountries,
             )
             SettingDivider()
             RowItem(
@@ -444,12 +465,6 @@ fun SettingsScreen(
 
         Section(stringResource(R.string.settings_section_advanced)) {
             RowItem(
-                title = stringResource(R.string.settings_tour_title),
-                summary = stringResource(R.string.settings_tour_summary),
-                onClick = onStartTour,
-            )
-            SettingDivider()
-            RowItem(
                 title = stringResource(R.string.settings_advanced_title),
                 summary = stringResource(R.string.settings_advanced_warning),
                 onClick = { showAdvanced = true },
@@ -485,22 +500,6 @@ fun SettingsScreen(
                     }
                 }
                 SupportLinkCard(
-                    title = stringResource(R.string.support_kofi_title),
-                    subtitle = stringResource(R.string.support_kofi_subtitle),
-                    iconRes = R.drawable.ic_coffee,
-                    featured = true,
-                    onClick = { uriHandler.openUri(KOFI_URL) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                SupportLinkCard(
-                    title = stringResource(R.string.support_github_title),
-                    subtitle = stringResource(R.string.support_github_subtitle),
-                    iconRes = R.drawable.ic_favorite_filled,
-                    featured = true,
-                    onClick = { uriHandler.openUri(GITHUB_SPONSORS_URL) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                SupportLinkCard(
                     title = stringResource(R.string.support_source_title),
                     subtitle = stringResource(R.string.support_source_subtitle),
                     iconRes = R.drawable.ic_code,
@@ -512,6 +511,14 @@ fun SettingsScreen(
                     subtitle = stringResource(R.string.support_bug_subtitle),
                     iconRes = R.drawable.ic_bug,
                     onClick = { uriHandler.openUri(ISSUES_URL) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                SupportLinkCard(
+                    title = stringResource(R.string.settings_tour_title),
+                    subtitle = stringResource(R.string.settings_tour_summary),
+                    iconRes = R.drawable.ic_help,
+                    external = false,
+                    onClick = onStartTour,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 SupportLinkCard(
@@ -999,7 +1006,5 @@ private fun defaultUrl(country: Country): String = when (country) {
     Country.HR -> "https://mzoe-gor.hr/data.json"
 }
 
-private const val KOFI_URL = "https://ko-fi.com/apemay"
 private const val GITHUB_REPO_URL = "https://github.com/apemay/gasolum"
-private const val GITHUB_SPONSORS_URL = "https://github.com/sponsors/apemay"
 private const val ISSUES_URL = "https://github.com/apemay/gasolum/issues"

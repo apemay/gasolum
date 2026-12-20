@@ -5,11 +5,13 @@ Gasolum shows the official fuel prices of Spain (MITECO), France (Roulez-Éco), 
 • Route mode with the real extra time and distance for each stop, not a straight-line estimate.
 • Local discount rules by brand or specific station: fixed €/L or percentage, all fuels or a selection, with station-specific overrides or exclusions. Final prices are used on the map, list, route and refuelling records.
 • Multiple vehicles, refuelling history, estimated savings and JSON backups that include settings, favourites, navigation, vehicles, refuellings and discount rules.
-• Guided first-run tour of the main controls, replayable from Settings.
+• 30-day price history for Spanish stations and optional price-archive fallback.
+• Guided first-run tour of the main controls, replayable from Settings → About.
 • Data and privacy settings for permissions, online searches, OpenStreetMap services, map and route data, downloads and cache management.
 • Optional OpenStreetMap station services: toilets, shop, car wash, air, water and motorhome access.
 • Offline routing with BRouter once the required road segments are cached. Town and station searches work offline; street search needs the optional offline street index. Map tiles and fresh official prices still require a connection.
 • Price colour scales per country or across selected countries, with a map legend and fallback fuel data.
+• Optional final prices as compact coloured bubbles attached to map pins, a permanent current-location marker and recognised brand logos (which can be hidden in Settings).
 • Compatible with the navigation app you already use: OsmAnd, Organic Maps, Google Maps, Waze…, including routes with a stop.
 • MapLibre map with free OpenStreetMap-based styles and optional satellite imagery.
 • Interface in English, Spanish, French, Croatian, Italian, Portuguese and Slovenian.

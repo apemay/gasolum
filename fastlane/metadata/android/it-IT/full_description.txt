@@ -5,11 +5,13 @@ Gasolum mostra i prezzi ufficiali del carburante di Spagna (MITECO), Francia (Ro
 • Modalità percorso con il tempo e la distanza extra reali per ogni sosta, non una stima in linea d’aria.
 • Regole di sconto locali per marca o stazione specifica: importo fisso in €/L o percentuale, tutti i carburanti o una selezione, con eccezioni o esclusioni per stazione. I prezzi finali vengono usati su mappa, elenco, percorso e rifornimenti.
 • Più veicoli, storico dei rifornimenti, risparmio stimato e copie JSON che includono impostazioni, preferiti, navigazione, veicoli, rifornimenti e regole di sconto.
-• Tour guidato dei controlli principali al primo utilizzo, ripetibile dalle impostazioni.
+• Storico prezzi di 30 giorni per le stazioni spagnole e archivio di riserva facoltativo.
+• Tour guidato dei controlli principali al primo utilizzo, ripetibile da Impostazioni → Informazioni.
 • Impostazioni di dati e privacy per autorizzazioni, ricerche online, servizi OpenStreetMap, dati di mappe e percorsi, download e gestione della cache.
 • Servizi OpenStreetMap opzionali nelle stazioni: bagni, negozio, lavaggio, aria, acqua e accesso per camper.
 • Percorsi offline con BRouter una volta memorizzati i segmenti necessari. La ricerca di comuni e stazioni funziona offline; quella delle strade richiede l’indice stradale offline facoltativo. I tasselli della mappa e i prezzi ufficiali aggiornati richiedono comunque una connessione.
 • Scale di colore per paese o tra i paesi selezionati, con legenda della mappa e carburante alternativo.
+• Prezzi finali facoltativi come fumetti compatti colorati collegati ai pin della mappa, indicatore permanente della posizione attuale e loghi delle insegne riconosciute (nascondibili nelle impostazioni).
 • Compatibile con l’app di navigazione che già usi: OsmAnd, Organic Maps, Google Maps, Waze…, inclusi i percorsi con sosta.
 • Mappa MapLibre con stili liberi basati su OpenStreetMap e immagini satellitari facoltative.
 • Interfaccia in inglese, spagnolo, francese, croato, italiano, portoghese e sloveno.

@@ -1,0 +1,9 @@
+Version 1.1.0
+
+• Optional final prices as compact coloured bubbles attached to map pins.
+• Permanent current-location marker on the map.
+• 16 more brand logos, with licence credits; logos can be disabled.
+• 30-day price history for Spanish stations and optional archive fallback.
+• Simpler price legend; map filters slide up with a drag handle.
+• Search improvements: country filter and house numbers.
+• Route mode: swap origin/destination and choose your navigation app.

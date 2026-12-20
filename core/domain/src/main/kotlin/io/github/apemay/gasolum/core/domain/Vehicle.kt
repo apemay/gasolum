@@ -22,4 +22,9 @@ data class VehicleProfile(
     val tankAmount: Double? = null,
     val usualFillAmount: Double? = null,
     val referencePriceMillesimal: Int? = null,
-)
+) {
+    companion object {
+        /** Default "usual fill" quantity when no active vehicle overrides it. */
+        const val DEFAULT_USUAL_FILL = 45.0
+    }
+}

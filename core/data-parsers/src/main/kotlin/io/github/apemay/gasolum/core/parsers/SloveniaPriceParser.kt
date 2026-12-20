@@ -17,6 +17,7 @@ import io.github.apemay.gasolum.core.domain.Station
 import io.github.apemay.gasolum.core.domain.StationId
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.time.Instant
 
@@ -29,6 +30,16 @@ data class SloveniaPage(
 
 object SloveniaPriceParser {
     private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
+    private val brandPrefixes = listOf(
+        "PETROL" to "Petrol",
+        "SHELL" to "Shell",
+        "MOL" to "MOL",
+        "INA" to "INA",
+        "OMV" to "OMV",
+        "MAXEN" to "Maxen",
+        "Q8" to "Q8",
+    )
+
     private val fuelKeys = mapOf(
         "95" to FuelType.GASOLINE_95_E5,
         "dizel" to FuelType.DIESEL_A,
@@ -65,7 +76,7 @@ object SloveniaPriceParser {
             }
             Station(
                 id = StationId(Country.SI, station.pk.toString()),
-                brand = "",
+                brand = brandFromName(station.name),
                 name = station.name.takeIf { it.isNotBlank() },
                 address = station.address,
                 city = "",
@@ -79,6 +90,13 @@ object SloveniaPriceParser {
             )
         }
         return SloveniaPage(stations, response.next, response.count)
+    }
+
+    private fun brandFromName(name: String): String {
+        val normalized = name.trim().uppercase(Locale.ROOT)
+        return brandPrefixes.firstOrNull { (prefix, _) ->
+            normalized == prefix || normalized.startsWith("$prefix ")
+        }?.second.orEmpty()
     }
 
     @Serializable

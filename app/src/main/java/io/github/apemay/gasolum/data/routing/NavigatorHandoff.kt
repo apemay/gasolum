@@ -6,7 +6,7 @@ package io.github.apemay.gasolum.data.routing
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import io.github.apemay.gasolum.R
 import io.github.apemay.gasolum.core.domain.GeoPoint
 import io.github.apemay.gasolum.core.domain.routing.NavigationLinks
 import androidx.core.net.toUri
@@ -17,9 +17,25 @@ import androidx.core.net.toUri
  */
 class NavigatorHandoff(private val context: Context) {
 
-    /** Opens the station in whichever navigator the user has installed. */
-    fun openStation(location: GeoPoint, label: String): Boolean =
-        launch(NavigationLinks.stationUri(location, label), "net.osmand", "app.organicmaps")
+    /**
+     * Opens the station in an installed navigator. The Android chooser is used
+     * instead of preferring a package, so the user's chosen navigation app is
+     * not silently replaced by Organic Maps or OsmAnd.
+     */
+    fun openStation(location: GeoPoint, label: String): Boolean {
+        val target = Intent(
+            Intent.ACTION_VIEW,
+            NavigationLinks.stationUri(location, label).toUri(),
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (target.resolveActivity(context.packageManager) == null) {
+            return launch(NavigationLinks.openStreetMapPlace(location))
+        }
+        val chooser = Intent.createChooser(
+            target,
+            context.getString(R.string.navigation_open_with),
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return runCatching { context.startActivity(chooser) }.isSuccess
+    }
 
     /**
      * Route origin → station → destination. It tries OsmAnd (supports waypoints),
@@ -41,11 +57,18 @@ class NavigatorHandoff(private val context: Context) {
     }
 
     private fun launch(uri: String, vararg packages: String): Boolean {
-        val intent = Intent(Intent.ACTION_VIEW, uri.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        val candidates = if (packages.isEmpty()) {
-            listOf(intent)
-        } else {
-            packages.map { intent.setPackage(it).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) } + intent
+        val candidates = buildList {
+            packages.forEach { packageName ->
+                add(
+                    Intent(Intent.ACTION_VIEW, uri.toUri())
+                        .setPackage(packageName)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+            add(
+                Intent(Intent.ACTION_VIEW, uri.toUri())
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
         }
         for (candidate in candidates) {
             if (runCatching { context.startActivity(candidate) }.isSuccess) return true

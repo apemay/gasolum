@@ -15,6 +15,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 /** Stored state of a source's last download. */
 data class SourceSnapshot(
@@ -58,6 +59,8 @@ class RefreshPricesUseCase(
     private val sources: Map<Country, PriceSource>,
     private val stations: StationRepository,
     private val snapshots: SnapshotStore,
+    private val history: PriceHistoryRecorder? = null,
+    private val today: () -> LocalDate = { LocalDate.now() },
 ) {
     /**
      * Refreshes several countries with bounded parallelism. Each country still
@@ -127,6 +130,14 @@ class RefreshPricesUseCase(
                         stationCount = outcome.stations.size,
                     ),
                 )
+                try {
+                    history?.record(outcome.stations, today())
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
+                    // History is best-effort; a failed snapshot must not fail the
+                    // price refresh that already succeeded.
+                }
                 RefreshReport.Updated(
                     stations = outcome.stations.size,
                     prices = outcome.stations.sumOf { it.prices.size },

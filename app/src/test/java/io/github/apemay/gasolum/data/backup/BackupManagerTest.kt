@@ -82,6 +82,7 @@ class BackupManagerTest {
             themeMode = ThemeMode.LIGHT,
             languageTag = "es",
             onlineSearch = false,
+            searchOnlySelectedCountries = false,
             osmFacilitiesEnabled = true,
             onboardingDone = true,
             appTourCompleted = true,
@@ -93,6 +94,8 @@ class BackupManagerTest {
             hideOverLimitStations = true,
             mapTheme = MapTheme.NIGHT,
             priceRankingAllCountries = true,
+            showMapPrices = true,
+            showBrandLogos = false,
             vehicles = listOf(
                 VehicleProfile(
                     id = "vehicle-1",
@@ -202,6 +205,8 @@ class BackupManagerTest {
             hideOverLimitStations = true,
             osmFacilitiesEnabled = true,
             priceRankingAllCountries = true,
+            showMapPrices = true,
+            showBrandLogos = false,
             appTourCompleted = true,
             discountsEnabled = true,
             onboardingDone = true,
@@ -254,10 +259,13 @@ class BackupManagerTest {
         assertTrue(restored.hideOverLimitStations)
         assertTrue(restored.osmFacilitiesEnabled)
         assertTrue(restored.priceRankingAllCountries)
+        assertTrue(restored.showMapPrices)
+        assertFalse(restored.showBrandLogos)
         assertTrue(restored.appTourCompleted)
         assertTrue(restored.discountsEnabled)
         assertTrue(restored.onboardingDone)
         assertEquals(current.autoBackupFolderUri, restored.autoBackupFolderUri)
+        assertTrue(restored.showMapPrices)
 
         val restoredNavigation = navigation.load()
         assertEquals("Legacy", restoredNavigation.homeQuery)

@@ -5,11 +5,13 @@ Gasolum affiche les prix officiels des carburants d’Espagne (MITECO), de Franc
 • Mode itinéraire avec le temps et la distance supplémentaires réels de chaque arrêt, pas une estimation à vol d’oiseau.
 • Règles de remise locales par marque ou station précise : montant fixe en €/L ou pourcentage, tous les carburants ou une sélection, avec exceptions ou exclusions par station. Les prix finaux sont utilisés sur la carte, la liste, l’itinéraire et les ravitaillements.
 • Plusieurs véhicules, historique des ravitaillements, économies estimées et sauvegardes JSON incluant réglages, favoris, navigation, véhicules, ravitaillements et règles de remise.
-• Visite guidée des contrôles principaux au premier lancement, rejouable depuis les réglages.
+• Historique des prix sur 30 jours pour les stations espagnoles et archive de repli facultative.
+• Visite guidée des contrôles principaux au premier lancement, rejouable depuis Réglages → À propos.
 • Réglages données et confidentialité pour les autorisations, recherches en ligne, services OpenStreetMap, données de cartes et d’itinéraires, téléchargements et gestion du cache.
 • Services OpenStreetMap optionnels dans les stations : toilettes, boutique, lavage, air, eau et accès camping-cars.
 • Itinéraires hors ligne avec BRouter une fois les segments nécessaires mis en cache. La recherche de communes et de stations fonctionne hors ligne ; celle de rues nécessite l’index de rues hors ligne facultatif. Les tuiles de carte et les prix officiels actualisés nécessitent toujours une connexion.
 • Échelles de couleurs par pays ou entre les pays sélectionnés, avec légende de la carte et carburant de repli.
+• Prix finaux facultatifs sous forme de bulles compactes colorées attachées aux marqueurs, marqueur permanent de la position actuelle et logos des enseignes reconnues (masquables dans les réglages).
 • Compatible avec votre application de navigation : OsmAnd, Organic Maps, Google Maps, Waze…, y compris les itinéraires avec arrêt.
 • Carte MapLibre avec des styles libres basés sur OpenStreetMap et imagerie satellite facultative.
 • Interface en anglais, espagnol, français, croate, italien, portugais et slovène.

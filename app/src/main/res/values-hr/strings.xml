@@ -33,7 +33,7 @@
     <string name="about_gpl">Tekst GPL-3.0</string>
     <string name="about_data_sources">Izvori podataka</string>
     <string name="about_libraries">Biblioteke</string>
-    <string name="about_osm">Podaci karte © suradnici OpenStreetMap (ODbL). Stilovi i pločice OpenFreeMap. Satelitske snimke © Esri (kada je omogućen satelitski način).</string>
+    <string name="about_osm">Podaci karte © suradnici OpenStreetMap (ODbL). Stilovi i pločice OpenFreeMap. Shema OpenMapTiles © OpenMapTiles (CC BY 4.0). Satelitske snimke © Esri (kada je omogućen satelitski način).</string>
     <string name="source_miteco">MITECO (Španjolska) · CC BY 4.0</string>
     <string name="source_roulez">Roulez-Éco (Francuska) · Licence Ouverte 2.0</string>
     <string name="source_dgeg">DGEG (Portugal) · neslužbeni izvor, bez izričite licence</string>
@@ -99,11 +99,14 @@
     <string name="offline_downloaded_size" formatted="false">%1$s / %2$s</string>
     <string name="settings_online_search">Mrežna pretraga (Photon)</string>
     <string name="settings_online_search_summary">Šalje pretrage na photon.komoot.io; ako ga isključiš, pretražuje samo lokalno.</string>
+    <string name="settings_search_only_countries">Samo odabrane zemlje</string>
+    <string name="settings_search_only_countries_summary">Ograniči rezultate adresa na uključene zemlje. Primjenjuje se na mrežnu i izvanmrežnu pretragu.</string>
     <string name="source_photon">Photon (Komoot) · internetska pretraga adresa · podaci ODbL</string>
     <string name="mode_nearby">Lokacija</string>
     <string name="mode_route">Ruta</string>
     <string name="route_origin">Polazište</string>
     <string name="route_destination">Odredište</string>
+    <string name="route_swap_origin_destination">Zamijeni polazište i odredište</string>
     <string name="settings_update_now">Ažuriraj cijene sada</string>
     <string name="settings_updating">Ažuriranje…</string>
     <string name="settings_update_done">Ažurirano: %1$d postaja</string>
@@ -121,8 +124,7 @@
     <string name="onboarding_permissions_body">Tvoja se približna lokacija koristi samo za prikaz postaja u blizini i centriranje karte. Nikada se ne šalje na poslužitelj.</string>
     <string name="onboarding_permissions_note">Možeš preskočiti: aplikacija radi i bez lokacije.</string>
     <string name="onboarding_support_title">Slobodan softver</string>
-    <string name="onboarding_support_body">Gasolum je besplatna aplikacija otvorenog koda, bez oglasa i praćenja. Ako ti pomaže uštedjeti na crpki, možeš podržati njezin razvoj:</string>
-    <string name="onboarding_support_donate">Odaberi kako želiš podržati projekt:</string>
+    <string name="onboarding_support_body">Gasolum je slobodan softver otvorenog koda, bez oglasa i praćenja. Izvorni kod i praćenje problema nalaze se na GitHubu.</string>
     <string name="onboarding_ready_title">Sve je spremno</string>
     <string name="onboarding_ready_body">Cijene za odabrane zemlje sada će se automatski održavati ažurnima.</string>
     <string name="onboarding_start">Počni</string>
@@ -135,7 +137,7 @@
     <string name="map_theme_dark">Noć</string>
     <string name="map_theme_system">Sustav</string>
     <string name="settings_map_theme_hint">Auto između 20:00 i 07:00 prelazi na noćni način. Sustav prati temu aplikacije.</string>
-    <string name="map_attribution">© OpenStreetMap · OpenMapTiles</string>
+    <string name="map_attribution">© OpenStreetMap</string>
     <string name="map_satellite">Satelitski prikaz</string>
     <string name="map_attribution_satellite">© Esri · OpenStreetMap</string>
     <string name="route_confirm_origin">Potvrdi polazište</string>
@@ -219,15 +221,10 @@
     <string name="settings_price_urls_section">Izvori cijena</string>
     <string name="settings_price_urls_hint">URL-ove obično nije potrebno mijenjati. Promijeni ih samo ako službeni izvor prestane raditi. Ostavi prazno za zadani URL.</string>
     <string name="settings_https_only">Dopušteni su samo HTTPS URL-ovi.</string>
-    <string name="support_kofi_title">Podrži na Ko-fi</string>
-    <string name="support_kofi_subtitle">Časti me kavom da aplikacija nastavi raditi</string>
-    <string name="support_github_title">GitHub Sponsors</string>
-    <string name="support_github_subtitle">Sponzoriraj mjesečni ili jednokratni razvoj</string>
     <string name="support_source_title">Izvorni kod</string>
     <string name="support_source_subtitle">Pogledaj otvoreni repozitorij na GitHubu</string>
     <string name="support_bug_title">Prijavi grešku</string>
     <string name="support_bug_subtitle">Javi nam ako naiđeš na problem</string>
-    <string name="onboarding_support_optional">Sve su funkcije besplatne. Doprinosi su potpuno dobrovoljni i pomažu održavanju projekta.</string>
     <string name="settings_mode_conditions">Uvjeti po načinu rada</string>
     <string name="settings_mode_conditions_summary">Radijus, stanje otvorenosti, favoriti i izračun obilaska.</string>
     <string name="mode_conditions_hint">To su iste opcije kao kod gumba za filtre u svakom načinu rada.</string>
@@ -239,6 +236,7 @@
     <string name="mode_conditions_nearby">Lokacija</string>
     <string name="mode_conditions_nearby_hint">Radijus oko tvoje pozicije ili odabrane točke. Bez odabrane lokacije prikazuju se samo postaje vidljive na karti.</string>
     <string name="mode_conditions_route">Ruta</string>
+    <string name="route_detours_calculating">Izračun obilazaka…</string>
     <string name="route_detour_calculating">Izračun obilaska…</string>
     <string name="route_detour_failed">Obilazak nije dostupan</string>
     <string name="settings_hide_unreachable">Sakrij nedostupne postaje</string>
@@ -267,6 +265,7 @@
     <string name="profile_no_favorite_routes">Još nema omiljenih ruta</string>
     <string name="route_favorite_add">Spremi rutu</string>
     <string name="route_favorite_remove">Ukloni rutu</string>
+    <string name="navigation_open_with">Otvori s</string>
     <string name="search_my_location_short">Moja lokacija</string>
     <string name="search_map_short">Karta</string>
     <string name="search_favorites_short">Favoriti</string>
@@ -354,13 +353,13 @@
     <string name="source_goriva">Goriva.si / Ministarstvo okoliša (Slovenija) · službeni otvoreni podaci</string>
     <string name="source_mzoe">MZOE (Hrvatska) · službeni otvoreni podaci</string>
     <string name="legend_title">Legenda cijena</string>
-    <string name="legend_band_very_cheap">20% najjeftinijih</string>
-    <string name="legend_band_cheap">20–40%</string>
-    <string name="legend_band_mid">40–60%</string>
-    <string name="legend_band_expensive">60–80%</string>
-    <string name="legend_band_very_expensive">20% najskupljih</string>
-    <string name="legend_price_hint" formatted="false">Svaka boja okuplja 20 % postaja s istim gorivom, od najjeftinije do najskuplje. Ako nema glavnog goriva, koristi se sljedeće dostupno i boji se prema ljestvici tog goriva.</string>
-    <string name="legend_no_fuel">Sivo: nijedno od odabranih goriva</string>
+    <string name="legend_band_very_cheap" formatted="false">Vrlo jeftina (najnižih 20 %)</string>
+    <string name="legend_band_cheap" formatted="false">Jeftina (20 % – 40 %)</string>
+    <string name="legend_band_mid" formatted="false">Prosječna (40 % – 60 %)</string>
+    <string name="legend_band_expensive" formatted="false">Skupa (60 % – 80 %)</string>
+    <string name="legend_band_very_expensive" formatted="false">Vrlo skupa (najviših 20 %)</string>
+    <string name="legend_price_hint" formatted="false">Boje prema poretku cijena vašeg glavnog goriva (ako ga nema, koristi se sljedeće odabrano gorivo):</string>
+    <string name="legend_no_fuel">Nijedno odabrano gorivo</string>
     <string name="tour_progress">%1$d / %2$d</string>
     <string name="tour_skip">Preskoči</string>
     <string name="tour_next">Dalje</string>
@@ -376,4 +375,20 @@
     <string name="settings_tour_title">Brzi obilazak</string>
     <string name="settings_tour_summary">Ponovno pogledajte glavne kontrole aplikacije.</string>
     <string name="about_legal_disclaimer">Gasolum je neovisan projekt otvorenog koda i nije povezan s nikakvom vladinom agencijom, markom goriva, pružateljem podataka o gorivu ni navedenom uslugom karata i planiranja ruta treće strane.</string>
+    <string name="price_update_title">Ažuriranje cijena…</string>
+    <string name="source_price_archive">GitHub arhiva cijena (neobvezni rezervni izvor) · MITECO / Roulez-Éco / MIMIT</string>
+    <string name="price_update_preparing">Priprema ažuriranja…</string>
+    <string name="source_brand_logos">Logotipovi marki: Wikimedia Commons / Simple Icons (javno vlasništvo, CC0, CC BY i CC BY-SA)</string>
+    <string name="about_brand_logos">Nazivi i logotipovi marki zaštitni su znakovi njihovih vlasnika i prikazuju se samo za prepoznavanje postaja. Njihova uporaba ne znači podršku.</string>
+    <string name="about_brand_logo_credits">CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0/): Ballenoil, Petroprix i AGLA (Autopistero20502020); Petrol (Petrol); Pingo Doce (55polo55). CC BY 3.0 (creativecommons.org/licenses/by/3.0/): OZ Energia (OZ Energia). Izrezane ili skalirane kopije zadržavaju te licence. Pojedinosti i poveznice: BRAND_LOGOS.md.</string>
+    <string name="map_attribution_osm">Podaci karte © suradnici OpenStreetMap (ODbL)</string>
+    <string name="map_attribution_openmaptiles">Shema i pločice © OpenMapTiles (CC BY 4.0)</string>
+    <string name="map_attribution_openfreemap">Pločice: OpenFreeMap</string>
+    <string name="map_attribution_satellite_credit">Satelitske snimke © Esri</string>
+    <string name="map_attribution_expand">Prikaži atribuciju karte</string>
+    <string name="map_attribution_collapse">Sakrij atribuciju karte</string>
+    <string name="settings_show_map_prices">Prikaži cijene na karti</string>
+    <string name="settings_show_map_prices_summary">Prikazuje cijenu glavnoga goriva iznad svakoga pina, uključujući popuste.</string>
+    <string name="settings_show_brand_logos">Prikaži logotipe marki</string>
+    <string name="settings_show_brand_logos_summary">Prikazuje logotip postaje na oznakama i karticama umjesto opće ikone</string>
 </resources>

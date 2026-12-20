@@ -1,0 +1,9 @@
+Različica 1.1.0
+
+• Izbirne končne cene kot kompaktni barvni oblački, povezani z oznakami na zemljevidu.
+• Trajna oznaka trenutne lokacije na zemljevidu.
+• 16 novih logotipov blagovnih znamk z licencami; izklopljivi.
+• 30-dnevna zgodovina cen za Španijo in izbirni arhivski rezervni vir.
+• Preprostejša legenda cen; filtri zemljevida se odprejo z ročajem za vleko.
+• Izboljšano iskanje: filter po državi in hišne številke.
+• Način poti: zamenjaj začetek in cilj ter izberi navigator.

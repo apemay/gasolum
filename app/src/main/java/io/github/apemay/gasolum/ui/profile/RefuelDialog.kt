@@ -56,7 +56,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
-import io.github.apemay.gasolum.ui.formatDecimal
+import io.github.apemay.gasolum.ui.formatFixedDecimal
 import io.github.apemay.gasolum.ui.formatFuelPrice
 import io.github.apemay.gasolum.ui.formatMoneyCents
 import io.github.apemay.gasolum.ui.fuelUnitSuffix
@@ -99,11 +99,22 @@ fun RefuelDialog(
                 ?.let(::formatFuelPrice).orEmpty(),
         )
     }
+    val defaultQuantity = activeVehicle?.usualFillAmount?.takeIf { it > 0 } ?: VehicleProfile.DEFAULT_USUAL_FILL
     var quantityText by remember(initial?.id) {
-        mutableStateOf(initial?.quantityMilli?.let(::formatQuantity).orEmpty())
+        mutableStateOf(
+            initial?.quantityMilli?.let(::formatQuantity)
+                ?: formatFixedDecimal(defaultQuantity, 2),
+        )
     }
     var totalText by remember(initial?.id) {
-        mutableStateOf(initial?.totalCents?.takeIf { it > 0 }?.let(::formatMoneyCents).orEmpty())
+        mutableStateOf(
+            initial?.totalCents?.takeIf { it > 0 }?.let(::formatMoneyCents)
+                ?: parseOptionalPrice(priceText)?.let { price ->
+                    formatMoneyCents(
+                        FuelMoney.totalCents(price, (defaultQuantity * 1000).roundToLong()),
+                    )
+                }.orEmpty(),
+        )
     }
     var amountMode by remember(initial?.id) { mutableStateOf(RefuelAmountMode.QUANTITY) }
     var notes by remember(initial?.id) { mutableStateOf(initial?.notes.orEmpty()) }
@@ -291,7 +302,7 @@ fun RefuelDialog(
                     },
                     label = stringResource(R.string.refuel_quantity, fuelUnitSuffix(unit)),
                     step = 1.0,
-                    decimals = 3,
+                    decimals = 2,
                     enabled = amountMode == RefuelAmountMode.QUANTITY,
                 )
                 RefuelNumberStepperField(
@@ -421,6 +432,7 @@ fun RefuelDialog(
 
 private enum class RefuelAmountMode { QUANTITY, TOTAL }
 
+
 @Composable
 private fun RefuelNumberStepperField(
     value: String,
@@ -463,7 +475,7 @@ private fun adjustStepperNumber(raw: String, delta: Double, decimals: Int): Stri
     return formatStepperNumber((current + delta).coerceAtLeast(0.0), decimals)
 }
 
-private fun formatStepperNumber(value: Double, decimals: Int): String = formatDecimal(value, decimals)
+private fun formatStepperNumber(value: Double, decimals: Int): String = formatFixedDecimal(value, decimals)
 
 private fun parseOptionalNumber(raw: String): Double? =
     raw.trim().replace(',', '.').takeIf { it.isNotEmpty() }?.toDoubleOrNull()
@@ -478,7 +490,7 @@ private fun parseOptionalCents(raw: String): Long? {
     return (value * 100).roundToLong().takeIf { it > 0 }
 }
 
-private fun formatQuantity(milli: Long): String = formatDecimal(milli / 1000.0, 3)
+private fun formatQuantity(milli: Long): String = formatFixedDecimal(milli / 1000.0, 2)
 
 private fun Long.toUtcDateMillis(): Long =
     Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()

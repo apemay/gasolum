@@ -1,0 +1,49 @@
+name: Source healthcheck
+
+# GitHub sends a failure email to the account's configured address when this
+# workflow fails. The script only exits non-zero after a source has failed on
+# two consecutive UTC days, so a one-off outage does not trigger an email.
+on:
+  schedule:
+    - cron: '0 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: source-healthcheck
+  cancel-in-progress: false
+
+jobs:
+  healthcheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Restore healthcheck history
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: .healthcheck-state.json
+          key: healthcheck-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            healthcheck-state-
+
+      - name: Check official fuel sources
+        run: python3 tools/healthcheck/check_sources.py --state .healthcheck-state.json
+
+      - name: Save healthcheck history
+        if: always()
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: .healthcheck-state.json
+          key: healthcheck-state-${{ github.run_id }}-${{ github.run_attempt }}

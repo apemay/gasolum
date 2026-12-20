@@ -20,7 +20,8 @@ import io.github.apemay.gasolum.core.domain.MapStyle
 import io.github.apemay.gasolum.core.domain.MapTheme
 import io.github.apemay.gasolum.core.domain.OpenFilter
 import io.github.apemay.gasolum.core.domain.PriceTiers
-import io.github.apemay.gasolum.core.domain.RefreshPricesUseCase
+import io.github.apemay.gasolum.data.refresh.PriceRefreshManager
+import io.github.apemay.gasolum.data.refresh.PriceRefreshUiState
 import io.github.apemay.gasolum.core.domain.RefreshReport
 import io.github.apemay.gasolum.core.domain.SettingsRepository
 import io.github.apemay.gasolum.core.domain.StationOpenState
@@ -63,6 +64,7 @@ data class HomeUiState(
     val stations: List<Station> = emptyList(),
     val priceTiersByCountry: Map<Country, Map<FuelType, PriceTiers?>> = emptyMap(),
     val status: HomeStatus = HomeStatus.Idle,
+    val priceRefresh: PriceRefreshUiState = PriceRefreshUiState(),
     val updatedStations: Int = 0,
     val updatedPrices: Int = 0,
     val freshnessAgeMinutes: Long? = null,
@@ -74,7 +76,7 @@ data class HomeUiState(
     val wifiWarning: Boolean = false,
     val routeRadiusKm: Int = 5,
     val routeMaxDetourMinutes: Int = 5,
-    val routeDetourCount: Int = 10,
+    val routeDetourCount: Int = 25,
     val hideOverLimitStations: Boolean = false,
     val favoriteStations: Set<String> = emptySet(),
     val favoriteStationNames: Map<String, String> = emptyMap(),
@@ -86,13 +88,15 @@ data class HomeUiState(
     val activeVehicle: VehicleProfile? = null,
     val osmFacilitiesEnabled: Boolean = false,
     val priceRankingAllCountries: Boolean = false,
+    val showMapPrices: Boolean = false,
+    val showBrandLogos: Boolean = true,
     val discountsEnabled: Boolean = false,
     val discountRules: List<DiscountRule> = emptyList(),
 )
 
 @OptIn(ExperimentalTime::class)
 class HomeViewModel(
-    private val refreshPrices: RefreshPricesUseCase,
+    private val priceRefresher: PriceRefreshManager,
     private val stations: StationRepository,
     private val locationProvider: AndroidLocationProvider,
     private val snapshots: SnapshotStore,
@@ -111,9 +115,12 @@ class HomeViewModel(
     private var loadJob: Job? = null
     private var loadGeneration = 0
     private var autoRefreshChecked = false
+    private var staleCheckRunning = false
+
 
     init {
         observeSettings()
+        observePriceRefresh()
         watchAutomaticMapTheme()
         loadList()
         restoreAndPersist()
@@ -135,6 +142,8 @@ class HomeViewModel(
             }
             if (saved.homeCenter == null && saved.homeAutoLocate && _state.value.hasLocationPermission) {
                 resolveLocation()
+            } else if (_state.value.hasLocationPermission) {
+                resolveUserLocation()
             }
             _state
                 .map { it.searchQuery to it.center }
@@ -315,7 +324,7 @@ class HomeViewModel(
         loadList()
     }
 
-    fun onSearchQueryChange(query: String) {
+    fun onSearchQueryChange(query: String, near: GeoPoint? = null) {
         _state.update {
             it.copy(
                 searchQuery = query,
@@ -333,9 +342,21 @@ class HomeViewModel(
         }
         if (query.length < 2) return
         searchJob = viewModelScope.launch {
-            val results = geocoding.search(query, limit = 8)
-            _state.update { it.copy(searchResults = results, searching = false) }
+            delay(SEARCH_DEBOUNCE_MS)
+            val results = geocoding.search(
+                query = query,
+                limit = 8,
+                near = near ?: _state.value.userLocation ?: _state.value.center,
+            )
+            if (_state.value.searchQuery == query) {
+                _state.update { it.copy(searchResults = results, searching = false) }
+            }
         }
+    }
+
+    /** Updates the label of the already-selected location (e.g. after rename). */
+    fun setSelectedLocationName(name: String) {
+        _state.update { if (it.placeSelected) it.copy(searchQuery = name) else it }
     }
 
     fun setCenter(point: GeoPoint) {
@@ -409,7 +430,7 @@ class HomeViewModel(
             val regionsByCountry = countries.associateWith { country ->
                 if (country == Country.ES) regionsToRefresh(current) else emptyList()
             }
-            val reports = refreshPrices.refreshAll(
+            val reports = priceRefresher.refreshAll(
                 countries = countries,
                 regions = { country -> regionsByCountry[country].orEmpty() },
                 concurrency = REFRESH_PARALLELISM,
@@ -461,6 +482,14 @@ class HomeViewModel(
         }
     }
 
+    private fun observePriceRefresh() {
+        viewModelScope.launch {
+            priceRefresher.state.collect { progress ->
+                _state.update { it.copy(priceRefresh = progress) }
+            }
+        }
+    }
+
     private fun observeSettings() {
         viewModelScope.launch {
             settingsRepository.settings.collect { settings ->
@@ -497,6 +526,8 @@ class HomeViewModel(
                         activeVehicle = settings.activeVehicle,
                         osmFacilitiesEnabled = settings.osmFacilitiesEnabled,
                         priceRankingAllCountries = settings.priceRankingAllCountries,
+                        showMapPrices = settings.showMapPrices,
+                        showBrandLogos = settings.showBrandLogos,
                         discountsEnabled = settings.discountsEnabled,
                         discountRules = settings.discountRules,
                     )
@@ -507,13 +538,28 @@ class HomeViewModel(
                 }
                 if (!autoRefreshChecked) {
                     autoRefreshChecked = true
-                    maybeAutoRefresh(settings)
+                    refreshIfStale()
                 }
             }
         }
     }
 
+    /** Called when the app comes to the foreground; checks freshness without blocking the UI. */
+    fun refreshIfStale() {
+        if (staleCheckRunning || _state.value.status == HomeStatus.Loading) return
+        if (priceRefresher.state.value.running) return
+        staleCheckRunning = true
+        viewModelScope.launch {
+            try {
+                maybeAutoRefresh(settingsRepository.current())
+            } finally {
+                staleCheckRunning = false
+            }
+        }
+    }
+
     private suspend fun maybeAutoRefresh(settings: AppSettings) {
+        if (priceRefresher.state.value.running) return
         if (!connectivity.isOnline()) return
         val now = kotlin.time.Clock.System.now()
         val stale = settings.countries.any { country ->
@@ -544,6 +590,16 @@ class HomeViewModel(
             if (point != null) {
                 _state.update { it.copy(userLocation = point, center = point) }
                 loadList()
+            }
+        }
+    }
+
+    /** Loads the position for the permanent map marker without moving the list. */
+    private fun resolveUserLocation() {
+        viewModelScope.launch {
+            val point = locationProvider.currentLocation()
+            if (point != null) {
+                _state.update { it.copy(userLocation = point) }
             }
         }
     }
@@ -669,6 +725,7 @@ class HomeViewModel(
     )
 
     private companion object {
+        const val SEARCH_DEBOUNCE_MS = 300L
         const val REGION_RADIUS_METRES = 80_000
         const val MAX_REGIONS = 4
         const val REFRESH_PARALLELISM = 2

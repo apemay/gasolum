@@ -39,6 +39,15 @@ class PriceEndpointsTest {
     }
 
     @Test
+    fun `builds the product-filtered history URL`() {
+        assertEquals(
+            "https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/" +
+                "PreciosCarburantes/EstacionesTerrestresHist/FiltroProvinciaProducto/19-12-2026/03/1",
+            PriceEndpoints.spainHistoryProduct("19-12-2026", "03", 1),
+        )
+    }
+
+    @Test
     fun `rejects http and non-numeric province ids`() {
         assertThrows(IllegalArgumentException::class.java) {
             PriceEndpoints.spain("28", "http://inseguro.example/api")

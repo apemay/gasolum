@@ -24,8 +24,8 @@ android {
         applicationId = "io.github.apemay.gasolum"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.0.0"
+        versionCode = 5
+        versionName = "1.1.0"
 
         // ARM only: x86/x86_64 are emulators. With 4 ABIs the APK grew to 50 MB
         // and exceeded IzzyOnDroid's 30 MB limit.

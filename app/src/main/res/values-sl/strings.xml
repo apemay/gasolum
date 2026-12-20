@@ -33,7 +33,7 @@
     <string name="about_gpl">Besedilo GPL-3.0</string>
     <string name="about_data_sources">Viri podatkov</string>
     <string name="about_libraries">Knjižnice</string>
-    <string name="about_osm">Podatki zemljevida © sodelavci OpenStreetMap (ODbL). Slogi in ploščice OpenFreeMap. Satelitske slike © Esri (ko je vklopljen satelitski način).</string>
+    <string name="about_osm">Podatki zemljevida © sodelavci OpenStreetMap (ODbL). Slogi in ploščice OpenFreeMap. Shema OpenMapTiles © OpenMapTiles (CC BY 4.0). Satelitske slike © Esri (ko je vklopljen satelitski način).</string>
     <string name="source_miteco">MITECO (Španija) · CC BY 4.0</string>
     <string name="source_roulez">Roulez-Éco (Francija) · Licence Ouverte 2.0</string>
     <string name="source_dgeg">DGEG (Portugalska) · neuradni vir, brez izrecne licence</string>
@@ -99,11 +99,14 @@
     <string name="offline_downloaded_size" formatted="false">%1$s / %2$s</string>
     <string name="settings_online_search">Spletno iskanje (Photon)</string>
     <string name="settings_online_search_summary">Pošlje iskanja na photon.komoot.io; če ga izklopiš, išče samo lokalno.</string>
+    <string name="settings_search_only_countries">Samo izbrane države</string>
+    <string name="settings_search_only_countries_summary">Omeji rezultate naslovov na omogočene države. Velja za spletno iskanje in iskanje brez povezave.</string>
     <string name="source_photon">Photon (Komoot) · iskanje naslovov na spletu · podatki ODbL</string>
     <string name="mode_nearby">Lokacija</string>
     <string name="mode_route">Pot</string>
     <string name="route_origin">Izhodišče</string>
     <string name="route_destination">Cilj</string>
+    <string name="route_swap_origin_destination">Zamenjaj začetek in cilj</string>
     <string name="settings_update_now">Posodobi cene zdaj</string>
     <string name="settings_updating">Posodabljanje…</string>
     <string name="settings_update_done">Posodobljeno: %1$d postaj</string>
@@ -121,8 +124,7 @@
     <string name="onboarding_permissions_body">Tvoja približna lokacija se uporablja samo za prikaz postaj v tvoji bližini in za središčenje zemljevida. Nikoli se ne pošlje na strežnik.</string>
     <string name="onboarding_permissions_note">Lahko jo preskočiš: aplikacija deluje tudi brez lokacije.</string>
     <string name="onboarding_support_title">Prosto programje</string>
-    <string name="onboarding_support_body">Gasolum je brezplačna aplikacija z odprto kodo, brez oglasov in sledilnikov. Če ti pomaga prihraniti pri točenju goriva, lahko podpreš njen razvoj:</string>
-    <string name="onboarding_support_donate">Izberi, kako želiš podpreti projekt:</string>
+    <string name="onboarding_support_body">Gasolum je prost program z odprto kodo, brez oglasov in sledilnikov. Izvorna koda in prijavljanje napak sta na GitHubu.</string>
     <string name="onboarding_ready_title">Vse je pripravljeno</string>
     <string name="onboarding_ready_body">Cene za izbrane države se bodo od zdaj samodejno posodabljale.</string>
     <string name="onboarding_start">Začni</string>
@@ -135,7 +137,7 @@
     <string name="map_theme_dark">Noč</string>
     <string name="map_theme_system">Sistem</string>
     <string name="settings_map_theme_hint">Auto med 20:00 in 07:00 preklopi na nočni način. Sistem sledi temi aplikacije.</string>
-    <string name="map_attribution">© OpenStreetMap · OpenMapTiles</string>
+    <string name="map_attribution">© OpenStreetMap</string>
     <string name="map_satellite">Satelitski pogled</string>
     <string name="map_attribution_satellite">© Esri · OpenStreetMap</string>
     <string name="route_confirm_origin">Potrdi izhodišče</string>
@@ -219,15 +221,10 @@
     <string name="settings_price_urls_section">Viri cen</string>
     <string name="settings_price_urls_hint">Običajno jih ni treba spreminjati. Spremeni jih le, če uradni vir preneha delovati. Pusti prazno za uporabo privzetega URL-ja.</string>
     <string name="settings_https_only">Dovoljeni so samo URL-ji HTTPS.</string>
-    <string name="support_kofi_title">Podpri na Ko-fi</string>
-    <string name="support_kofi_subtitle">Pocasti me s kavo, da aplikacija ostane na voljo</string>
-    <string name="support_github_title">GitHub Sponsors</string>
-    <string name="support_github_subtitle">Sponzoriraj mesečni ali enkratni razvoj</string>
     <string name="support_source_title">Izvorna koda</string>
     <string name="support_source_subtitle">Oglej si odprtokodni repozitorij na GitHubu</string>
     <string name="support_bug_title">Prijavi napako</string>
     <string name="support_bug_subtitle">Sporoči nam, če opaziš težavo</string>
-    <string name="onboarding_support_optional">Vse funkcije so brezplačne. Prispevki so popolnoma prostovoljni in pomagajo vzdrževati projekt.</string>
     <string name="settings_mode_conditions">Pogoji po načinu</string>
     <string name="settings_mode_conditions_summary">Polmer, stanje odprtosti, priljubljene in izračun obvoza.</string>
     <string name="mode_conditions_hint">To so iste možnosti kot v gumbu za filtre v posameznem načinu.</string>
@@ -239,6 +236,7 @@
     <string name="mode_conditions_nearby">Lokacija</string>
     <string name="mode_conditions_nearby_hint">Polmer okoli tvoje lokacije ali izbrane točke. Brez izbrane lokacije so naštete samo postaje, vidne na zemljevidu.</string>
     <string name="mode_conditions_route">Pot</string>
+    <string name="route_detours_calculating">Izračunavanje obvozov…</string>
     <string name="route_detour_calculating">Izračunavanje obvoza…</string>
     <string name="route_detour_failed">Obvoz ni na voljo</string>
     <string name="settings_hide_unreachable">Skrij nedosegljive postaje</string>
@@ -267,6 +265,7 @@
     <string name="profile_no_favorite_routes">Še ni priljubljenih poti</string>
     <string name="route_favorite_add">Shrani pot</string>
     <string name="route_favorite_remove">Odstrani pot</string>
+    <string name="navigation_open_with">Odpri z</string>
     <string name="search_my_location_short">Moja lokacija</string>
     <string name="search_map_short">Zemljevid</string>
     <string name="search_favorites_short">Priljubljene</string>
@@ -355,13 +354,13 @@
     <string name="source_goriva">Goriva.si / Ministrstvo za okolje (Slovenija) · uradni odprti podatki</string>
     <string name="source_mzoe">MZOE (Hrvaška) · uradni odprti podatki</string>
     <string name="legend_title">Legenda cen</string>
-    <string name="legend_band_very_cheap">20% najcenejših</string>
-    <string name="legend_band_cheap">20–40%</string>
-    <string name="legend_band_mid">40–60%</string>
-    <string name="legend_band_expensive">60–80%</string>
-    <string name="legend_band_very_expensive">20% najdražjih</string>
-    <string name="legend_price_hint" formatted="false">Vsaka barva združi 20 % črpalk z istim gorivom, od najcenejše do najdražje. Če glavnega goriva ni, se uporabi naslednje razpoložljivo in obarva po lestvici tega goriva.</string>
-    <string name="legend_no_fuel">Sivo: nobenega od izbranih goriv</string>
+    <string name="legend_band_very_cheap" formatted="false">Zelo poceni (najnižjih 20 %)</string>
+    <string name="legend_band_cheap" formatted="false">Poceni (20 % – 40 %)</string>
+    <string name="legend_band_mid" formatted="false">Srednja (40 % – 60 %)</string>
+    <string name="legend_band_expensive" formatted="false">Draga (60 % – 80 %)</string>
+    <string name="legend_band_very_expensive" formatted="false">Zelo draga (najvišjih 20 %)</string>
+    <string name="legend_price_hint" formatted="false">Barve glede na razvrstitev cen vašega glavnega goriva (če ga ni, se uporabi naslednje izbrano gorivo):</string>
+    <string name="legend_no_fuel">Brez izbranega goriva</string>
     <string name="tour_progress">%1$d / %2$d</string>
     <string name="tour_skip">Preskoči</string>
     <string name="tour_next">Naprej</string>
@@ -377,4 +376,20 @@
     <string name="settings_tour_title">Hitri ogled</string>
     <string name="settings_tour_summary">Ponovno si oglejte glavne kontrolnike aplikacije.</string>
     <string name="about_legal_disclaimer">Gasolum je neodvisen projekt odprte kode in ni povezan z nobeno vladno agencijo, blagovno znamko goriva, ponudnikom podatkov o gorivih ali omenjeno storitvijo zemljevidov in načrtovanja poti.</string>
+    <string name="price_update_title">Posodabljanje cen…</string>
+    <string name="source_price_archive">Arhiv cen v GitHubu (izbirni rezervni vir) · MITECO / Roulez-Éco / MIMIT</string>
+    <string name="price_update_preparing">Priprava posodobitve…</string>
+    <string name="source_brand_logos">Logotipi blagovnih znamk: Wikimedia Commons / Simple Icons (javna domena, CC0, CC BY in CC BY-SA)</string>
+    <string name="about_brand_logos">Imena in logotipi blagovnih znamk so blagovne znamke njihovih lastnikov in so prikazani samo za prepoznavanje postaj. Njihova uporaba ne pomeni podpore.</string>
+    <string name="about_brand_logo_credits">CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0/): Ballenoil, Petroprix in AGLA (Autopistero20502020); Petrol (Petrol); Pingo Doce (55polo55). CC BY 3.0 (creativecommons.org/licenses/by/3.0/): OZ Energia (OZ Energia). Izrezane ali pomanjšane kopije ohranijo te licence. Podrobnosti in povezave: BRAND_LOGOS.md.</string>
+    <string name="map_attribution_osm">Podatki zemljevida © sodelavci OpenStreetMap (ODbL)</string>
+    <string name="map_attribution_openmaptiles">Shema in ploščice © OpenMapTiles (CC BY 4.0)</string>
+    <string name="map_attribution_openfreemap">Ploščice: OpenFreeMap</string>
+    <string name="map_attribution_satellite_credit">Satelitske slike © Esri</string>
+    <string name="map_attribution_expand">Prikaži atribucijo zemljevida</string>
+    <string name="map_attribution_collapse">Skrij atribucijo zemljevida</string>
+    <string name="settings_show_map_prices">Prikaži cene na zemljevidu</string>
+    <string name="settings_show_map_prices_summary">Prikaže ceno glavnega goriva nad vsakim pinom, vključno s popusti.</string>
+    <string name="settings_show_brand_logos">Prikaži logotipe blagovnih znamk</string>
+    <string name="settings_show_brand_logos_summary">Prikaže logotip postaje na oznakah in karticah namesto splošne ikone</string>
 </resources>
