@@ -87,6 +87,7 @@ import io.github.apemay.gasolum.ui.components.BackButton
 import io.github.apemay.gasolum.ui.fuelLabel
 import io.github.apemay.gasolum.ui.countryLabel
 import io.github.apemay.gasolum.ui.formatDate
+import io.github.apemay.gasolum.ui.formatDateTime
 
 private data class LanguageOption(val tag: String?, val label: String)
 
@@ -251,7 +252,7 @@ fun SettingsScreen(
         Section(
             title = stringResource(R.string.settings_data_prices_title),
             trailing = state.lastPriceUpdateAt?.let { timestamp ->
-                stringResource(R.string.settings_last_price_update, formatDate(timestamp))
+                stringResource(R.string.settings_last_price_update, formatDateTime(timestamp))
             },
             topPadding = 12.dp,
         ) {
@@ -490,22 +491,6 @@ fun SettingsScreen(
                         )
                     }
                 }
-                SupportLinkCard(
-                    title = stringResource(R.string.support_kofi_title),
-                    subtitle = stringResource(R.string.support_kofi_subtitle),
-                    iconRes = R.drawable.ic_coffee,
-                    featured = true,
-                    onClick = { uriHandler.openUri(KOFI_URL) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                SupportLinkCard(
-                    title = stringResource(R.string.support_github_title),
-                    subtitle = stringResource(R.string.support_github_subtitle),
-                    iconRes = R.drawable.ic_favorite_filled,
-                    featured = true,
-                    onClick = { uriHandler.openUri(GITHUB_SPONSORS_URL) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
                 SupportLinkCard(
                     title = stringResource(R.string.support_source_title),
                     subtitle = stringResource(R.string.support_source_subtitle),
@@ -1005,7 +990,5 @@ private fun defaultUrl(country: Country): String = when (country) {
     Country.HR -> "https://mzoe-gor.hr/data.json"
 }
 
-private const val KOFI_URL = "https://ko-fi.com/apemay"
 private const val GITHUB_REPO_URL = "https://github.com/apemay/gasolum"
-private const val GITHUB_SPONSORS_URL = "https://github.com/sponsors/apemay"
 private const val ISSUES_URL = "https://github.com/apemay/gasolum/issues"

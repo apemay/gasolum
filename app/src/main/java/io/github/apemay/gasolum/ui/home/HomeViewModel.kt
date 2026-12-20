@@ -20,7 +20,8 @@ import io.github.apemay.gasolum.core.domain.MapStyle
 import io.github.apemay.gasolum.core.domain.MapTheme
 import io.github.apemay.gasolum.core.domain.OpenFilter
 import io.github.apemay.gasolum.core.domain.PriceTiers
-import io.github.apemay.gasolum.core.domain.RefreshPricesUseCase
+import io.github.apemay.gasolum.data.refresh.PriceRefreshManager
+import io.github.apemay.gasolum.data.refresh.PriceRefreshUiState
 import io.github.apemay.gasolum.core.domain.RefreshReport
 import io.github.apemay.gasolum.core.domain.SettingsRepository
 import io.github.apemay.gasolum.core.domain.StationOpenState
@@ -63,6 +64,7 @@ data class HomeUiState(
     val stations: List<Station> = emptyList(),
     val priceTiersByCountry: Map<Country, Map<FuelType, PriceTiers?>> = emptyMap(),
     val status: HomeStatus = HomeStatus.Idle,
+    val priceRefresh: PriceRefreshUiState = PriceRefreshUiState(),
     val updatedStations: Int = 0,
     val updatedPrices: Int = 0,
     val freshnessAgeMinutes: Long? = null,
@@ -92,7 +94,7 @@ data class HomeUiState(
 
 @OptIn(ExperimentalTime::class)
 class HomeViewModel(
-    private val refreshPrices: RefreshPricesUseCase,
+    private val priceRefresher: PriceRefreshManager,
     private val stations: StationRepository,
     private val locationProvider: AndroidLocationProvider,
     private val snapshots: SnapshotStore,
@@ -111,10 +113,12 @@ class HomeViewModel(
     private var loadJob: Job? = null
     private var loadGeneration = 0
     private var autoRefreshChecked = false
+    private var staleCheckRunning = false
 
 
     init {
         observeSettings()
+        observePriceRefresh()
         watchAutomaticMapTheme()
         loadList()
         restoreAndPersist()
@@ -422,7 +426,7 @@ class HomeViewModel(
             val regionsByCountry = countries.associateWith { country ->
                 if (country == Country.ES) regionsToRefresh(current) else emptyList()
             }
-            val reports = refreshPrices.refreshAll(
+            val reports = priceRefresher.refreshAll(
                 countries = countries,
                 regions = { country -> regionsByCountry[country].orEmpty() },
                 concurrency = REFRESH_PARALLELISM,
@@ -474,6 +478,14 @@ class HomeViewModel(
         }
     }
 
+    private fun observePriceRefresh() {
+        viewModelScope.launch {
+            priceRefresher.state.collect { progress ->
+                _state.update { it.copy(priceRefresh = progress) }
+            }
+        }
+    }
+
     private fun observeSettings() {
         viewModelScope.launch {
             settingsRepository.settings.collect { settings ->
@@ -520,13 +532,28 @@ class HomeViewModel(
                 }
                 if (!autoRefreshChecked) {
                     autoRefreshChecked = true
-                    maybeAutoRefresh(settings)
+                    refreshIfStale()
                 }
             }
         }
     }
 
+    /** Called when the app comes to the foreground; checks freshness without blocking the UI. */
+    fun refreshIfStale() {
+        if (staleCheckRunning || _state.value.status == HomeStatus.Loading) return
+        if (priceRefresher.state.value.running) return
+        staleCheckRunning = true
+        viewModelScope.launch {
+            try {
+                maybeAutoRefresh(settingsRepository.current())
+            } finally {
+                staleCheckRunning = false
+            }
+        }
+    }
+
     private suspend fun maybeAutoRefresh(settings: AppSettings) {
+        if (priceRefresher.state.value.running) return
         if (!connectivity.isOnline()) return
         val now = kotlin.time.Clock.System.now()
         val stale = settings.countries.any { country ->

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -19,8 +20,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -38,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.apemay.gasolum.R
@@ -52,6 +57,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import io.github.apemay.gasolum.ui.formatDate
 import io.github.apemay.gasolum.ui.formatFixedDecimal
 import io.github.apemay.gasolum.ui.formatFuelPrice
 import io.github.apemay.gasolum.ui.formatMoneyCents
@@ -74,6 +80,7 @@ fun RefuelHistoryTab(
         if (vehicleFilter == null) entries else entries.filter { it.vehicleId == vehicleFilter }
     }
     val vehicleNames = remember(vehicles) { vehicles.associate { it.id to it.name } }
+    var openMenuId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     Column(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -217,75 +224,153 @@ fun RefuelHistoryTab(
                 modifier = Modifier.padding(top = 4.dp),
             )
             filtered.forEachIndexed { index, entry ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val date = DateTimeFormatter.ofPattern("dd/MM/yyyy")
-                        .format(Instant.ofEpochMilli(entry.filledAt).atZone(ZoneId.systemDefault()))
-                    val vehicleName = entry.vehicleId?.let { vehicleNames[it] }
-                        ?: stringResource(R.string.refuel_no_vehicle)
-                    val notes = entry.notes
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "$date · $vehicleName",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = entry.stationName,
-                            style = MaterialTheme.typography.titleSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (!notes.isNullOrBlank()) {
-                            Text(
-                                text = notes,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(top = 2.dp),
-                            )
-                        }
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            text = fuelLabel(entry.fuel),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                        )
-                        Text(
-                            text = "${formatMoneyCents(entry.totalCents)} €",
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                        Text(
-                            text = stringResource(
-                                R.string.refuel_quantity_value,
-                                formatFixedDecimal(entry.quantityMilli / 1000.0, 2),
-                                fuelUnitSuffix(entry.unit),
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    IconButton(onClick = { onDuplicate(entry) }) {
+                RefuelHistoryRow(
+                    entry = entry,
+                    vehicleName = entry.vehicleId?.let { vehicleNames[it] }
+                        ?: stringResource(R.string.refuel_no_vehicle),
+                    menuExpanded = openMenuId == entry.id,
+                    onMenuClick = { openMenuId = entry.id },
+                    onMenuDismiss = { if (openMenuId == entry.id) openMenuId = null },
+                    onDuplicate = {
+                        openMenuId = null
+                        onDuplicate(entry)
+                    },
+                    onEdit = {
+                        openMenuId = null
+                        onEdit(entry)
+                    },
+                    onDelete = {
+                        openMenuId = null
+                        onDelete(entry)
+                    },
+                )
+                if (index < filtered.lastIndex) HorizontalDivider()
+            }
+        }
+    }
+}
+
+@Composable
+private fun RefuelHistoryRow(
+    entry: RefuelEntry,
+    vehicleName: String,
+    menuExpanded: Boolean,
+    onMenuClick: () -> Unit,
+    onMenuDismiss: () -> Unit,
+    onDuplicate: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val notes = entry.notes
+    val unit = fuelUnitSuffix(entry.unit)
+    val unitPrice = stringResource(
+        R.string.refuel_price_value,
+        formatFuelPrice(entry.priceMillesimal),
+        unit,
+    )
+    val quantity = stringResource(
+        R.string.refuel_quantity_value,
+        formatFixedDecimal(entry.quantityMilli / 1000.0, 2),
+        unit,
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "${formatDate(entry.filledAt)} · $vehicleName",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = fuelLabel(entry.fuel),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = entry.stationName,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "${formatMoneyCents(entry.totalCents)} €",
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 18.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Text(
+                    text = notes.orEmpty(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "$unitPrice · $quantity",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.End,
+                    maxLines = 1,
+                )
+            }
+        }
+        Box {
+            IconButton(onClick = onMenuClick) {
+                Icon(
+                    imageVector = Icons.Filled.MoreVert,
+                    contentDescription = stringResource(R.string.refuel_more_actions),
+                )
+            }
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = onMenuDismiss,
+            ) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.refuel_duplicate)) },
+                    onClick = onDuplicate,
+                    leadingIcon = {
                         Icon(
                             painter = painterResource(R.drawable.ic_copy),
-                            contentDescription = stringResource(R.string.refuel_duplicate),
+                            contentDescription = null,
                         )
-                    }
-                    IconButton(onClick = { onEdit(entry) }) {
-                        Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.refuel_edit))
-                    }
-                    IconButton(onClick = { onDelete(entry) }) {
-                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.refuel_delete))
-                    }
-                }
-                if (index < filtered.lastIndex) HorizontalDivider()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.refuel_edit)) },
+                    onClick = onEdit,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Filled.Edit,
+                            contentDescription = null,
+                        )
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.refuel_delete)) },
+                    onClick = onDelete,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Filled.Delete,
+                            contentDescription = null,
+                        )
+                    },
+                )
             }
         }
     }

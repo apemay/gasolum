@@ -87,6 +87,8 @@ data class RouteUiState(
     val destination: GeoPoint? = null,
     val pickMode: PickMode = PickMode.Destination,
     val status: RouteStatus = RouteStatus.Idle,
+    /** True while the detour queue (not the base route) is being computed. */
+    val detouring: Boolean = false,
     val missingTiles: List<String> = emptyList(),
     val progress: Int = 0,
     val rows: List<RouteStation> = emptyList(),
@@ -458,6 +460,7 @@ class RouteViewModel(
         _state.update {
             it.copy(
                 status = RouteStatus.Idle,
+                detouring = false,
                 rows = emptyList(),
                 priceTiersByCountry = emptyMap(),
                 route = emptyList(),
@@ -672,10 +675,12 @@ class RouteViewModel(
         )
         val keys = targetRows.map { it.key() }
         if (keys == detourTarget) return
-        detourTarget = keys
-        if (targetRows.isNotEmpty()) {
-            startDetourQueue(plan, targetRows)
+        if (targetRows.isEmpty()) {
+            stopListDetours()
+            return
         }
+        detourTarget = keys
+        startDetourQueue(plan, targetRows)
     }
 
     /** Called when the results list is closed. */
@@ -686,6 +691,7 @@ class RouteViewModel(
         detourGeneration++
         _state.update { state ->
             state.copy(
+                detouring = false,
                 rows = state.rows.map {
                     if (it.state == DetourLoadState.CALCULATING) {
                         it.copy(state = DetourLoadState.UNKNOWN)
@@ -700,10 +706,18 @@ class RouteViewModel(
     /** Called when a station card is opened. */
     fun calculateStationDetour(station: Station) {
         val plan = prepared ?: return
+        val targetState = _state.value.rows.firstOrNull { it.station.id == station.id }?.state
+        if (targetState == null ||
+            targetState == DetourLoadState.READY ||
+            targetState == DetourLoadState.FAILED
+        ) {
+            return
+        }
         detourJob?.cancel()
         val generation = ++detourGeneration
         _state.update { state ->
             state.copy(
+                detouring = true,
                 rows = state.rows.map {
                     if (it.state == DetourLoadState.CALCULATING && it.station.id != station.id) {
                         it.copy(state = DetourLoadState.UNKNOWN)
@@ -714,12 +728,18 @@ class RouteViewModel(
             )
         }
         detourJob = viewModelScope.launch {
-            val row = _state.value.rows.firstOrNull { it.station.id == station.id } ?: return@launch
-            if (row.state == DetourLoadState.READY || row.state == DetourLoadState.FAILED) return@launch
-            markCalculating(station)
-            val computation = detours.detourFor(plan, station)
-            if (generation != detourGeneration) return@launch
-            applyComputation(station, computation)
+            try {
+                val row = _state.value.rows.firstOrNull { it.station.id == station.id } ?: return@launch
+                if (row.state == DetourLoadState.READY || row.state == DetourLoadState.FAILED) return@launch
+                markCalculating(station)
+                val computation = detours.detourFor(plan, station)
+                if (generation != detourGeneration) return@launch
+                applyComputation(station, computation)
+            } finally {
+                if (generation == detourGeneration) {
+                    _state.update { it.copy(detouring = false) }
+                }
+            }
         }
     }
 
@@ -731,6 +751,7 @@ class RouteViewModel(
         val generation = ++detourGeneration
         _state.update { state ->
             state.copy(
+                detouring = true,
                 rows = state.rows.map {
                     if (it.state == DetourLoadState.CALCULATING) {
                         it.copy(state = DetourLoadState.UNKNOWN)
@@ -741,34 +762,40 @@ class RouteViewModel(
             )
         }
         detourJob = viewModelScope.launch {
-            var index = 0
-            while (index < stationsToCompute.size) {
-                if (generation != detourGeneration) return@launch
-                val batchLimit = DETOUR_PARALLELISM
-                val batch = mutableListOf<RouteStation>()
-                while (index < stationsToCompute.size && batch.size < batchLimit) {
-                    val item = stationsToCompute[index++]
-                    val current = _state.value.rows.firstOrNull { it.station.id == item.station.id } ?: continue
-                    if (current.hidden || current.state == DetourLoadState.READY ||
-                        current.state == DetourLoadState.FAILED ||
-                        (_state.value.favoritesOnly &&
-                            "${current.station.id.country.isoCode}:${current.station.id.sourceId}" !in
-                            _state.value.favoriteStations)
-                    ) {
-                        continue
+            try {
+                var index = 0
+                while (index < stationsToCompute.size) {
+                    if (generation != detourGeneration) return@launch
+                    val batchLimit = DETOUR_PARALLELISM
+                    val batch = mutableListOf<RouteStation>()
+                    while (index < stationsToCompute.size && batch.size < batchLimit) {
+                        val item = stationsToCompute[index++]
+                        val current = _state.value.rows.firstOrNull { it.station.id == item.station.id } ?: continue
+                        if (current.hidden || current.state == DetourLoadState.READY ||
+                            current.state == DetourLoadState.FAILED ||
+                            (_state.value.favoritesOnly &&
+                                "${current.station.id.country.isoCode}:${current.station.id.sourceId}" !in
+                                _state.value.favoriteStations)
+                        ) {
+                            continue
+                        }
+                        batch += item
                     }
-                    batch += item
+                    if (batch.isEmpty()) continue
+                    batch.forEach { markCalculating(it.station) }
+                    val computations = coroutineScope {
+                        batch.map { item ->
+                            async { detours.detourFor(plan, item.station) }
+                        }.awaitAll()
+                    }
+                    if (generation != detourGeneration) return@launch
+                    batch.zip(computations).forEach { (item, computation) ->
+                        applyComputation(item.station, computation)
+                    }
                 }
-                if (batch.isEmpty()) continue
-                batch.forEach { markCalculating(it.station) }
-                val computations = coroutineScope {
-                    batch.map { item ->
-                        async { detours.detourFor(plan, item.station) }
-                    }.awaitAll()
-                }
-                if (generation != detourGeneration) return@launch
-                batch.zip(computations).forEach { (item, computation) ->
-                    applyComputation(item.station, computation)
+            } finally {
+                if (generation == detourGeneration) {
+                    _state.update { it.copy(detouring = false) }
                 }
             }
         }

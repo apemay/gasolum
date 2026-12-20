@@ -7,6 +7,7 @@ package io.github.apemay.gasolum.di
 import io.github.apemay.gasolum.core.domain.Country
 import io.github.apemay.gasolum.core.domain.PriceSource
 import io.github.apemay.gasolum.core.domain.RefreshPricesUseCase
+import io.github.apemay.gasolum.core.domain.PriceHistoryRecorder
 import io.github.apemay.gasolum.core.domain.SettingsRepository
 import io.github.apemay.gasolum.core.domain.GeocodingRepository
 import io.github.apemay.gasolum.core.domain.OfflineRegionStore
@@ -21,6 +22,8 @@ import io.github.apemay.gasolum.data.local.RefuelDao
 import io.github.apemay.gasolum.data.local.OsmFacilitiesDao
 import io.github.apemay.gasolum.data.local.StationDao
 import io.github.apemay.gasolum.data.local.StationsDatabase
+import io.github.apemay.gasolum.data.local.PriceHistoryDatabase
+import io.github.apemay.gasolum.data.local.PriceHistoryDao
 import io.github.apemay.gasolum.data.local.UserDatabase
 import io.github.apemay.gasolum.data.local.MapsDatabase
 import io.github.apemay.gasolum.data.location.AndroidLocationProvider
@@ -29,7 +32,11 @@ import io.github.apemay.gasolum.data.network.AppUserAgent
 import io.github.apemay.gasolum.data.network.ConnectivityChecker
 import io.github.apemay.gasolum.data.theme.SystemThemeResolver
 import io.github.apemay.gasolum.data.repository.RoomSnapshotStore
+import io.github.apemay.gasolum.data.refresh.PriceRefreshManager
+import io.github.apemay.gasolum.data.archive.PriceArchiveClient
+import io.github.apemay.gasolum.data.archive.ArchiveFallbackPriceSource
 import io.github.apemay.gasolum.data.repository.StationRepositoryImpl
+import io.github.apemay.gasolum.data.history.PriceHistoryRepository
 import io.github.apemay.gasolum.data.routing.BrouterRoutingEngine
 import io.github.apemay.gasolum.data.routing.NavigatorHandoff
 import io.github.apemay.gasolum.data.backup.BackupManager
@@ -63,6 +70,8 @@ import org.koin.dsl.module
 val appModule = module {
     single { StationsDatabase.build(androidContext()) }
     single<StationDao> { get<StationsDatabase>().stationDao() }
+    single { PriceHistoryDatabase.build(androidContext()) }
+    single<PriceHistoryDao> { get<PriceHistoryDatabase>().priceHistoryDao() }
     single { MapsDatabase.build(androidContext()) }
     single<OsmPlaceDao> { get<MapsDatabase>().osmPlaceDao() }
     single<OsmFacilitiesDao> { get<MapsDatabase>().osmFacilitiesDao() }
@@ -70,6 +79,8 @@ val appModule = module {
     single<RefuelDao> { get<UserDatabase>().refuelDao() }
     single<RefuelRepository> { RefuelRepositoryImpl(get()) }
     single<StationRepository> { StationRepositoryImpl(get()) }
+    single { PriceHistoryRepository(get(), get(), AppUserAgent.value, get(), get()) }
+    single<PriceHistoryRecorder> { get<PriceHistoryRepository>() }
     single<SnapshotStore> { RoomSnapshotStore(get()) }
     single { AndroidLocationProvider(androidContext()) }
     single { ConnectivityChecker(androidContext()) }
@@ -102,35 +113,41 @@ val appModule = module {
             }
         }
     }
+    single { PriceArchiveClient(get(), AppUserAgent.value) }
     single<Map<Country, PriceSource>> {
         val settings: SettingsRepository = get()
+        val archive: PriceArchiveClient = get()
         Country.entries.associateWith { country ->
-            HttpPriceSource(
-                country = country,
-                client = get(),
-                userAgent = AppUserAgent.value,
-                overridesProvider = {
-                    val current = settings.current()
-                    SourceOverrides(
-                        spain = current.spainUrl,
-                        france = current.franceUrl,
-                        portugal = current.portugalUrl,
-                        italyPrices = current.italyUrl,
-                        italyStations = current.italyStationsUrl,
-                        slovenia = current.sloveniaUrl,
-                        croatia = current.croatiaUrl,
-                    )
-                },
+            ArchiveFallbackPriceSource(
+                official = HttpPriceSource(
+                    country = country,
+                    client = get(),
+                    userAgent = AppUserAgent.value,
+                    overridesProvider = {
+                        val current = settings.current()
+                        SourceOverrides(
+                            spain = current.spainUrl,
+                            france = current.franceUrl,
+                            portugal = current.portugalUrl,
+                            italyPrices = current.italyUrl,
+                            italyStations = current.italyStationsUrl,
+                            slovenia = current.sloveniaUrl,
+                            croatia = current.croatiaUrl,
+                        )
+                    },
+                ),
+                archive = archive,
             )
         }
     }
 
-    single { RefreshPricesUseCase(sources = get(), stations = get(), snapshots = get()) }
+    single { RefreshPricesUseCase(sources = get(), stations = get(), snapshots = get(), history = get()) }
+    single { PriceRefreshManager(get()) }
 
     single { BackupManager(androidContext(), get(), get(), get()) }
 
     viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
-    viewModel { SettingsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), androidContext().applicationContext as android.app.Application, get(), get(), get()) }
+    viewModel { SettingsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), androidContext().applicationContext as android.app.Application, get(), get(), get()) }
     viewModel { RouteViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { OfflineViewModel(get(), get()) }
 }

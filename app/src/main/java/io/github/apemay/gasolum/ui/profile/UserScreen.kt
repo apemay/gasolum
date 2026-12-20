@@ -121,6 +121,9 @@ fun UserScreen(
     }
     var favoriteSectionName by rememberSaveable { mutableStateOf(FavoriteSection.Stations.name) }
     var selectedStation by remember { mutableStateOf<Station?>(null) }
+    val freshSelectedStation = selectedStation?.let { current ->
+        state.favoriteStationDetails.firstOrNull { it.id == current.id } ?: current
+    }
     var discountStation by remember { mutableStateOf<Station?>(null) }
     var refuelStation by remember { mutableStateOf<Station?>(null) }
     var refuelEditing by remember { mutableStateOf<RefuelEntry?>(null) }
@@ -467,7 +470,7 @@ fun UserScreen(
         },
     )
 
-    selectedStation?.let { station ->
+    freshSelectedStation?.let { station ->
         val key = "${station.id.country.isoCode}:${station.id.sourceId}"
         ModalBottomSheet(
             onDismissRequest = { selectedStation = null },

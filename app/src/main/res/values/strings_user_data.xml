@@ -52,19 +52,10 @@
     <string name="refuel_monthly_chart">Spending per month</string>
     <string name="refuel_history">History</string>
     <string name="refuel_edit">Edit</string>
-    <string name="refuel_duplicate">Duplicate</string>
+    <string name="refuel_duplicate">Copy</string>
     <string name="refuel_delete">Delete</string>
     <string name="refuel_delete_title">Delete refuelling</string>
     <string name="refuel_delete_body">Delete this refuelling?</string>
-    <string name="savings_title">Estimated saving</string>
-    <string name="savings_reference_custom">Against your reference price: %1$s</string>
-    <string name="savings_reference_median">Against the local median: %1$s</string>
-    <string name="savings_price_difference">Price difference: %1$s €/%2$s</string>
-    <string name="savings_gross">Estimated saving: %1$s</string>
-    <string name="savings_detour_cost">Detour fuel cost: %1$s</string>
-    <string name="savings_net">Estimated net saving: %1$s</string>
-    <string name="savings_missing_consumption">Set consumption in My vehicle to calculate the detour cost.</string>
-    <string name="savings_missing_quantity">Set the amount per refuel in My vehicle to estimate the saving.</string>
     <string name="settings_osm_facilities">Check facilities when opening a station</string>
     <string name="settings_osm_facilities_summary">Sends the station coordinates to external servers when opening its sheet.</string>
     <string name="osm_facilities_title">OpenStreetMap data</string>
@@ -92,4 +83,15 @@
     <string name="vehicles_hint">The active vehicle sets the app’s main fuel and is used for route and savings calculations.</string>
     <string name="vehicles_manage">Manage</string>
     <string name="vehicle_add">Add vehicle</string>
+    <string name="savings_vs_median">%1$s €/%2$s against the local median (%3$s)</string>
+    <string name="savings_vs_reference">%1$s €/%2$s against your reference price (%3$s)</string>
+    <string name="savings_positive">%1$s € estimated saving (%2$s)</string>
+    <string name="savings_negative">%1$s € estimated extra cost (%2$s)</string>
+    <string name="savings_zero">%1$s € estimated difference (%2$s)</string>
+    <string name="savings_standard_tank">a %1$s l tank</string>
+    <string name="price_history_title">Price history · last %1$d days</string>
+    <string name="price_history_loading">Loading price history…</string>
+    <string name="price_history_none">No historical prices yet.</string>
+    <string name="price_history_unavailable">Historical prices are not available for this country yet.</string>
+    <string name="refuel_more_actions">More actions</string>
 </resources>

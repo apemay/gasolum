@@ -18,7 +18,6 @@ import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.core.domain.MapTheme
 import io.github.apemay.gasolum.core.domain.ThemeMode
 import io.github.apemay.gasolum.core.domain.VehicleProfile
-import io.github.apemay.gasolum.core.domain.RefreshPricesUseCase
 import io.github.apemay.gasolum.core.domain.RefreshReport
 import io.github.apemay.gasolum.core.domain.SettingsRepository
 import io.github.apemay.gasolum.core.domain.SnapshotStore
@@ -27,6 +26,8 @@ import io.github.apemay.gasolum.core.domain.StationId
 import io.github.apemay.gasolum.core.domain.Station
 import io.github.apemay.gasolum.core.parsers.PriceEndpoints
 import io.github.apemay.gasolum.data.backup.BackupManager
+import io.github.apemay.gasolum.data.history.PriceHistoryRepository
+import io.github.apemay.gasolum.data.refresh.PriceRefreshManager
 import io.github.apemay.gasolum.data.local.MapsDatabase
 import io.github.apemay.gasolum.data.local.StationsDatabase
 import io.github.apemay.gasolum.data.routing.SegmentManager
@@ -34,6 +35,8 @@ import io.github.apemay.gasolum.data.osm.OsmFacilitiesRepository
 import io.github.apemay.gasolum.core.domain.OpenFilter
 import io.github.apemay.gasolum.work.PriceRefreshScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.Dispatchers
@@ -68,8 +71,9 @@ class SettingsViewModel(
     private val repository: SettingsRepository,
     private val stations: StationRepository,
     private val snapshots: SnapshotStore,
+    private val priceHistory: PriceHistoryRepository,
     private val scheduler: PriceRefreshScheduler,
-    private val refreshPrices: RefreshPricesUseCase,
+    private val priceRefresher: PriceRefreshManager,
     private val backupManager: BackupManager,
     private val routeSegments: SegmentManager,
     private val osmFacilities: OsmFacilitiesRepository,
@@ -84,6 +88,14 @@ class SettingsViewModel(
 
     init {
         viewModelScope.launch { refreshDownloadedDataInfo() }
+        viewModelScope.launch {
+            priceRefresher.state
+                .map { it.running }
+                .distinctUntilChanged()
+                .collect { running ->
+                    if (!running) refreshLastPriceUpdate(repository.current())
+                }
+        }
         viewModelScope.launch {
             repository.settings.collect { settings ->
                 val ids = settings.favoriteStations.mapNotNull { key ->
@@ -424,7 +436,7 @@ class SettingsViewModel(
             val regionsByCountry = countries.associateWith { country ->
                 if (country == Country.ES) stations.regionsFor(country).take(4) else emptyList()
             }
-            val reports = refreshPrices.refreshAll(
+            val reports = priceRefresher.refreshAll(
                 countries = countries,
                 regions = { country -> regionsByCountry[country].orEmpty() },
                 concurrency = 2,
@@ -453,6 +465,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             stations.deleteAll()
             snapshots.clear()
+            priceHistory.clear()
             vacuum(stationsDatabase)
             _state.update { it.copy(updateMessage = null, lastPriceUpdateAt = null) }
             refreshDownloadedDataInfo()

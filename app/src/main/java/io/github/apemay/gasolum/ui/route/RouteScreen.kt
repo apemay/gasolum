@@ -177,11 +177,15 @@ fun RouteScreen(
     onToggleFavorites: (() -> Unit)? = null,
     onShowRouteMap: (() -> Unit)? = null,
     freshnessAgeMinutes: Long? = null,
+    onDetourBusyChanged: (Boolean) -> Unit = {},
     bar: (@Composable (RouteStatus, Int, Int, Int, Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: RouteViewModel = viewModel(factory = routeViewModelFactory())
     val state by viewModel.state.collectAsState()
+    val detouring = state.detouring
+    LaunchedEffect(detouring) { onDetourBusyChanged(detouring) }
+    DisposableEffect(Unit) { onDispose { onDetourBusyChanged(false) } }
     val settingsViewModel: SettingsViewModel = viewModel(factory = settingsViewModelFactory())
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -202,6 +206,9 @@ fun RouteScreen(
         }
     } == true
     var selectedStation by remember { mutableStateOf<Station?>(null) }
+    val freshSelectedStation = selectedStation?.let { current ->
+        state.rows.firstOrNull { it.station.id == current.id }?.station ?: current
+    }
     var discountStation by remember { mutableStateOf<Station?>(null) }
     var renameTarget by remember { mutableStateOf<FavoriteRenameTarget?>(null) }
     var focusedField by remember { mutableStateOf<PickMode?>(null) }
@@ -551,7 +558,6 @@ fun RouteScreen(
                 onConfirm = { mapCenter?.let(viewModel::confirmMapPick) },
                 onCancel = viewModel::cancelMapPick,
                 onOpenLegend = { showLegend = true },
-                detourBusy = state.rows.any { it.state == DetourLoadState.CALCULATING },
                 modifier = Modifier.fillMaxWidth().weight(1f),
             )
         }
@@ -561,7 +567,7 @@ fun RouteScreen(
         PriceLegendSheet(onDismiss = { showLegend = false })
     }
 
-    selectedStation?.let { station ->
+    freshSelectedStation?.let { station ->
         ModalBottomSheet(
             onDismissRequest = { selectedStation = null },
             sheetState = rememberModalBottomSheetState(),
@@ -991,7 +997,6 @@ private fun PickMap(
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
     onOpenLegend: () -> Unit,
-    detourBusy: Boolean = false,
     modifier: Modifier,
 ) {
     val context = LocalContext.current
@@ -1185,34 +1190,6 @@ private fun PickMap(
             }
         }
         MapAttribution(satellite = satellite, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
-        if (detourBusy && !picking) {
-            Surface(
-                shape = MaterialTheme.shapes.small,
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                shadowElevation = 2.dp,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 8.dp, bottom = 34.dp),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(12.dp),
-                        strokeWidth = 1.5.dp,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.route_detours_calculating),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
         Column(
             modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

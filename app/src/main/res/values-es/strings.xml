@@ -123,8 +123,7 @@
     <string name="onboarding_permissions_body">Tu ubicación aproximada se usa solo para mostrar gasolineras cercanas y centrar el mapa. Nunca se envía a un servidor.</string>
     <string name="onboarding_permissions_note">Puedes omitirlo: la app también funciona sin ubicación.</string>
     <string name="onboarding_support_title">Software libre</string>
-    <string name="onboarding_support_body">Gasolum es una app gratuita y de código abierto, sin anuncios ni rastreadores. Si te ayuda a ahorrar al repostar, puedes apoyar su desarrollo:</string>
-    <string name="onboarding_support_donate">Elige cómo quieres apoyar el proyecto:</string>
+    <string name="onboarding_support_body">Gasolum es software libre y de código abierto, sin anuncios ni rastreadores. Su código fuente y su gestor de incidencias están en GitHub.</string>
     <string name="onboarding_ready_title">Todo listo</string>
     <string name="onboarding_ready_body">Los precios de los países seleccionados se mantendrán actualizados automáticamente.</string>
     <string name="onboarding_start">Empezar</string>
@@ -221,15 +220,10 @@
     <string name="settings_price_urls_section">Fuentes de precios</string>
     <string name="settings_price_urls_hint">Normalmente no hace falta cambiarlas. Hazlo solo si una fuente oficial deja de funcionar. Déjalo vacío para usar la URL por defecto.</string>
     <string name="settings_https_only">Solo se permiten URLs https.</string>
-    <string name="support_kofi_title">Apoyar en Ko-fi</string>
-    <string name="support_kofi_subtitle">Invítame a un café para mantener la app</string>
-    <string name="support_github_title">GitHub Sponsors</string>
-    <string name="support_github_subtitle">Patrocina el desarrollo mensual o puntual</string>
     <string name="support_source_title">Código fuente</string>
     <string name="support_source_subtitle">Consulta el repositorio abierto en GitHub</string>
     <string name="support_bug_title">Informar de un fallo</string>
     <string name="support_bug_subtitle">Avisa si encuentras algún problema</string>
-    <string name="onboarding_support_optional">Todas las funciones son gratuitas. Las aportaciones son totalmente voluntarias y ayudan a mantener el proyecto.</string>
     <string name="settings_mode_conditions">Condiciones por modo</string>
     <string name="settings_mode_conditions_summary">Radio, estado, favoritos y cálculo de desvíos.</string>
     <string name="mode_conditions_hint">Son las mismas opciones que las del botón de filtros de cada modo.</string>
@@ -379,4 +373,9 @@
     <string name="settings_tour_title">Guía rápida</string>
     <string name="settings_tour_summary">Vuelve a ver los controles principales de la aplicación.</string>
     <string name="about_legal_disclaimer">Gasolum es un proyecto independiente de código abierto y no está afiliado con ningún organismo oficial, marca de carburante, proveedor de datos ni servicio externo de mapas o rutas mencionado.</string>
+    <string name="price_update_title">Actualizando precios…</string>
+    <string name="source_price_archive">Archivo de precios en GitHub (respaldo opcional) · MITECO / Roulez-Éco / MIMIT</string>
+    <string name="price_update_preparing">Preparando actualización…</string>
+    <string name="source_brand_logos">Logotipos de marca: Wikimedia Commons / Simple Icons (dominio público / CC0)</string>
+    <string name="about_brand_logos">Los nombres y logotipos de marca son propiedad de sus titulares y se muestran solo para identificar las gasolineras. Su uso no implica respaldo.</string>
 </resources>

@@ -123,8 +123,7 @@
     <string name="onboarding_permissions_body">Tvoja približna lokacija se uporablja samo za prikaz postaj v tvoji bližini in za središčenje zemljevida. Nikoli se ne pošlje na strežnik.</string>
     <string name="onboarding_permissions_note">Lahko jo preskočiš: aplikacija deluje tudi brez lokacije.</string>
     <string name="onboarding_support_title">Prosto programje</string>
-    <string name="onboarding_support_body">Gasolum je brezplačna aplikacija z odprto kodo, brez oglasov in sledilnikov. Če ti pomaga prihraniti pri točenju goriva, lahko podpreš njen razvoj:</string>
-    <string name="onboarding_support_donate">Izberi, kako želiš podpreti projekt:</string>
+    <string name="onboarding_support_body">Gasolum je prost program z odprto kodo, brez oglasov in sledilnikov. Izvorna koda in prijavljanje napak sta na GitHubu.</string>
     <string name="onboarding_ready_title">Vse je pripravljeno</string>
     <string name="onboarding_ready_body">Cene za izbrane države se bodo od zdaj samodejno posodabljale.</string>
     <string name="onboarding_start">Začni</string>
@@ -221,15 +220,10 @@
     <string name="settings_price_urls_section">Viri cen</string>
     <string name="settings_price_urls_hint">Običajno jih ni treba spreminjati. Spremeni jih le, če uradni vir preneha delovati. Pusti prazno za uporabo privzetega URL-ja.</string>
     <string name="settings_https_only">Dovoljeni so samo URL-ji HTTPS.</string>
-    <string name="support_kofi_title">Podpri na Ko-fi</string>
-    <string name="support_kofi_subtitle">Pocasti me s kavo, da aplikacija ostane na voljo</string>
-    <string name="support_github_title">GitHub Sponsors</string>
-    <string name="support_github_subtitle">Sponzoriraj mesečni ali enkratni razvoj</string>
     <string name="support_source_title">Izvorna koda</string>
     <string name="support_source_subtitle">Oglej si odprtokodni repozitorij na GitHubu</string>
     <string name="support_bug_title">Prijavi napako</string>
     <string name="support_bug_subtitle">Sporoči nam, če opaziš težavo</string>
-    <string name="onboarding_support_optional">Vse funkcije so brezplačne. Prispevki so popolnoma prostovoljni in pomagajo vzdrževati projekt.</string>
     <string name="settings_mode_conditions">Pogoji po načinu</string>
     <string name="settings_mode_conditions_summary">Polmer, stanje odprtosti, priljubljene in izračun obvoza.</string>
     <string name="mode_conditions_hint">To so iste možnosti kot v gumbu za filtre v posameznem načinu.</string>
@@ -380,4 +374,9 @@
     <string name="settings_tour_title">Hitri ogled</string>
     <string name="settings_tour_summary">Ponovno si oglejte glavne kontrolnike aplikacije.</string>
     <string name="about_legal_disclaimer">Gasolum je neodvisen projekt odprte kode in ni povezan z nobeno vladno agencijo, blagovno znamko goriva, ponudnikom podatkov o gorivih ali omenjeno storitvijo zemljevidov in načrtovanja poti.</string>
+    <string name="price_update_title">Posodabljanje cen…</string>
+    <string name="source_price_archive">Arhiv cen v GitHubu (izbirni rezervni vir) · MITECO / Roulez-Éco / MIMIT</string>
+    <string name="price_update_preparing">Priprava posodobitve…</string>
+    <string name="source_brand_logos">Logotipi blagovnih znamk: Wikimedia Commons / Simple Icons (javna domena / CC0)</string>
+    <string name="about_brand_logos">Imena in logotipi blagovnih znamk so blagovne znamke njihovih lastnikov in so prikazani samo za prepoznavanje postaj. Njihova uporaba ne pomeni podpore.</string>
 </resources>

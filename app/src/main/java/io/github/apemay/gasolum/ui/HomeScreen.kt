@@ -4,6 +4,13 @@ package io.github.apemay.gasolum.ui
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.border
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
@@ -65,6 +72,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -91,6 +99,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -98,6 +107,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -123,7 +134,9 @@ import io.github.apemay.gasolum.ui.home.StationSort
 import io.github.apemay.gasolum.ui.components.DiscountQuickButton
 import io.github.apemay.gasolum.ui.components.DiscountRuleDialog
 import io.github.apemay.gasolum.ui.components.FieldIcon
+import io.github.apemay.gasolum.ui.components.DetourProgressBar
 import io.github.apemay.gasolum.ui.components.PriceLegendButton
+import io.github.apemay.gasolum.ui.components.PriceRefreshBar
 import io.github.apemay.gasolum.ui.components.PriceLegendSheet
 import io.github.apemay.gasolum.ui.components.MapPickOverlay
 import io.github.apemay.gasolum.ui.components.StationDetailsSheet
@@ -203,6 +216,7 @@ fun HomeScreen(
         viewModel.reloadNavigation()
     }
     var selected by remember { mutableStateOf<Station?>(null) }
+    var routeDetourBusy by remember { mutableStateOf(false) }
     var discountStation by remember { mutableStateOf<Station?>(null) }
     var renameTarget by remember { mutableStateOf<FavoriteRenameTarget?>(null) }
     var refuelStation by remember { mutableStateOf<Station?>(null) }
@@ -215,6 +229,17 @@ fun HomeScreen(
     var searchFocused by remember { mutableStateOf(false) }
     var searchBounds by remember { mutableStateOf<Rect?>(null) }
     val listedStations = displayedStations(state.stations, mapBounds, state.center)
+    val selectedStation = selected?.let { current ->
+        state.stations.firstOrNull { it.id == current.id } ?: current
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.refreshIfStale()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val density = LocalDensity.current
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -367,6 +392,7 @@ fun HomeScreen(
                     onToggleFavorites = { toggleFavoriteFilter() },
                     onShowRouteMap = { showRouteList = false },
                     freshnessAgeMinutes = state.freshnessAgeMinutes,
+                    onDetourBusyChanged = { routeDetourBusy = it },
                     bar = { status, progress, done, total, visibleStations ->
                         val busy = status == RouteStatus.Downloading || status == RouteStatus.Calculating
                         CommonBar(
@@ -399,7 +425,7 @@ fun HomeScreen(
                             onTourTarget = { step, bounds -> tourTargets[step] = bounds },
                         )
                     },
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.weight(1f),
                 )
             } else {
                 CommonBar(
@@ -428,7 +454,7 @@ fun HomeScreen(
                 } == true
                 val showSearchArea = showMap && mode == HomeMode.NEARBY &&
                     !pickingOnMap && !searchFocused && movedFromSelection
-                Box(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.weight(1f)) {
                     if (showMap) {
                         StationMapView(
                             stations = state.stations,
@@ -519,6 +545,24 @@ fun HomeScreen(
                     }
                 }
             }
+            AnimatedVisibility(
+                visible = state.priceRefresh.running,
+                enter = expandVertically(expandFrom = Alignment.Bottom) +
+                    slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                exit = shrinkVertically(shrinkTowards = Alignment.Bottom) +
+                    slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+            ) {
+                PriceRefreshBar(state = state.priceRefresh)
+            }
+            AnimatedVisibility(
+                visible = mode == HomeMode.ROUTE && routeDetourBusy,
+                enter = expandVertically(expandFrom = Alignment.Bottom) +
+                    slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                exit = shrinkVertically(shrinkTowards = Alignment.Bottom) +
+                    slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+            ) {
+                DetourProgressBar()
+            }
         }
     }
 
@@ -590,7 +634,7 @@ fun HomeScreen(
         }
     }
 
-    selected?.let { station ->
+    selectedStation?.let { station ->
         ModalBottomSheet(
             onDismissRequest = { selected = null },
             sheetState = rememberModalBottomSheetState(),
