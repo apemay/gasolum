@@ -66,7 +66,8 @@ Live fuel prices downloaded directly from official government sources — no mid
 - **Guided first-run tour:** A short four-step tour explains the main controls on first launch; replay it from **Settings → About → Quick tour**.
 - **Data and privacy in one place:** Settings brings together permissions, online and offline data controls, OpenStreetMap lookups, map and route downloads, backups and cache management.
 - **Smart price colours:** Highlight cheap and expensive stations using either each country's local price scale or one unified scale across borders.
-- **Optional prices on the map:** Show the primary fuel's final price above every pin, including discounts. Off by default.
+- **Optional prices on the map:** Show the primary fuel's final price as a compact bubble attached to each pin, including discounts. Off by default.
+- **Route swap and navigation choice:** Reverse origin and destination with one tap, and choose which installed navigation app opens a station.
 - **Price history:** A 30-day chart for Spanish stations, plus an optional public price-archive fallback for Spain, France and Italy when an official feed fails.
 - **Optional OpenStreetMap facilities:** Check if a station has toilets, a shop, car wash, air, water, or motorhome access (disabled by default; details in [Privacy](#privacy)).
 

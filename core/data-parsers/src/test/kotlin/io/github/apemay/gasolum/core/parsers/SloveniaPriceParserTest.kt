@@ -1,3 +1,7 @@
+/*
+ * Gasolum — Copyright (C) 2026 apemay
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
 @file:OptIn(kotlin.time.ExperimentalTime::class)
 
 package io.github.apemay.gasolum.core.parsers

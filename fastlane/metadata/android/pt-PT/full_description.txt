@@ -5,11 +5,13 @@ O Gasolum mostra os preços oficiais de combustível de Espanha (MITECO), Franç
 • Modo rota com o tempo e a distância extra reais de cada paragem, não uma estimativa em linha reta.
 • Regras de desconto locais por marca ou posto específico: valor fixo em €/L ou percentagem, todos os combustíveis ou uma seleção, com exceções ou exclusões por posto. Os preços finais são usados no mapa, na lista, na rota e nos abastecimentos.
 • Vários veículos, histórico de abastecimentos, poupança estimada e cópias JSON que incluem definições, favoritos, navegação, veículos, abastecimentos e regras de desconto.
-• Visita guiada aos controlos principais no primeiro uso, que pode ser repetida nas definições.
+• Histórico de preços de 30 dias para postos espanhóis e arquivo de reserva opcional.
+• Visita guiada aos controlos principais no primeiro uso, que pode ser repetida em Definições → Acerca.
 • Definições de dados e privacidade para permissões, pesquisas online, serviços OpenStreetMap, dados de mapas e rotas, transferências e gestão de cache.
 • Serviços OpenStreetMap opcionais nos postos: casa de banho, loja, lavagem, ar, água e acesso para autocaravanas.
 • Rotas offline com BRouter depois de os segmentos necessários estarem em cache. A pesquisa de municípios e postos funciona offline; a de ruas precisa do índice de ruas offline opcional. Os mosaicos do mapa e os preços oficiais atualizados continuam a precisar de ligação.
 • Escalas de cor por país ou entre os países selecionados, com legenda do mapa e combustível alternativo.
+• Preços finais opcionais como balões compactos coloridos ligados aos pinos do mapa, marcador permanente da localização atual e logótipos de marcas reconhecidas (podem ser ocultados nas definições).
 • Compatível com a app de navegação que já usa: OsmAnd, Organic Maps, Google Maps, Waze…, incluindo rotas com paragem.
 • Mapa MapLibre com estilos livres baseados em OpenStreetMap e imagens de satélite opcionais.
 • Interface em inglês, espanhol, francês, croata, italiano, português e esloveno.

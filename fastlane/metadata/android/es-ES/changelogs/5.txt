@@ -1,9 +1,9 @@
 Versión 1.1.0
 
-• Precios finales opcionales encima de los pines, con el color de su franja.
+• Precios finales opcionales como bocadillos compactos de color unidos a los pines del mapa.
 • Marcador permanente de la ubicación actual en el mapa.
-• 16 logos de marcas nuevos, con créditos de licencia.
+• 16 logos nuevos, con créditos; se pueden desactivar.
 • Historial de precios de 30 días para España y archivo de respaldo opcional.
-• Leyenda de precios más clara; los filtros del mapa se abren desde abajo.
+• Leyenda de precios más clara; los filtros del mapa se abren con barra de arrastre.
 • Búsqueda: filtro por país y números de portal.
-• Los logos de marcas se pueden desactivar en Ajustes.
+• Modo ruta: intercambia origen y destino y elige el navegador.

@@ -5,11 +5,13 @@ Gasolum prikazuje uradne cene goriva v Španiji (MITECO), Franciji (Roulez-Éco)
 • Način poti z dejanskim dodatnim časom in razdaljo za vsako postajo, ne s projekcijo v ravni črti.
 • Lokalna pravila popustov po blagovni znamki ali določeni črpalki: fiksni znesek v €/L ali odstotek, vsa goriva ali izbor, z izjemami ali izključitvami po črpalki. Končne cene se uporabijo na zemljevidu, seznamu, poti in pri točenjih.
 • Več vozil, zgodovina točenj, ocenjen prihranek in varnostne kopije JSON, ki vključujejo nastavitve, priljubljene, navigacijo, vozila, točenja in pravila popustov.
-• Vodeni ogled glavnih kontrolnikov ob prvi uporabi, ki ga lahko ponoviš v nastavitvah.
+• 30-dnevna zgodovina cen za španske črpalke in izbirni arhivski rezervni vir.
+• Vodeni ogled glavnih kontrolnikov ob prvi uporabi, ki ga lahko ponoviš v Nastavitvah → O aplikaciji.
 • Nastavitve podatkov in zasebnosti za dovoljenja, iskanje na spletu, storitve OpenStreetMap, podatke zemljevidov in poti, prenose ter upravljanje predpomnilnika.
 • Izbirne storitve OpenStreetMap na črpalkah: stranišča, trgovina, pranje, zrak, voda in dostop za avtodome.
 • Načrtovanje poti brez povezave z BRouterjem, ko so potrebni cestni odseki shranjeni v predpomnilniku. Iskanje občin in črpalk deluje brez povezave; iskanje ulic potrebuje izbirni indeks ulic brez povezave. Ploščice zemljevida in sveže uradne cene še vedno potrebujejo povezavo.
 • Barvne lestvice po državah ali med izbranimi državami, z legendo zemljevida in nadomestnim gorivom.
+• Izbirne končne cene kot kompaktni barvni oblački, povezani z oznakami na zemljevidu, trajna oznaka trenutne lokacije in logotipi prepoznanih blagovnih znamk (lahko jih skriješ v nastavitvah).
 • Združljivo z navigacijsko aplikacijo, ki jo že uporabljaš: OsmAnd, Organic Maps, Google Maps, Waze …, tudi poti z vmesno postajo.
 • Zemljevid MapLibre s prostimi slogi OpenStreetMap in izbirnimi satelitskimi posnetki.
 • Vmesnik v angleščini, španščini, francoščini, hrvaščini, italijanščini, portugalščini in slovenščini.

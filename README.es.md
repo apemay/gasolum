@@ -66,7 +66,8 @@ Precios de carburante en directo descargados directamente de fuentes oficiales, 
 - **Tour guiado inicial:** Un recorrido de cuatro pasos explica los controles principales en el primer uso; puedes repetirlo desde **Ajustes → Acerca de → Guía rápida**.
 - **Datos y privacidad en un solo lugar:** Ajustes reúne permisos, controles de datos en línea y sin conexión, consultas a OpenStreetMap, descargas de mapas y rutas, copias de seguridad y gestión de caché.
 - **Colores de precio inteligentes:** Destaca las gasolineras baratas y caras usando la escala propia de cada país o una escala unificada al cruzar fronteras.
-- **Precios opcionales en el mapa:** Muestra el precio final del combustible principal encima de cada pin, con descuentos incluidos. Desactivado por defecto.
+- **Precios opcionales en el mapa:** Muestra el precio final del combustible principal como un bocadillo compacto unido a cada pin, con descuentos incluidos. Desactivado por defecto.
+- **Intercambio de ruta y navegador:** Invierte origen y destino con un toque y elige qué aplicación de navegación instalada abre una gasolinera.
 - **Historial de precios:** Gráfica de 30 días para gasolineras españolas y archivo público opcional de respaldo para España, Francia e Italia cuando falla una fuente oficial.
 - **Servicios de OpenStreetMap (opcional):** Consulta si una estación tiene aseos, tienda, lavado, aire, agua o acceso para autocaravanas (desactivado por defecto; más detalles en [Privacidad](#privacidad)).
 

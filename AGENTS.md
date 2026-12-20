@@ -8,12 +8,12 @@
 
 Native Android app, **GPLv3**, no ads, no trackers, no analytics and
 **no servers of its own**, for looking up official fuel prices in
-**Spain, France and Portugal** and finding **nearby** or **on-route**
-fuel stations with the **real detour** computed on the device.
+**Spain, France, Portugal, Italy, Slovenia and Croatia** and finding **nearby**
+or **on-route** fuel stations with the **real detour** computed on the device.
 
 - `applicationId` and base package: **`io.github.apemay.gasolum`**.
-- Languages: **ES / FR / PT / EN**.
-- Repository: still local. On GitHub it will be **private** until there is an MVP.
+- Languages: **EN / ES / FR / HR / IT / PT / SL**.
+- Repository: public at <https://github.com/apemay/gasolum>; default branch `develop`, releases on `main`.
 
 ## 2. Branches and commits
 
@@ -318,7 +318,8 @@ Rules:
 - Implementation: `CalculateDetoursUseCase` (domain, pure and tested with a fake
   engine), `BrouterRoutingEngine` (app, serializes calls), `SegmentManager`
   (5°×5° tiles on demand from `brouter.de`) and `NavigatorHandoff`
-  (Intents to OsmAnd/Google Maps/OSM, with the URIs in `NavigationLinks`).
+  (Android chooser for station handoff; explicit OsmAnd/Google Maps/OSM for a
+  route with a stop, with the URIs in `NavigationLinks`).
 - UI in `ui/route/RouteScreen`, shown as the **Route** mode of the home screen:
   origin and destination are set by tapping the map, the map fills the free
   space while idle (no hint block). Setting origin and destination starts the
@@ -359,21 +360,29 @@ is stable.
 - MapLibre may come from Maven Central with its `.so` files (allowed by F-Droid).
 - Consider `abiFilters`/splits: IzzyOnDroid rejects APKs >30 MB.
 - Declare the third-party URLs and their justification in the F-Droid MR.
+- The repository became public on 2026-12-13; F-Droid normally requires six
+  months of public development (2027-06-13) unless an exception applies.
+- Keep the ready-to-copy F-Droid metadata and inclusion texts privately; the
+  public repository documents only build facts and publication steps. The build
+  has no `subdir` and uses `Categories: Navigation`.
+- The `price-archive` workflow must have run once before the optional archive
+  fallback is live.
 
 ## 13. Style and languages
 
 - Code, identifiers, KDoc, comments and **documentation** (`README.md`,
   `AGENTS.md`, `docs/`) are in **English**.
-- **App languages: EN (default), ES, PT and FR.** `values/` is in English
-  (universal fallback) and the translations live in `values-es`, `values-pt` and
-  `values-fr`. No visible text is written in code: always
+- **App languages: EN (default), ES, FR, HR, IT, PT and SL.** `values/` is in
+  English (universal fallback) and the translations live in `values-es`,
+  `values-fr`, `values-hr`, `values-it`, `values-pt` and `values-sl`. No visible
+  text is written in code: always
   `stringResource`.
 - Language is selected in **Settings → Appearance**: system default, English,
-  Spanish, Portuguese or French. It is applied with
+  Spanish, French, Croatian, Italian, Portuguese or Slovenian. It is applied with
   `AppCompatDelegate.setApplicationLocales` (works on every supported Android
   version) and `android:localeConfig` keeps the system per-app language screen in
   sync. Theme (system/light/dark) is a Compose colour scheme driven by DataStore.
-- When adding a new string, the four translations must be added in the same
+- When adding a new string, all seven translations must be added in the same
   change, even if it is with a `TODO` visible in the review.
 - **Brand:** forest `#143624` and mint `#B8EBD0`; night `#0B1912`/`#15281E`.
   Structural surfaces are neutral (white/`#F8FAF9`, `#EFF2F0`); mint is reserved
@@ -395,7 +404,8 @@ is tested.
 - Onboarding downloads the selected countries before showing "Ready", with a
   spinner, retry and a "continue without data" escape. This prevents the first
   Home render from being tapped while the station table is still empty.
-- The app supports selecting **one or more** of Spain, France and Portugal;
+- The app supports selecting **one or more** of Spain, France, Portugal, Italy,
+  Slovenia and Croatia;
   there is no primary country. At least one must stay selected. Deselecting a
   country keeps its downloaded stations hidden in the database so re-enabling it
   does not download again.
