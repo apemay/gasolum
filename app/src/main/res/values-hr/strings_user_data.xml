@@ -82,6 +82,11 @@
     <string name="vehicles_title">Moja vozila</string>
     <string name="vehicles_hint">Aktivno vozilo određuje glavno gorivo aplikacije i koristi se za izračun ruta i ušteda.</string>
     <string name="vehicles_manage">Upravljaj</string>
+    <plurals name="vehicles_more">
+        <item quantity="one">+%1$d više</item>
+        <item quantity="other">+%1$d više</item>
+        <item quantity="few">+%1$d više</item>
+    </plurals>
     <string name="vehicle_add">Dodaj vozilo</string>
     <string name="savings_vs_median">%1$s €/%2$s u odnosu na lokalnu medijanu (%3$s)</string>
     <string name="savings_vs_reference">%1$s €/%2$s u odnosu na vašu referentnu cijenu (%3$s)</string>

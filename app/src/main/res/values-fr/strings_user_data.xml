@@ -82,6 +82,11 @@
     <string name="vehicles_title">Mes véhicules</string>
     <string name="vehicles_hint">Le véhicule actif définit le carburant principal de l’application et sert aux calculs d’itinéraire et d’économies.</string>
     <string name="vehicles_manage">Gérer</string>
+    <plurals name="vehicles_more">
+        <item quantity="one">+%1$d de plus</item>
+        <item quantity="other">+%1$d de plus</item>
+        <item quantity="many">+%1$d de plus</item>
+    </plurals>
     <string name="vehicle_add">Ajouter un véhicule</string>
     <string name="savings_vs_median">%1$s €/%2$s par rapport à la médiane locale (%3$s)</string>
     <string name="savings_vs_reference">%1$s €/%2$s par rapport à votre prix de référence (%3$s)</string>

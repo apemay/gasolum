@@ -82,6 +82,10 @@
     <string name="vehicles_title">My vehicles</string>
     <string name="vehicles_hint">The active vehicle sets the app’s main fuel and is used for route and savings calculations.</string>
     <string name="vehicles_manage">Manage</string>
+    <plurals name="vehicles_more">
+        <item quantity="one">+%1$d more</item>
+        <item quantity="other">+%1$d more</item>
+    </plurals>
     <string name="vehicle_add">Add vehicle</string>
     <string name="savings_vs_median">%1$s €/%2$s against the local median (%3$s)</string>
     <string name="savings_vs_reference">%1$s €/%2$s against your reference price (%3$s)</string>

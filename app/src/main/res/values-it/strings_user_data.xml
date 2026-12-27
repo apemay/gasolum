@@ -82,6 +82,11 @@
     <string name="vehicles_title">I miei veicoli</string>
     <string name="vehicles_hint">Il veicolo attivo imposta il carburante principale dell’app e viene usato per il calcolo di percorsi e risparmi.</string>
     <string name="vehicles_manage">Gestisci</string>
+    <plurals name="vehicles_more">
+        <item quantity="one">+%1$d altro</item>
+        <item quantity="other">+%1$d altri</item>
+        <item quantity="many">+%1$d altri</item>
+    </plurals>
     <string name="vehicle_add">Aggiungi veicolo</string>
     <string name="savings_vs_median">%1$s €/%2$s rispetto alla mediana locale (%3$s)</string>
     <string name="savings_vs_reference">%1$s €/%2$s rispetto al tuo prezzo di riferimento (%3$s)</string>

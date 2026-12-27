@@ -8,18 +8,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ContextualFlowRow
+import androidx.compose.foundation.layout.ContextualFlowRowOverflow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -35,13 +38,16 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,21 +70,37 @@ import io.github.apemay.gasolum.ui.formatFuelPrice
 import io.github.apemay.gasolum.ui.formatMoneyCents
 import io.github.apemay.gasolum.ui.fuelUnitSuffix
 
+@Suppress("DEPRECATION")
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RefuelHistoryTab(
     entries: List<RefuelEntry>,
     vehicles: List<VehicleProfile>,
-    onAddVehicle: () -> Unit,
     onManageVehicles: () -> Unit,
     onDuplicate: (RefuelEntry) -> Unit,
     onEdit: (RefuelEntry) -> Unit,
     onDelete: (RefuelEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var vehicleFilter by rememberSaveable { mutableStateOf<String?>(null) }
-    val filtered = remember(entries, vehicleFilter) {
-        if (vehicleFilter == null) entries else entries.filter { it.vehicleId == vehicleFilter }
+    val vehicleFilterSaver = listSaver<Set<String>, String>(
+        save = { it.toList() },
+        restore = { it.toSet() },
+    )
+    var selectedVehicleIds by rememberSaveable(stateSaver = vehicleFilterSaver) {
+        mutableStateOf(emptySet())
+    }
+    var vehicleMaxLines by rememberSaveable { mutableIntStateOf(3) }
+    val availableVehicleIds = remember(vehicles) { vehicles.map { it.id }.toSet() }
+    val activeVehicleIds = remember(selectedVehicleIds, availableVehicleIds) {
+        selectedVehicleIds.filterTo(mutableSetOf()) { it in availableVehicleIds }
+    }
+    val allVehiclesSelected = activeVehicleIds.isEmpty()
+    val filtered = remember(entries, activeVehicleIds) {
+        if (activeVehicleIds.isEmpty()) {
+            entries
+        } else {
+            entries.filter { it.vehicleId in activeVehicleIds }
+        }
     }
     val vehicleNames = remember(vehicles) { vehicles.associate { it.id to it.name } }
     var openMenuId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -94,61 +116,70 @@ fun RefuelHistoryTab(
             ),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Top,
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(
-                        text = stringResource(R.string.vehicles_label),
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (vehicles.isNotEmpty()) {
-                        TextButton(onClick = onManageVehicles) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.vehicles_label),
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(
+                            onClick = onManageVehicles,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            modifier = Modifier.height(32.dp),
+                        ) {
                             Text(stringResource(R.string.vehicles_manage))
                         }
                     }
-                    IconButton(onClick = onAddVehicle) {
-                        Icon(
-                            imageVector = Icons.Filled.Add,
-                            contentDescription = stringResource(R.string.vehicle_add),
+                    if (vehicles.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.vehicles_empty),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    }
-                }
-                if (vehicles.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.vehicles_empty),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        FilterChip(
-                            selected = vehicleFilter == null,
-                            onClick = { vehicleFilter = null },
-                            label = { Text(stringResource(R.string.refuel_all_vehicles)) },
-                        )
-                        vehicles.forEach { vehicle ->
-                            FilterChip(
-                                selected = vehicleFilter == vehicle.id,
-                                onClick = { vehicleFilter = vehicle.id },
-                                label = {
-                                    Text(
-                                        text = vehicle.name,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                },
-                                modifier = Modifier.widthIn(max = 200.dp),
-                            )
+                    } else {
+                        ContextualFlowRow(
+                            itemCount = vehicles.size + 1,
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            maxLines = vehicleMaxLines,
+                            overflow = ContextualFlowRowOverflow.expandIndicator {
+                                val hidden = (totalItemCount - shownItemCount).coerceAtLeast(1)
+                                VehicleFilterChip(
+                                    label = pluralStringResource(R.plurals.vehicles_more, hidden, hidden),
+                                    selected = false,
+                                    onClick = { vehicleMaxLines = Int.MAX_VALUE },
+                                )
+                            },
+                        ) { index ->
+                            if (index == 0) {
+                                VehicleFilterChip(
+                                    label = stringResource(R.string.refuel_all_vehicles),
+                                    selected = allVehiclesSelected,
+                                    onClick = { selectedVehicleIds = emptySet() },
+                                )
+                            } else {
+                                val vehicle = vehicles[index - 1]
+                                VehicleFilterChip(
+                                    label = vehicle.name,
+                                    selected = vehicle.id in activeVehicleIds,
+                                    onClick = {
+                                        selectedVehicleIds = toggleVehicleFilterSelection(
+                                            activeVehicleIds,
+                                            vehicle.id,
+                                        )
+                                    },
+                                    modifier = Modifier.widthIn(max = 200.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -370,6 +401,43 @@ private fun RefuelHistoryRow(
             }
         }
     }
+}
+
+internal fun toggleVehicleFilterSelection(
+    selected: Set<String>,
+    vehicleId: String,
+): Set<String> = if (vehicleId in selected) selected - vehicleId else selected + vehicleId
+
+@Composable
+private fun VehicleFilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = {
+            Text(
+                text = label,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        leadingIcon = if (selected) {
+            {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        } else {
+            null
+        },
+        modifier = modifier.height(32.dp),
+    )
 }
 
 @Composable

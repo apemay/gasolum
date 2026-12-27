@@ -83,7 +83,6 @@ import io.github.apemay.gasolum.ui.components.rememberFavoriteRemovalController
 import io.github.apemay.gasolum.ui.settings.SettingsViewModel
 import io.github.apemay.gasolum.ui.fuelLabel
 import io.github.apemay.gasolum.ui.settings.settingsViewModelFactory
-import io.github.apemay.gasolum.ui.settings.VehicleDialog
 import java.util.Locale
 import kotlinx.coroutines.launch
 import org.koin.core.context.GlobalContext
@@ -129,7 +128,6 @@ fun UserScreen(
     var refuelEditing by remember { mutableStateOf<RefuelEntry?>(null) }
     var refuelDeleting by remember { mutableStateOf<RefuelEntry?>(null) }
     var refuelDuplicate by remember { mutableStateOf<RefuelEntry?>(null) }
-    var addingVehicle by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<FavoriteRenameTarget?>(null) }
     val section = runCatching { ProfileSection.valueOf(sectionName) }.getOrDefault(ProfileSection.Favorites)
     val favoriteSection = runCatching { FavoriteSection.valueOf(favoriteSectionName) }
@@ -237,7 +235,6 @@ fun UserScreen(
             RefuelHistoryTab(
                 entries = refuelEntries,
                 vehicles = state.settings.vehicles,
-                onAddVehicle = { addingVehicle = true },
                 onManageVehicles = onOpenVehicles,
                 onDuplicate = { refuelDuplicate = it },
                 onEdit = { refuelEditing = it },
@@ -595,17 +592,6 @@ fun UserScreen(
                 TextButton(onClick = { refuelDeleting = null }) {
                     Text(stringResource(R.string.refuel_cancel))
                 }
-            },
-        )
-    }
-    if (addingVehicle) {
-        VehicleDialog(
-            initial = null,
-            settings = state.settings,
-            onDismiss = { addingVehicle = false },
-            onSave = { vehicle, makeActive ->
-                viewModel.saveVehicle(vehicle, makeActive)
-                addingVehicle = false
             },
         )
     }

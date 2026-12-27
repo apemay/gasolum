@@ -82,6 +82,11 @@
     <string name="vehicles_title">Os meus veículos</string>
     <string name="vehicles_hint">O veículo ativo define o combustível principal da app e é usado nos cálculos de rota e poupança.</string>
     <string name="vehicles_manage">Gerir</string>
+    <plurals name="vehicles_more">
+        <item quantity="one">+%1$d mais</item>
+        <item quantity="other">+%1$d mais</item>
+        <item quantity="many">+%1$d mais</item>
+    </plurals>
     <string name="vehicle_add">Adicionar veículo</string>
     <string name="savings_vs_median">%1$s €/%2$s face à mediana local (%3$s)</string>
     <string name="savings_vs_reference">%1$s €/%2$s face ao seu preço de referência (%3$s)</string>
