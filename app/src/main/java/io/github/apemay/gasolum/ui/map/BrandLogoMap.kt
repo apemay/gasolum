@@ -30,6 +30,15 @@ internal fun ensureBrandLogoImages(context: Context, style: Style) {
     }
 }
 
+/** Adds the wider, left-aligned logo overlays used by the price-pill pins. */
+internal fun ensureBrandPriceLogoImages(context: Context, style: Style) {
+    BrandLogos.all.forEach { logo ->
+        if (style.getImage(logo.priceImageId) == null) {
+            style.addImage(logo.priceImageId, brandPriceLogoOverlayBitmap(context, logo))
+        }
+    }
+}
+
 /**
  * Adds a symbol layer that puts the brand logo inside the white circle of the
  * underlying pin. The base pin stays in place for the tier colour, tail,
@@ -64,6 +73,35 @@ internal fun addBrandLogoLayer(
     )
 }
 
+internal fun addBrandPriceLogoLayer(
+    style: Style,
+    sourceId: String,
+    layerId: String,
+    excludeClusters: Boolean,
+) {
+    if (BrandLogos.all.isEmpty() || style.getLayer(layerId) != null) return
+    val imageExpression = brandPriceLogoImageExpression() ?: return
+    val filter = if (excludeClusters) {
+        Expression.all(
+            Expression.not(Expression.has(CLUSTER_COUNT_PROPERTY)),
+            Expression.has(BRAND_LOGO_PROPERTY),
+        )
+    } else {
+        Expression.has(BRAND_LOGO_PROPERTY)
+    }
+    style.addLayer(
+        SymbolLayer(layerId, sourceId)
+            .withFilter(filter)
+            .withProperties(
+                PropertyFactory.iconImage(imageExpression),
+                PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+                PropertyFactory.iconAllowOverlap(true),
+                PropertyFactory.iconIgnorePlacement(true),
+                PropertyFactory.iconSize(PricePin.ICON_SCALE),
+            ),
+    )
+}
+
 private fun brandLogoImageExpression(): Expression? {
     val logos = BrandLogos.all
     if (logos.isEmpty()) return null
@@ -75,6 +113,51 @@ private fun brandLogoImageExpression(): Expression? {
         add(Expression.literal(logos.first().imageId))
     }
     return Expression.match(Expression.get(BRAND_LOGO_PROPERTY), *args.toTypedArray())
+}
+
+private fun brandPriceLogoImageExpression(): Expression? {
+    val logos = BrandLogos.all
+    if (logos.isEmpty()) return null
+    val args = buildList {
+        logos.forEach { logo ->
+            add(Expression.literal(logo.slug))
+            add(Expression.literal(logo.priceImageId))
+        }
+        add(Expression.literal(logos.first().priceImageId))
+    }
+    return Expression.match(Expression.get(BRAND_LOGO_PROPERTY), *args.toTypedArray())
+}
+
+/** Transparent image matching the price-pill geometry, with the logo at the left. */
+private fun brandPriceLogoOverlayBitmap(context: Context, logo: BrandLogo): Bitmap {
+    val density = context.resources.displayMetrics.density
+    val height = (PricePin.SIZE_DP * density).toInt().coerceAtLeast(48)
+    val scale = height / PricePin.SIZE_DP
+    val width = (PricePin.IMAGE_WIDTH_DP * scale).toInt()
+    val bitmap = createBitmap(width, height)
+    val canvas = Canvas(bitmap)
+    val cx = width / 2f
+    val cy = height * PricePin.CENTER_Y_FRACTION
+    val whiteHalfH = PricePin.WHITE_HEIGHT_DP * scale / 2f
+    val whiteLeft = cx - (PricePin.LOGO_SLOT_DP + PricePin.PRICE_AREA_DP) * scale / 2f
+    val logoCx = whiteLeft + whiteHalfH
+    val white = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.WHITE
+    }
+    canvas.drawCircle(logoCx, cy, whiteHalfH, white)
+    val drawable = ContextCompat.getDrawable(context, logo.pinDrawableRes)?.mutate() ?: return bitmap
+    val box = whiteHalfH * 2f * 0.8f
+    val intrinsicWidth = drawable.intrinsicWidth.toFloat()
+    val intrinsicHeight = drawable.intrinsicHeight.toFloat()
+    if (intrinsicWidth <= 0f || intrinsicHeight <= 0f) return bitmap
+    val logoScale = minOf(box / intrinsicWidth, box / intrinsicHeight)
+    val logoWidth = intrinsicWidth * logoScale
+    val logoHeight = intrinsicHeight * logoScale
+    val left = (logoCx - logoWidth / 2f).toInt()
+    val top = (cy - logoHeight / 2f).toInt()
+    drawable.setBounds(left, top, left + logoWidth.toInt(), top + logoHeight.toInt())
+    drawable.draw(canvas)
+    return bitmap
 }
 
 /** Transparent image matching the pin geometry, with only the logo circle. */

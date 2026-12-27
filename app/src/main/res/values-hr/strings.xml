@@ -165,6 +165,8 @@
     <string name="station_fuels_title">Dostupna goriva</string>
     <string name="station_distance_from_you">Udaljeno %1$s u zračnoj liniji</string>
     <string name="station_detour_summary">Obilazak +%1$s · +%2$d min</string>
+    <string name="price_filter_all">Sve</string>
+    <string name="price_filter_max">≤ %1$s €/%2$s</string>
     <string name="station_verified_ago">Cijene od prije %1$s</string>
     <string name="station_price_unverified">Cijene nisu provjerene</string>
     <string name="settings_source_status">Status izvora</string>
@@ -414,7 +416,7 @@
     <string name="map_attribution_expand">Prikaži atribuciju karte</string>
     <string name="map_attribution_collapse">Sakrij atribuciju karte</string>
     <string name="settings_show_map_prices">Prikaži cijene na karti</string>
-    <string name="settings_show_map_prices_summary">Prikazuje cijenu glavnoga goriva iznad svakoga pina, uključujući popuste.</string>
+    <string name="settings_show_map_prices_summary">Prikazuje cijenu glavnoga goriva unutar svakoga pina, uz logotip, uključujući popuste.</string>
     <string name="settings_show_brand_logos">Prikaži logotipe marki</string>
     <string name="settings_show_brand_logos_summary">Prikazuje logotip postaje na oznakama i karticama umjesto opće ikone</string>
 </resources>

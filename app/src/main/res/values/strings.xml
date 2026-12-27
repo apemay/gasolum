@@ -165,6 +165,8 @@
     <string name="station_fuels_title">Available fuels</string>
     <string name="station_distance_from_you">%1$s away in a straight line</string>
     <string name="station_detour_summary">Detour +%1$s · +%2$d min</string>
+    <string name="price_filter_all">All</string>
+    <string name="price_filter_max">≤ %1$s €/%2$s</string>
     <string name="station_verified_ago">Prices from %1$s ago</string>
     <string name="station_price_unverified">Prices not verified</string>
     <string name="settings_source_status">Source status</string>
@@ -413,7 +415,7 @@
     <string name="map_attribution_expand">Show map attribution</string>
     <string name="map_attribution_collapse">Hide map attribution</string>
     <string name="settings_show_map_prices">Show prices on the map</string>
-    <string name="settings_show_map_prices_summary">Shows the primary fuel price above each pin, including discounts.</string>
+    <string name="settings_show_map_prices_summary">Shows the primary fuel price inside each pin, next to the brand logo, including discounts.</string>
     <string name="settings_show_brand_logos">Show brand logos</string>
     <string name="settings_show_brand_logos_summary">Show the station logo on pins and station sheets instead of the generic pump icon</string>
 </resources>

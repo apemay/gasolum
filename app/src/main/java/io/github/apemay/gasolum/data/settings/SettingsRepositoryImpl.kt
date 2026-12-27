@@ -9,6 +9,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -83,6 +84,8 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
             preferences[OSM_FACILITIES] = updated.osmFacilitiesEnabled
             preferences[PRICE_RANKING_ALL_COUNTRIES] = updated.priceRankingAllCountries
             preferences[SHOW_MAP_PRICES] = updated.showMapPrices
+            preferences[MAP_PRICE_FILTER] = updated.mapPriceFilterFraction
+            preferences[ROUTE_PRICE_FILTER] = updated.routePriceFilterFraction
             preferences[SHOW_BRAND_LOGOS] = updated.showBrandLogos
             preferences[VEHICLES] = Json.encodeToString(updated.vehicles)
             preferences[ACTIVE_VEHICLE_ID] = updated.activeVehicleId.orEmpty()
@@ -151,6 +154,8 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         osmFacilitiesEnabled = this[OSM_FACILITIES] ?: false,
         priceRankingAllCountries = this[PRICE_RANKING_ALL_COUNTRIES] ?: false,
         showMapPrices = this[SHOW_MAP_PRICES] ?: false,
+        mapPriceFilterFraction = (this[MAP_PRICE_FILTER] ?: 1f).coerceIn(0f, 1f),
+        routePriceFilterFraction = (this[ROUTE_PRICE_FILTER] ?: 1f).coerceIn(0f, 1f),
         showBrandLogos = this[SHOW_BRAND_LOGOS] ?: true,
         onboardingDone = this[ONBOARDING] ?: false,
         appTourCompleted = this[APP_TOUR_COMPLETED] ?: false,
@@ -217,6 +222,8 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         val OSM_FACILITIES = booleanPreferencesKey("osm_facilities_enabled")
         val PRICE_RANKING_ALL_COUNTRIES = booleanPreferencesKey("price_ranking_all_countries")
         val SHOW_MAP_PRICES = booleanPreferencesKey("show_map_prices")
+        val MAP_PRICE_FILTER = floatPreferencesKey("map_price_filter_fraction")
+        val ROUTE_PRICE_FILTER = floatPreferencesKey("route_price_filter_fraction")
         val SHOW_BRAND_LOGOS = booleanPreferencesKey("show_brand_logos")
         val VEHICLES = stringPreferencesKey("vehicles")
         val ACTIVE_VEHICLE_ID = stringPreferencesKey("active_vehicle_id")

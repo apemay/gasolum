@@ -95,6 +95,8 @@ class BackupManagerTest {
             mapTheme = MapTheme.NIGHT,
             priceRankingAllCountries = true,
             showMapPrices = true,
+            mapPriceFilterFraction = 0.42f,
+            routePriceFilterFraction = 0.73f,
             showBrandLogos = false,
             vehicles = listOf(
                 VehicleProfile(

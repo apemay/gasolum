@@ -6,6 +6,7 @@ package io.github.apemay.gasolum.ui.route
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -55,6 +56,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
@@ -101,6 +103,7 @@ import io.github.apemay.gasolum.ui.settings.settingsViewModelFactory
 import io.github.apemay.gasolum.ui.profile.refuelViewModelFactory
 import io.github.apemay.gasolum.core.domain.Country
 import io.github.apemay.gasolum.core.domain.FuelType
+import io.github.apemay.gasolum.core.domain.defaultPriceUnit
 import io.github.apemay.gasolum.core.domain.PriceTiers
 import io.github.apemay.gasolum.core.domain.GeoMath
 import io.github.apemay.gasolum.core.domain.GeoPoint
@@ -150,6 +153,9 @@ import io.github.apemay.gasolum.ui.components.DiscountRuleDialog
 import io.github.apemay.gasolum.ui.components.MapAttribution
 import io.github.apemay.gasolum.ui.components.PriceLegendSheet
 import io.github.apemay.gasolum.ui.map.CountryMask
+import io.github.apemay.gasolum.ui.map.PriceFilterRange
+import io.github.apemay.gasolum.ui.map.PriceFilterSlider
+import io.github.apemay.gasolum.ui.map.priceFilterRange
 import io.github.apemay.gasolum.ui.map.COLOR_VERY_CHEAP
 import io.github.apemay.gasolum.ui.map.COLOR_CHEAP
 import io.github.apemay.gasolum.ui.map.COLOR_VERY_EXPENSIVE
@@ -164,8 +170,14 @@ import io.github.apemay.gasolum.ui.map.PIN_MID
 import io.github.apemay.gasolum.ui.map.PIN_NEUTRAL
 import io.github.apemay.gasolum.ui.map.BRAND_LOGO_PROPERTY
 import io.github.apemay.gasolum.ui.map.addBrandLogoLayer
-import io.github.apemay.gasolum.ui.map.addMapPriceLabel
-import io.github.apemay.gasolum.ui.map.updateMapPriceLabelLayer
+import io.github.apemay.gasolum.ui.map.addBrandPriceLogoLayer
+import io.github.apemay.gasolum.ui.map.addPriceText
+import io.github.apemay.gasolum.ui.map.ensureBrandPriceLogoImages
+import io.github.apemay.gasolum.ui.map.ensurePricePinImages
+import io.github.apemay.gasolum.ui.map.PricePin
+import io.github.apemay.gasolum.ui.map.pricePinIconExpression
+import io.github.apemay.gasolum.ui.map.updateLayerVisibility
+import io.github.apemay.gasolum.ui.map.updatePriceTextLayer
 import io.github.apemay.gasolum.ui.map.updateCurrentLocationMarker
 import io.github.apemay.gasolum.ui.map.ensureBrandLogoImages
 import io.github.apemay.gasolum.ui.map.markerBitmap
@@ -175,6 +187,7 @@ import io.github.apemay.gasolum.ui.components.MapControls
 import io.github.apemay.gasolum.ui.components.MapZoomControls
 import io.github.apemay.gasolum.ui.formatDistance
 import io.github.apemay.gasolum.ui.formatFuelPrice
+import io.github.apemay.gasolum.ui.fuelUnitSuffix
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -225,6 +238,10 @@ fun RouteScreen(
     var routeViewport by remember { mutableStateOf<MapViewport?>(null) }
     var routeViewportLoaded by remember { mutableStateOf(false) }
     var showLegend by remember { mutableStateOf(false) }
+    var routePriceFilter by remember { mutableFloatStateOf(state.routePriceFilterFraction) }
+    LaunchedEffect(state.routePriceFilterFraction) {
+        routePriceFilter = state.routePriceFilterFraction
+    }
     fun showStationOnMap(station: Station) {
         routeViewport = MapViewport(center = station.location, zoom = 15.0)
         onShowRouteMap?.invoke()
@@ -511,7 +528,22 @@ fun RouteScreen(
             }
         }
 
-        val visibleRows = state.visibleRows()
+        val routePriceRange = remember(state.rows, state.fuel) {
+            priceFilterRange(
+                state.rows.mapNotNull { row ->
+                    row.priceMillesimal ?: row.station.priceOf(state.fuel)?.price?.value
+                },
+            )
+        }
+        val routePriceCap = routePriceRange?.cap(routePriceFilter)
+        val visibleRows = state.visibleRows().filter { row ->
+            if (routePriceCap == null) {
+                true
+            } else {
+                val price = row.priceMillesimal ?: row.station.priceOf(state.fuel)?.price?.value
+                price != null && price <= routePriceCap
+            }
+        }
         val cameraStationKey = state.rows.map {
             "${it.station.id.country.isoCode}:${it.station.id.sourceId}"
         }.sorted()
@@ -563,6 +595,13 @@ fun RouteScreen(
                 priceTiersByCountry = state.priceTiersByCountry,
                 showMapPrices = showMapPrices,
                 showBrandLogos = state.showBrandLogos,
+                priceFilterRange = routePriceRange,
+                priceFilterFraction = routePriceFilter,
+                onPriceFilterChange = { routePriceFilter = it },
+                onPriceFilterChangeFinished = {
+                    settingsViewModel.setRoutePriceFilter(routePriceFilter)
+                },
+                priceFilterUnit = fuelUnitSuffix(state.fuel.defaultPriceUnit),
                 onSelectStation = { openStationDetails(it) },
                 onTap = { /* only the origin/destination menu changes the route */ },
                 myLocation = state.userLocation,
@@ -1008,6 +1047,11 @@ private fun PickMap(
     priceTiersByCountry: Map<Country, Map<FuelType, PriceTiers?>>,
     showMapPrices: Boolean = false,
     showBrandLogos: Boolean = true,
+    priceFilterRange: PriceFilterRange? = null,
+    priceFilterFraction: Float = 1f,
+    onPriceFilterChange: (Float) -> Unit = {},
+    onPriceFilterChangeFinished: () -> Unit = {},
+    priceFilterUnit: String = "l",
     onSelectStation: (Station) -> Unit,
     onTap: (GeoPoint) -> Unit,
     myLocation: GeoPoint?,
@@ -1156,7 +1200,7 @@ private fun PickMap(
         }
     }
 
-    Box(modifier = modifier) {
+    BoxWithConstraints(modifier = modifier) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
         if (picking) {
             MapPickOverlay(
@@ -1264,6 +1308,20 @@ private fun PickMap(
                 }
             }
         }
+        priceFilterRange?.takeIf { it.hasRange }?.let { range ->
+            val compact = maxHeight < 560.dp
+            PriceFilterSlider(
+                range = range,
+                fraction = priceFilterFraction,
+                onFractionChange = onPriceFilterChange,
+                onFractionChangeFinished = onPriceFilterChangeFinished,
+                unit = priceFilterUnit,
+                modifier = Modifier
+                    .align(if (compact) Alignment.CenterStart else Alignment.CenterEnd)
+                    .padding(horizontal = 8.dp),
+                tooltipOnLeft = !compact,
+            )
+        }
     }
 }
 
@@ -1364,6 +1422,8 @@ private fun updateStationPins(
         runCatching { style.addImage("${id}_over", pinBitmap(context, color, striped = true)) }
     }
     ensureBrandLogoImages(context, style)
+    ensurePricePinImages(context, style)
+    ensureBrandPriceLogoImages(context, style)
     val features = stations.distinctBy { "${it.id.country.isoCode}:${it.id.sourceId}" }.map { station ->
         val price = station.priceOf(fuel)?.price?.value
         val tiers = priceTiersByCountry[station.id.country]?.get(fuel)
@@ -1380,9 +1440,7 @@ private fun updateStationPins(
             if (showBrandLogos) {
                 BrandLogos.forBrand(station.brand)?.let { addStringProperty(BRAND_LOGO_PROPERTY, it.slug) }
             }
-            if (showPrices) {
-                price?.let { addMapPriceLabel(context, style, this, formatFuelPrice(it), tier) }
-            }
+            price?.let { addPriceText(this, formatFuelPrice(it)) }
         }
     }
     val collection = FeatureCollection.fromFeatures(features)
@@ -1390,10 +1448,7 @@ private fun updateStationPins(
     if (existing != null) {
         existing.setGeoJson(collection)
         addBrandLogoLayer(style, ROUTE_PIN_SOURCE, ROUTE_BRAND_LOGO_LAYER, excludeClusters = false)
-        updateMapPriceLabelLayer(
-            style, ROUTE_PIN_SOURCE, ROUTE_PRICE_LABEL_LAYER,
-            excludeClusters = false, visible = showPrices,
-        )
+        addRoutePricePinLayers(style, showPrices)
         updateCurrentLocationMarker(context, style, myLocation)
         return
     }
@@ -1440,11 +1495,47 @@ private fun updateStationPins(
         ),
     )
     addBrandLogoLayer(style, ROUTE_PIN_SOURCE, ROUTE_BRAND_LOGO_LAYER, excludeClusters = false)
-    updateMapPriceLabelLayer(
-        style, ROUTE_PIN_SOURCE, ROUTE_PRICE_LABEL_LAYER,
+    addRoutePricePinLayers(style, showPrices)
+    updateCurrentLocationMarker(context, style, myLocation)
+}
+
+private fun addRoutePricePinLayers(style: Style, showPrices: Boolean) {
+    fun addLayer(layerId: String, striped: Boolean, overLimit: Int) {
+        if (style.getLayer(layerId) != null) return
+        style.addLayer(
+            SymbolLayer(layerId, ROUTE_PIN_SOURCE)
+                .withFilter(
+                    Expression.eq(
+                        Expression.get(PROPERTY_OVER_LIMIT),
+                        Expression.literal(overLimit),
+                    ),
+                )
+                .withProperties(
+                    PropertyFactory.iconImage(
+                        pricePinIconExpression(striped = striped, useDiscount = false),
+                    ),
+                    PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+                    PropertyFactory.iconAllowOverlap(true),
+                    PropertyFactory.iconIgnorePlacement(true),
+                    PropertyFactory.iconSize(PricePin.ICON_SCALE),
+                ),
+        )
+    }
+    addLayer(ROUTE_PIN_PRICE_LAYER, striped = false, overLimit = 0)
+    addLayer(ROUTE_PIN_PRICE_OVER_LIMIT_LAYER, striped = true, overLimit = 1)
+    addBrandPriceLogoLayer(
+        style, ROUTE_PIN_SOURCE, ROUTE_BRAND_LOGO_PRICE_LAYER, excludeClusters = false,
+    )
+    updatePriceTextLayer(
+        style, ROUTE_PIN_SOURCE, ROUTE_PRICE_TEXT_LAYER,
         excludeClusters = false, visible = showPrices,
     )
-    updateCurrentLocationMarker(context, style, myLocation)
+    updateLayerVisibility(style, ROUTE_PIN_LAYER, !showPrices)
+    updateLayerVisibility(style, ROUTE_PIN_OVER_LIMIT_LAYER, !showPrices)
+    updateLayerVisibility(style, ROUTE_BRAND_LOGO_LAYER, !showPrices)
+    updateLayerVisibility(style, ROUTE_PIN_PRICE_LAYER, showPrices)
+    updateLayerVisibility(style, ROUTE_PIN_PRICE_OVER_LIMIT_LAYER, showPrices)
+    updateLayerVisibility(style, ROUTE_BRAND_LOGO_PRICE_LAYER, showPrices)
 }
 
 private fun updateSatelliteView(style: Style, enabled: Boolean) {
@@ -1533,8 +1624,11 @@ private const val ROUTE_PIN_SOURCE = "route-pin-source"
 private const val ROUTE_PIN_LAYER = "route-pin-layer"
 private const val ROUTE_PIN_HIT_LAYER = "route-pin-hit-layer"
 private const val ROUTE_BRAND_LOGO_LAYER = "route-brand-logo-layer"
-private const val ROUTE_PRICE_LABEL_LAYER = "route-price-label-layer"
 private const val ROUTE_PIN_OVER_LIMIT_LAYER = "route-pin-over-limit-layer"
+private const val ROUTE_PIN_PRICE_LAYER = "route-pin-price-layer"
+private const val ROUTE_PIN_PRICE_OVER_LIMIT_LAYER = "route-pin-price-over-limit-layer"
+private const val ROUTE_BRAND_LOGO_PRICE_LAYER = "route-brand-logo-price-layer"
+private const val ROUTE_PRICE_TEXT_LAYER = "route-price-text-layer"
 private const val PROPERTY_STATION_ID = "stationId"
 private const val PROPERTY_OVER_LIMIT = "overLimit"
 private const val PROPERTY_TIER = "tier"

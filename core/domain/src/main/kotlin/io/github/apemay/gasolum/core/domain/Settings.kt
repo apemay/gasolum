@@ -104,6 +104,10 @@ data class AppSettings(
     val priceRankingAllCountries: Boolean = false,
     /** Show the primary fuel final price above each station pin. Off by default. */
     val showMapPrices: Boolean = false,
+    /** Fraction of the local price range kept on the home map. 1 means all. */
+    val mapPriceFilterFraction: Float = 1f,
+    /** Fraction of the local price range kept on the route map. 1 means all. */
+    val routePriceFilterFraction: Float = 1f,
     /** Show curated brand logos on pins and station sheets. On by default. */
     val showBrandLogos: Boolean = true,
     /** User vehicles. The active one determines the global primary fuel. */

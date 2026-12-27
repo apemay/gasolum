@@ -165,6 +165,8 @@
     <string name="station_fuels_title">Carburants disponibles</string>
     <string name="station_distance_from_you">À %1$s à vol d’oiseau</string>
     <string name="station_detour_summary">Détour +%1$s · +%2$d min</string>
+    <string name="price_filter_all">Tous</string>
+    <string name="price_filter_max">≤ %1$s €/%2$s</string>
     <string name="station_verified_ago">Prix d’il y a %1$s</string>
     <string name="station_price_unverified">Prix non vérifiés</string>
     <string name="settings_source_status">État des sources</string>
@@ -414,7 +416,7 @@
     <string name="map_attribution_expand">Afficher l’attribution de la carte</string>
     <string name="map_attribution_collapse">Masquer l’attribution de la carte</string>
     <string name="settings_show_map_prices">Afficher les prix sur la carte</string>
-    <string name="settings_show_map_prices_summary">Affiche le prix du carburant principal au-dessus de chaque pin, remises comprises.</string>
+    <string name="settings_show_map_prices_summary">Affiche le prix du carburant principal dans chaque pin, à côté du logo, remises comprises.</string>
     <string name="settings_show_brand_logos">Afficher les logos des marques</string>
     <string name="settings_show_brand_logos_summary">Affiche le logo de la station sur les marqueurs et les fiches à la place de l’icône générique</string>
 </resources>

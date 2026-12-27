@@ -77,6 +77,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -114,6 +115,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.apemay.gasolum.R
 import io.github.apemay.gasolum.core.domain.FuelType
+import io.github.apemay.gasolum.core.domain.defaultPriceUnit
 import io.github.apemay.gasolum.data.navigation.MapViewMode
 import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
 import io.github.apemay.gasolum.core.domain.GeoMath
@@ -154,6 +156,7 @@ import io.github.apemay.gasolum.ui.settings.settingsViewModelFactory
 import io.github.apemay.gasolum.ui.components.PlaceDropdown
 import io.github.apemay.gasolum.ui.components.PlaceField
 import io.github.apemay.gasolum.ui.map.StationMapView
+import io.github.apemay.gasolum.ui.map.priceFilterRange
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import io.github.apemay.gasolum.ui.route.RouteScreen
@@ -166,6 +169,7 @@ import org.koin.core.context.GlobalContext
 import java.util.Locale
 import kotlinx.coroutines.launch
 import io.github.apemay.gasolum.ui.countryLabel
+import io.github.apemay.gasolum.ui.fuelUnitSuffix
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -190,6 +194,10 @@ fun HomeScreen(
     var showRouteList by rememberSaveable { mutableStateOf(false) }
     var filtersOpen by rememberSaveable { mutableStateOf(false) }
     var showLegend by remember { mutableStateOf(false) }
+    var mapPriceFilter by remember { mutableFloatStateOf(state.mapPriceFilterFraction) }
+    LaunchedEffect(state.mapPriceFilterFraction) {
+        mapPriceFilter = state.mapPriceFilterFraction
+    }
     val navigationState: NavigationStateRepository = remember { GlobalContext.get().get() }
     val scope = rememberCoroutineScope()
     var mode by rememberSaveable { mutableStateOf(HomeMode.NEARBY) }
@@ -227,7 +235,22 @@ fun HomeScreen(
     var mapBounds by remember { mutableStateOf<LatLngBounds?>(null) }
     var searchFocused by remember { mutableStateOf(false) }
     var searchBounds by remember { mutableStateOf<Rect?>(null) }
-    val listedStations = displayedStations(state.stations, mapBounds, state.center)
+    val primaryFuel = state.activeVehicle?.fuel ?: state.fuels.firstOrNull() ?: FuelType.DIESEL_A
+    val homePriceRange = remember(state.stations, primaryFuel) {
+        priceFilterRange(state.stations.mapNotNull { it.priceOf(primaryFuel)?.price?.value })
+    }
+    val homePriceCap = homePriceRange?.cap(mapPriceFilter)
+    val homePriceFilteredStations = remember(state.stations, primaryFuel, homePriceCap) {
+        if (homePriceCap == null) {
+            state.stations
+        } else {
+            state.stations.filter { station ->
+                val price = station.priceOf(primaryFuel)?.price?.value
+                price != null && price <= homePriceCap
+            }
+        }
+    }
+    val listedStations = displayedStations(homePriceFilteredStations, mapBounds, state.center)
     val selectedStation = selected?.let { current ->
         state.stations.firstOrNull { it.id == current.id } ?: current
     }
@@ -456,7 +479,7 @@ fun HomeScreen(
                 Box(modifier = Modifier.weight(1f)) {
                     if (showMap) {
                         StationMapView(
-                            stations = state.stations,
+                            stations = homePriceFilteredStations,
                             styleUrl = state.mapStyleUrl,
                             center = state.center,
                             fuels = listOfNotNull(state.activeVehicle?.fuel) +
@@ -475,6 +498,13 @@ fun HomeScreen(
                             favoritesOnly = state.favoritesOnly,
                             onToggleFavorites = { toggleFavoriteFilter() },
                             onOpenLegend = { showLegend = true },
+                            priceFilterRange = homePriceRange,
+                            priceFilterFraction = mapPriceFilter,
+                            onPriceFilterChange = { mapPriceFilter = it },
+                            onPriceFilterChangeFinished = {
+                                settingsViewModel.setMapPriceFilter(mapPriceFilter)
+                            },
+                            priceFilterUnit = fuelUnitSuffix(primaryFuel.defaultPriceUnit),
                             onCenterChanged = { mapCenter = it },
                             onCameraChanged = { point, zoom ->
                                 mapCenter = point

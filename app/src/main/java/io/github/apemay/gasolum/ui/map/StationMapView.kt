@@ -3,6 +3,7 @@ package io.github.apemay.gasolum.ui.map
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -109,6 +110,11 @@ fun StationMapView(
     favoritesOnly: Boolean = false,
     onToggleFavorites: (() -> Unit)? = null,
     onOpenLegend: (() -> Unit)? = null,
+    priceFilterRange: PriceFilterRange? = null,
+    priceFilterFraction: Float = 1f,
+    onPriceFilterChange: (Float) -> Unit = {},
+    onPriceFilterChangeFinished: () -> Unit = {},
+    priceFilterUnit: String = "l",
     onCenterChanged: (GeoPoint) -> Unit = {},
     onCameraChanged: (GeoPoint, Double) -> Unit = { _, _ -> },
     onVisibleRegionChanged: (LatLngBounds?) -> Unit = {},
@@ -261,7 +267,7 @@ fun StationMapView(
         lastCenter = center
     }
 
-    Box(modifier = modifier) {
+    BoxWithConstraints(modifier = modifier) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
         MapAttribution(satellite = satellite, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
         Column(
@@ -318,6 +324,20 @@ fun StationMapView(
                     onRequestLocation()
                 }
             }
+        }
+        priceFilterRange?.takeIf { it.hasRange }?.let { range ->
+            val compact = maxHeight < 560.dp
+            PriceFilterSlider(
+                range = range,
+                fraction = priceFilterFraction,
+                onFractionChange = onPriceFilterChange,
+                onFractionChangeFinished = onPriceFilterChangeFinished,
+                unit = priceFilterUnit,
+                modifier = Modifier
+                    .align(if (compact) Alignment.CenterStart else Alignment.CenterEnd)
+                    .padding(horizontal = 8.dp),
+                tooltipOnLeft = !compact,
+            )
         }
     }
 }
@@ -428,7 +448,9 @@ private fun updateStations(
     myLocation: GeoPoint?,
 ) {
     ensurePinImages(context, style)
+    ensurePricePinImages(context, style)
     ensureBrandLogoImages(context, style)
+    ensureBrandPriceLogoImages(context, style)
     CountryMask.update(context, style, countries, primary)
     updateSatelliteView(style, satellite)
     updateRadius(style, center, radiusMetres, radiusColor, radiusHaloColor)
@@ -455,9 +477,7 @@ private fun updateStations(
         if (showBrandLogos) {
             BrandLogos.forBrand(station.brand)?.let { feature.addStringProperty(BRAND_LOGO_PROPERTY, it.slug) }
         }
-        if (showPrices) {
-            price?.let { addMapPriceLabel(context, style, feature, formatFuelPrice(it), tier) }
-        }
+        price?.let { addPriceText(feature, formatFuelPrice(it)) }
         feature
     }
     val collection = FeatureCollection.fromFeatures(features)
@@ -465,10 +485,7 @@ private fun updateStations(
     if (existing != null) {
         existing.setGeoJson(collection)
         addBrandLogoLayer(style, SOURCE_ID, BRAND_LOGO_LAYER, excludeClusters = true)
-        updateMapPriceLabelLayer(
-            style, SOURCE_ID, PRICE_LABEL_LAYER,
-            excludeClusters = true, visible = showPrices,
-        )
+        addPricePinLayers(style, showPrices)
         updateCurrentLocationMarker(context, style, myLocation)
         return
     }
@@ -564,10 +581,7 @@ private fun updateStations(
             ),
     )
     addBrandLogoLayer(style, SOURCE_ID, BRAND_LOGO_LAYER, excludeClusters = true)
-    updateMapPriceLabelLayer(
-        style, SOURCE_ID, PRICE_LABEL_LAYER,
-        excludeClusters = true, visible = showPrices,
-    )
+    addPricePinLayers(style, showPrices)
     updateCurrentLocationMarker(context, style, myLocation)
 }
 
@@ -700,6 +714,33 @@ private fun circlePolygon(center: GeoPoint, radiusMetres: Int): Polygon {
     return Polygon.fromLngLats(listOf(points))
 }
 
+private fun addPricePinLayers(style: Style, showPrices: Boolean) {
+    if (style.getLayer(STATION_PRICE_LAYER) == null) {
+        style.addLayer(
+            SymbolLayer(STATION_PRICE_LAYER, SOURCE_ID)
+                .withFilter(Expression.not(Expression.has(PROPERTY_CLUSTER_COUNT)))
+                .withProperties(
+                    PropertyFactory.iconImage(
+                        pricePinIconExpression(striped = false, useDiscount = true),
+                    ),
+                    PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+                    PropertyFactory.iconAllowOverlap(true),
+                    PropertyFactory.iconIgnorePlacement(true),
+                    PropertyFactory.iconSize(PricePin.ICON_SCALE),
+                ),
+        )
+    }
+    addBrandPriceLogoLayer(style, SOURCE_ID, BRAND_LOGO_PRICE_LAYER, excludeClusters = true)
+    updatePriceTextLayer(
+        style, SOURCE_ID, PRICE_TEXT_LAYER,
+        excludeClusters = true, visible = showPrices,
+    )
+    updateLayerVisibility(style, STATION_LAYER, !showPrices)
+    updateLayerVisibility(style, BRAND_LOGO_LAYER, !showPrices)
+    updateLayerVisibility(style, STATION_PRICE_LAYER, showPrices)
+    updateLayerVisibility(style, BRAND_LOGO_PRICE_LAYER, showPrices)
+}
+
 private fun ensurePinImages(context: Context, style: Style) {
     if (style.getImage(PIN_CHEAP_DISCOUNT) != null) return
     style.addImage(PIN_VERY_CHEAP, pinBitmap(context, COLOR_VERY_CHEAP))
@@ -743,7 +784,9 @@ private const val CLUSTER_LAYER = "stations-clusters"
 private const val CLUSTER_COUNT_LAYER = "stations-cluster-count"
 private const val STATION_LAYER = "stations-points"
 private const val BRAND_LOGO_LAYER = "stations-brand-logos"
-private const val PRICE_LABEL_LAYER = "stations-price-labels"
+private const val STATION_PRICE_LAYER = "stations-price-points"
+private const val BRAND_LOGO_PRICE_LAYER = "stations-brand-logos-price"
+private const val PRICE_TEXT_LAYER = "stations-price-text"
 private const val PROPERTY_STATION_ID = "stationId"
 private const val PROPERTY_TIER = "tier"
 private const val PROPERTY_CLUSTER_TIER = "clusterTier"

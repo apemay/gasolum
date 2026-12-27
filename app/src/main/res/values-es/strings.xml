@@ -165,6 +165,8 @@
     <string name="station_fuels_title">Combustibles disponibles</string>
     <string name="station_distance_from_you">A %1$s en línea recta</string>
     <string name="station_detour_summary">Desvío +%1$s · +%2$d min</string>
+    <string name="price_filter_all">Todo</string>
+    <string name="price_filter_max">≤ %1$s €/%2$s</string>
     <string name="station_verified_ago">Precios de hace %1$s</string>
     <string name="station_price_unverified">Precios sin verificar</string>
     <string name="settings_source_status">Estado de fuentes</string>
@@ -414,7 +416,7 @@
     <string name="map_attribution_expand">Mostrar atribución del mapa</string>
     <string name="map_attribution_collapse">Ocultar atribución del mapa</string>
     <string name="settings_show_map_prices">Mostrar precios en el mapa</string>
-    <string name="settings_show_map_prices_summary">Muestra el precio del combustible principal encima de cada pin, con los descuentos aplicados.</string>
+    <string name="settings_show_map_prices_summary">Muestra el precio del combustible principal dentro de cada pin, junto al logotipo, con los descuentos aplicados.</string>
     <string name="settings_show_brand_logos">Mostrar logos de marcas</string>
     <string name="settings_show_brand_logos_summary">Muestra el logotipo de la estación en los pines y fichas en lugar del icono genérico</string>
 </resources>

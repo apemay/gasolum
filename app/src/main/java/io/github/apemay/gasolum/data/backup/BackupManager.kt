@@ -39,7 +39,7 @@ import androidx.core.net.toUri
 @Serializable
 data class SettingsBackup(
     val app: String = "gasolum",
-    val version: Int = 6,
+    val version: Int = 7,
     val createdAt: String,
     val settings: SettingsBackupData,
     val navigation: NavigationBackupData? = null,
@@ -116,6 +116,8 @@ data class SettingsBackupData(
     val osmFacilitiesEnabled: Boolean = false,
     val priceRankingAllCountries: Boolean = false,
     val showMapPrices: Boolean = false,
+    val mapPriceFilterFraction: Float = 1f,
+    val routePriceFilterFraction: Float = 1f,
     val showBrandLogos: Boolean = true,
     val spainUrl: String? = null,
     val franceUrl: String? = null,
@@ -243,6 +245,16 @@ class BackupManager(
                     osmFacilitiesEnabled = presentSettings.backupValue("osmFacilitiesEnabled", data.osmFacilitiesEnabled, current.osmFacilitiesEnabled),
                     priceRankingAllCountries = presentSettings.backupValue("priceRankingAllCountries", data.priceRankingAllCountries, current.priceRankingAllCountries),
                     showMapPrices = presentSettings.backupValue("showMapPrices", data.showMapPrices, current.showMapPrices),
+                    mapPriceFilterFraction = if ("mapPriceFilterFraction" in presentSettings) {
+                        data.mapPriceFilterFraction.coerceIn(0f, 1f)
+                    } else {
+                        current.mapPriceFilterFraction
+                    },
+                    routePriceFilterFraction = if ("routePriceFilterFraction" in presentSettings) {
+                        data.routePriceFilterFraction.coerceIn(0f, 1f)
+                    } else {
+                        current.routePriceFilterFraction
+                    },
                     showBrandLogos = presentSettings.backupValue("showBrandLogos", data.showBrandLogos, current.showBrandLogos),
                     spainUrl = presentSettings.backupValue("spainUrl", data.spainUrl, current.spainUrl),
                     franceUrl = presentSettings.backupValue("franceUrl", data.franceUrl, current.franceUrl),
@@ -451,6 +463,8 @@ class BackupManager(
         osmFacilitiesEnabled = osmFacilitiesEnabled,
         priceRankingAllCountries = priceRankingAllCountries,
         showMapPrices = showMapPrices,
+        mapPriceFilterFraction = mapPriceFilterFraction,
+        routePriceFilterFraction = routePriceFilterFraction,
         showBrandLogos = showBrandLogos,
         spainUrl = spainUrl,
         franceUrl = franceUrl,

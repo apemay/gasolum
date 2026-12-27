@@ -350,6 +350,12 @@ class SettingsViewModel(
 
     fun setShowMapPrices(enabled: Boolean) = save { it.copy(showMapPrices = enabled) }
 
+    fun setMapPriceFilter(fraction: Float) =
+        save { it.copy(mapPriceFilterFraction = fraction.coerceIn(0f, 1f)) }
+
+    fun setRoutePriceFilter(fraction: Float) =
+        save { it.copy(routePriceFilterFraction = fraction.coerceIn(0f, 1f)) }
+
     fun setShowBrandLogos(enabled: Boolean) = save { it.copy(showBrandLogos = enabled) }
 
     fun suggestedBackupName(): String = backupManager.suggestedName()
