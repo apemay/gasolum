@@ -87,6 +87,18 @@ fun routeOriginMarkerBitmap(
     context: Context,
     sizeDp: Int = 32,
 ): Bitmap = markerBitmap(context, R.drawable.ic_origin, sizeDp) { canvas, bounds ->
+    drawRingShade(canvas, bounds)
+}
+
+/** The current-location crosshair gets the same shaded ring as the origin target. */
+fun currentLocationMarkerBitmap(
+    context: Context,
+    sizeDp: Int = 30,
+): Bitmap = markerBitmap(context, R.drawable.ic_my_location, sizeDp) { canvas, bounds ->
+    drawRingShade(canvas, bounds)
+}
+
+private fun drawRingShade(canvas: Canvas, bounds: RectF) {
     val unit = bounds.width() / 24f
     val cx = bounds.left + 12f * unit
     val cy = bounds.top + 12f * unit
