@@ -65,6 +65,7 @@ Live fuel prices downloaded directly from official government sources — no mid
 - **Custom fuel discounts:** Create local rules by brand or by a specific station. Use fixed €/L or percentage discounts, all fuels or a selection, and a per-station override or exclusion. Final prices are used across the map, list, route and refuelling calculations.
 - **Guided first-run tour:** A short four-step tour explains the main controls on first launch; replay it from **Settings → About → Quick tour**.
 - **Data and privacy in one place:** Settings brings together permissions, online and offline data controls, OpenStreetMap lookups, map and route downloads, backups and cache management.
+- **Honest price freshness:** Station rows and sheets show when the official snapshot behind the price was last verified, and **Settings → Source status** lists the last verified prices and last refresh attempt for every country.
 - **Smart price colours:** Highlight cheap and expensive stations using either each country's local price scale or one unified scale across borders.
 - **Optional prices on the map:** Show the primary fuel's final price as a compact bubble attached to each pin, including discounts. Off by default.
 - **Route swap and navigation choice:** Reverse origin and destination with one tap, and choose which installed navigation app opens a station.

@@ -93,7 +93,7 @@ fun StationDetailsSheet(
     detour: DetourResult? = null,
     detourState: DetourLoadState? = null,
     detourFailure: DetourFailure? = null,
-    freshnessAgeMinutes: Long? = null,
+    verifiedAgeMinutes: Long? = null,
     activeVehicle: VehicleProfile? = null,
     onAddRefuel: (() -> Unit)? = null,
     onConfigureDiscount: (() -> Unit)? = null,
@@ -261,8 +261,7 @@ fun StationDetailsSheet(
                         maxLines = 1,
                     )
                     StationPriceAge(
-                        station = station,
-                        freshnessAgeMinutes = freshnessAgeMinutes,
+                        verifiedAgeMinutes = verifiedAgeMinutes,
                         maxLines = 2,
                     )
                 }

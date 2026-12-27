@@ -26,12 +26,17 @@ from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from pathlib import Path
 from typing import Callable
+from zoneinfo import ZoneInfo
 
 USER_AGENT = "Gasolum-Healthcheck/1.0 (+https://github.com/apemay/gasolum)"
 RETRIES = 3
 RETRY_DELAY_SECONDS = 20
 MAX_AGE = timedelta(hours=36)
 SPAIN_PROVINCE = "28"
+SPAIN_ZONE = ZoneInfo("Europe/Madrid")
+FRANCE_ZONE = ZoneInfo("Europe/Paris")
+ITALY_ZONE = ZoneInfo("Europe/Rome")
+PORTUGAL_ZONE = ZoneInfo("Europe/Lisbon")
 
 # A rough lower bound catches an HTTP 200 with an empty or truncated payload.
 MIN_ES_STATIONS = 100
@@ -71,15 +76,15 @@ def fetch(url: str, timeout: int = 60) -> bytes:
         return response.read()
 
 
-def parse_time(value: str, pattern: str, label: str) -> datetime:
+def parse_time(value: str, pattern: str, label: str, zone: ZoneInfo) -> datetime:
     try:
-        return datetime.strptime(value.strip(), pattern)
+        return datetime.strptime(value.strip(), pattern).replace(tzinfo=zone)
     except ValueError as error:
         raise CheckError(f"unexpected {label}: {value!r}") from error
 
 
 def require_fresh(value: datetime, label: str) -> None:
-    age = datetime.now(timezone.utc).replace(tzinfo=None) - value
+    age = datetime.now(timezone.utc) - value
     if age > MAX_AGE:
         raise CheckError(
             f"{label} is {age.total_seconds() / 3600:.1f} h old "
@@ -100,7 +105,12 @@ def check_spain() -> str:
         data = json.loads(fetch(current_url))
         rows = data.get("ListaEESSPrecio") or []
         if len(rows) >= MIN_ES_STATIONS:
-            updated = parse_time(data.get("Fecha", ""), "%d/%m/%Y %H:%M:%S", "MITECO Fecha")
+            updated = parse_time(
+                data.get("Fecha", ""),
+                "%d/%m/%Y %H:%M:%S",
+                "MITECO Fecha",
+                SPAIN_ZONE,
+            )
             require_fresh(updated, "MITECO Fecha")
             return f"{len(rows)} stations, MITECO Fecha {updated.isoformat()}"
         current_error = f"current endpoint returned {len(rows)} stations"
@@ -109,15 +119,15 @@ def check_spain() -> str:
 
     # Mirror the app's fallback: MITECO sometimes returns an empty current list
     # while the official historical dumps still work. Try the last seven days.
-    today = datetime.now(timezone.utc).date()
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    today = datetime.now(SPAIN_ZONE).date()
+    now = datetime.now(timezone.utc)
     fallback_error: str | None = None
     for days_back in range(1, 8):
         date = today - timedelta(days=days_back)
         # MITECO history carries a midnight timestamp. If that midnight is
         # already beyond the freshness limit, every older day is stale too:
         # do not spend another request (or another retry) on it.
-        history_midnight = datetime.combine(date, datetime.min.time())
+        history_midnight = datetime.combine(date, datetime.min.time(), tzinfo=SPAIN_ZONE)
         if now - history_midnight > MAX_AGE:
             fallback_error = (
                 f"history {date} is older than the "
@@ -135,7 +145,12 @@ def check_spain() -> str:
             if len(rows) < MIN_ES_STATIONS:
                 fallback_error = f"history {date} returned {len(rows)} stations"
                 continue
-            updated = parse_time(data.get("Fecha", ""), "%d/%m/%Y %H:%M:%S", "MITECO Fecha")
+            updated = parse_time(
+                data.get("Fecha", ""),
+                "%d/%m/%Y %H:%M:%S",
+                "MITECO Fecha",
+                SPAIN_ZONE,
+            )
             require_fresh(updated, f"MITECO history Fecha {updated.date()}")
         except Exception as error:  # noqa: BLE001 - keep looking for a valid fallback
             fallback_error = str(error)
@@ -174,7 +189,7 @@ def check_france() -> str:
     ]
     if not dates:
         raise CheckError("no price timestamps (maj) in XML")
-    updated = parse_time(max(dates), "%Y-%m-%d %H:%M:%S", "Roulez-Éco maj")
+    updated = parse_time(max(dates), "%Y-%m-%d %H:%M:%S", "Roulez-Éco maj", FRANCE_ZONE)
     require_fresh(updated, "Roulez-Éco maj")
     return f"{len(stations)} stations, latest price {updated.isoformat()}"
 
@@ -196,7 +211,9 @@ def check_italy() -> str:
         if len(columns) <= 4:
             continue
         try:
-            dates.append(datetime.strptime(columns[4], "%d/%m/%Y %H:%M:%S"))
+            dates.append(
+                datetime.strptime(columns[4], "%d/%m/%Y %H:%M:%S").replace(tzinfo=ITALY_ZONE),
+            )
         except ValueError:
             continue
     if not dates:
@@ -222,7 +239,12 @@ def check_portugal() -> str:
     if len(rows) < MIN_PT_ROWS:
         raise CheckError(f"only {len(rows)} rows")
     dates = [
-        parse_time(row["DataAtualizacao"], "%Y-%m-%d %H:%M", "DGEG DataAtualizacao")
+        parse_time(
+            row["DataAtualizacao"],
+            "%Y-%m-%d %H:%M",
+            "DGEG DataAtualizacao",
+            PORTUGAL_ZONE,
+        )
         for row in rows
         if row.get("DataAtualizacao")
     ]

@@ -6,6 +6,7 @@
 
 package io.github.apemay.gasolum.core.domain
 
+import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -16,8 +17,17 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import java.time.ZoneId
 
-/** Stored state of a source's last download. */
+/** Outcome recorded for the latest refresh attempt of a country. */
+enum class SourceAttemptResult {
+    UPDATED,
+    NOT_MODIFIED,
+    FALLBACK,
+    FAILED,
+}
+
+/** Stored state of a source's last download and last refresh attempt. */
 data class SourceSnapshot(
     val country: Country,
     val fetchedAt: Instant,
@@ -25,6 +35,12 @@ data class SourceSnapshot(
     val etag: String?,
     val lastModified: String?,
     val stationCount: Int,
+    /** When the official snapshot represented by the current data was verified. */
+    val verifiedAt: Instant? = null,
+    val lastAttemptAt: Instant? = null,
+    val lastAttemptResult: SourceAttemptResult? = null,
+    val lastAttemptMessage: String? = null,
+    val origin: FetchOrigin? = null,
 )
 
 interface SnapshotStore {
@@ -61,6 +77,7 @@ class RefreshPricesUseCase(
     private val snapshots: SnapshotStore,
     private val history: PriceHistoryRecorder? = null,
     private val today: () -> LocalDate = { LocalDate.now() },
+    private val clock: () -> Instant = { Clock.System.now() },
 ) {
     /**
      * Refreshes several countries with bounded parallelism. Each country still
@@ -83,7 +100,9 @@ class RefreshPricesUseCase(
                         }
                     }.getOrElse { error ->
                         if (error is CancellationException) throw error
-                        RefreshReport.Failed(error.message ?: "Refresh error")
+                        val message = error.message ?: "Refresh error"
+                        recordFailure(country, snapshots.get(country), clock(), message)
+                        RefreshReport.Failed(message)
                     }
                 }
             }
@@ -98,21 +117,52 @@ class RefreshPricesUseCase(
     ): RefreshReport = withContext(Dispatchers.Default) {
         val source = sources[country] ?: return@withContext RefreshReport.Failed("No source available for $country")
         val previous = snapshots.get(country)
-        val outcome = source.fetch(
-            PriceRequest(
-                etag = previous?.etag,
-                lastModified = previous?.lastModified,
-                regions = regions,
-                onProgress = onProgress,
-            ),
-        )
+        val attemptAt = clock()
+        val outcome = try {
+            source.fetch(
+                PriceRequest(
+                    etag = previous?.etag,
+                    lastModified = previous?.lastModified,
+                    regions = regions,
+                    onProgress = onProgress,
+                ),
+            )
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            val message = error.message ?: "Network error"
+            recordFailure(country, previous, attemptAt, message)
+            return@withContext RefreshReport.Failed(message)
+        }
         when (outcome) {
-            FetchOutcome.NotModified -> RefreshReport.NotModified
-            is FetchOutcome.Failed -> RefreshReport.Failed(outcome.reason)
+            FetchOutcome.NotModified -> {
+                val base = previous ?: SourceSnapshot(
+                    country = country,
+                    fetchedAt = attemptAt,
+                    officialUpdatedAt = null,
+                    etag = null,
+                    lastModified = null,
+                    stationCount = 0,
+                )
+                snapshots.save(
+                    base.copy(
+                        verifiedAt = if (previous != null) attemptAt else null,
+                        lastAttemptAt = attemptAt,
+                        lastAttemptResult = SourceAttemptResult.NOT_MODIFIED,
+                        lastAttemptMessage = null,
+                    ),
+                )
+                RefreshReport.NotModified
+            }
+            is FetchOutcome.Failed -> {
+                recordFailure(country, previous, attemptAt, outcome.reason)
+                RefreshReport.Failed(outcome.reason)
+            }
             is FetchOutcome.Fetched -> {
                 if (outcome.stations.isEmpty()) {
                     // Never turn a buggy/empty upstream response into an empty
                     // country: existing stations must remain usable.
+                    recordFailure(country, previous, attemptAt, "Empty station list")
                     return@withContext RefreshReport.Failed("Empty station list")
                 }
                 if (regions.isEmpty()) {
@@ -120,6 +170,7 @@ class RefreshPricesUseCase(
                 } else {
                     stations.upsertAll(outcome.stations)
                 }
+                val fallback = outcome.origin != FetchOrigin.OFFICIAL
                 snapshots.save(
                     SourceSnapshot(
                         country = country,
@@ -128,10 +179,26 @@ class RefreshPricesUseCase(
                         etag = outcome.etag,
                         lastModified = outcome.lastModified,
                         stationCount = outcome.stations.size,
+                        verifiedAt = outcome.freshness.verifiedAt,
+                        lastAttemptAt = attemptAt,
+                        lastAttemptResult = if (fallback) SourceAttemptResult.FALLBACK else SourceAttemptResult.UPDATED,
+                        lastAttemptMessage = null,
+                        origin = outcome.origin,
                     ),
                 )
+                // A fallback snapshot must not be written into today's price
+                // history: its prices belong to the date the official source
+                // actually represented.
+                val historyDay = if (outcome.origin == FetchOrigin.OFFICIAL) {
+                    today()
+                } else {
+                    java.time.Instant
+                        .ofEpochMilli(outcome.freshness.verifiedAt.toEpochMilliseconds())
+                        .atZone(ZoneId.systemDefault())
+                        .toLocalDate()
+                }
                 try {
-                    history?.record(outcome.stations, today())
+                    history?.record(outcome.stations, historyDay)
                 } catch (error: CancellationException) {
                     throw error
                 } catch (_: Exception) {
@@ -145,5 +212,28 @@ class RefreshPricesUseCase(
                 )
             }
         }
+    }
+
+    private suspend fun recordFailure(
+        country: Country,
+        previous: SourceSnapshot?,
+        at: Instant,
+        message: String,
+    ) {
+        val base = previous ?: SourceSnapshot(
+            country = country,
+            fetchedAt = at,
+            officialUpdatedAt = null,
+            etag = null,
+            lastModified = null,
+            stationCount = 0,
+        )
+        snapshots.save(
+            base.copy(
+                lastAttemptAt = at,
+                lastAttemptResult = SourceAttemptResult.FAILED,
+                lastAttemptMessage = message,
+            ),
+        )
     }
 }

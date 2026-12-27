@@ -31,8 +31,14 @@ countries/fr/...
 countries/it/...
 ```
 
-- `manifest.json` has the source, licence, generation date, station count,
-  SHA-256 of the latest snapshot and the paths of the per-fuel history files.
+- `manifest.json` has the source, licence, generation date, official source
+  date, verification date, station count, SHA-256 of the latest snapshot and the
+  paths of the per-fuel history files.
+- `generatedAt` is when the archive file was produced; `verifiedAt` and
+  `sourceUpdatedAt` are the real dates recorded by the official source (for
+  example Spain's dump date or the newest French/Italian price timestamp), not
+  the archive job time. If an older file lacks a source date, the app falls back
+  to its verification date.
 - `latest.json.gz` is a full current snapshot with station metadata.
 - `history/<fuel>.json.gz` is a rolling 30-day history: station id → date →
   price in thousandths of a euro. It is updated once per day. The history starts

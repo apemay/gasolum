@@ -60,6 +60,8 @@ fun Station.officialName(): String = brand.ifBlank { name ?: city }
 data class DataFreshness(
     val fetchedAt: Instant,
     val officialUpdatedAt: Instant? = null,
+    /** When the official snapshot this data represents was last verified. */
+    val verifiedAt: Instant = fetchedAt,
 ) {
     fun effectiveTimestamp(): Instant = officialUpdatedAt ?: fetchedAt
     fun ageSeconds(now: Instant): Long = (now - effectiveTimestamp()).inWholeSeconds

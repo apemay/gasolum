@@ -26,6 +26,18 @@ data class PriceRequest(
     val onProgress: (PriceProgress) -> Unit = {},
 )
 
+/** Where the stations returned by a source came from. */
+enum class FetchOrigin {
+    /** Current data from the official source. */
+    OFFICIAL,
+
+    /** An official historical dump used because the current one was empty. */
+    OFFICIAL_HISTORY,
+
+    /** The public price-archive branch used as a fallback. */
+    ARCHIVE,
+}
+
 /** Result of downloading a price source. */
 sealed interface FetchOutcome {
     /** The source responded 304 Not Modified. */
@@ -36,6 +48,7 @@ sealed interface FetchOutcome {
         val freshness: DataFreshness,
         val etag: String? = null,
         val lastModified: String? = null,
+        val origin: FetchOrigin = FetchOrigin.OFFICIAL,
     ) : FetchOutcome
 
     data class Failed(val reason: String, val cause: Throwable? = null) : FetchOutcome

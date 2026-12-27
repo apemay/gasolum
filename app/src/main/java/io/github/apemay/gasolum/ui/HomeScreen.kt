@@ -390,7 +390,7 @@ fun HomeScreen(
                     listMode = showRouteList,
                     onToggleFavorites = { toggleFavoriteFilter() },
                     onShowRouteMap = { showRouteList = false },
-                    freshnessAgeMinutes = state.freshnessAgeMinutes,
+                    verifiedAgeMinutesByCountry = state.verifiedAgeMinutesByCountry,
                     onDetourBusyChanged = { routeDetourBusy = it },
                     bar = { status, progress, done, total, visibleStations ->
                         val busy = status == RouteStatus.Downloading || status == RouteStatus.Calculating
@@ -658,7 +658,7 @@ fun HomeScreen(
                     )
                 },
                 center = state.center ?: state.userLocation,
-                freshnessAgeMinutes = state.freshnessAgeMinutes,
+                verifiedAgeMinutes = state.verifiedAgeMinutesByCountry[station.id.country],
                 onShowOnMap = {
                     showStationOnMap(station)
                     selected = null
@@ -1162,7 +1162,7 @@ private fun StationList(
                 onNavigate = { onNavigate(station) },
                 onShowOnMap = { onShowOnMap(station) },
                 isFavorite = "${station.id.country.isoCode}:${station.id.sourceId}" in state.favoriteStations,
-                freshnessAgeMinutes = state.freshnessAgeMinutes,
+                verifiedAgeMinutes = state.verifiedAgeMinutesByCountry[station.id.country],
                 onToggleFavorite = { onToggleFavorite(station) },
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

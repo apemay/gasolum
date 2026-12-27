@@ -51,3 +51,18 @@ that their payloads are non-empty and recent, and fails only after a source has
 failed on two consecutive UTC days. A failed run triggers GitHub's normal
 failed-workflow email if email notifications are enabled; no SMTP secret is
 needed. Details and limitations are in `docs/healthcheck.md`.
+
+## Why the archive and healthcheck are separate
+
+`price-archive` writes the optional fallback for Spain, France and Italy using
+the app's Kotlin parsers. It has to fail fast rather than publish an incomplete
+snapshot. `source-healthcheck` is read-only, checks all six official sources
+with an independent Python implementation, validates the official dates and
+only raises a workflow failure after two consecutive UTC days.
+
+They intentionally remain separate. There is some duplicate HTTP traffic for
+Spain, France and Italy, but that independent check is useful: a parser or API
+change that the archive tool accepts should still be noticed. Merging the
+workflows would not remove the duplicate downloads unless the healthcheck logic
+were moved into the archive tool, and it would mix two different failure
+policies.

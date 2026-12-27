@@ -48,10 +48,10 @@ class SpainPriceParserTest {
     }
 
     @Test
-    fun `Spain does not publish a per-station date`() {
+    fun `Spain keeps the dump date separately from the download date`() {
         val fetchedAt = Instant.parse("2026-12-12T15:30:00Z")
         val parsed = SpainPriceParser.parse(payload(), fetchedAt)
         assertEquals(fetchedAt, parsed.freshness.fetchedAt)
-        assertNull(parsed.freshness.officialUpdatedAt)
+        assertEquals(Instant.parse("2026-12-12T15:26:48Z"), parsed.freshness.officialUpdatedAt)
     }
 }

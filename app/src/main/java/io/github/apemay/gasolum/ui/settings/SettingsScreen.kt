@@ -29,7 +29,10 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -42,7 +45,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -65,7 +68,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.window.Dialog
@@ -80,7 +85,9 @@ import io.github.apemay.gasolum.core.parsers.PriceEndpoints
 import io.github.apemay.gasolum.ui.components.SupportLinkCard
 import io.github.apemay.gasolum.core.domain.AppSettings
 import io.github.apemay.gasolum.core.domain.Country
+import io.github.apemay.gasolum.core.domain.FetchOrigin
 import io.github.apemay.gasolum.core.domain.FuelType
+import io.github.apemay.gasolum.core.domain.SourceAttemptResult
 import io.github.apemay.gasolum.core.domain.MapTheme
 import io.github.apemay.gasolum.core.domain.ThemeMode
 import io.github.apemay.gasolum.ui.components.BackButton
@@ -107,6 +114,7 @@ fun SettingsScreen(
     val state by viewModel.state.collectAsState()
     var showLanguage by remember { mutableStateOf(false) }
     var showAdvanced by remember { mutableStateOf(false) }
+    var showSourceStatus by remember { mutableStateOf(false) }
     val createBackupLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
     ) { uri -> uri?.let(viewModel::createBackup) }
@@ -306,7 +314,7 @@ fun SettingsScreen(
                     ?.toIntOrNull()
                     ?.let { stringResource(R.string.settings_update_done, it) }
             }
-            FilledTonalButton(
+            Button(
                 onClick = viewModel::updateNow,
                 enabled = !state.updating,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -318,18 +326,28 @@ fun SettingsScreen(
                     maxLines = 1,
                 )
             }
-            updateStatus?.let { message ->
+            if (updateStatus != null) {
                 Text(
-                    text = message,
+                    text = updateStatus,
                     style = MaterialTheme.typography.bodySmall,
                     color = if (state.updateMessage == "FAILED") {
                         MaterialTheme.colorScheme.error
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
+            SettingDivider()
+            RowItem(
+                title = stringResource(R.string.settings_source_status),
+                onClick = {
+                    viewModel.loadSourceStatuses()
+                    showSourceStatus = true
+                },
+            )
         }
 
         Section(
@@ -555,6 +573,258 @@ fun SettingsScreen(
             },
         )
     }
+
+    if (showSourceStatus) {
+        SourceStatusDialog(
+            statuses = state.sourceStatuses,
+            onDismiss = { showSourceStatus = false },
+        )
+    }
+}
+
+@Composable
+private fun SourceStatusDialog(
+    statuses: List<SourceStatusUi>,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_source_status_title)) },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = stringResource(R.string.settings_source_status_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 6.dp),
+                )
+                if (statuses.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.settings_source_status_loading),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 440.dp),
+                    ) {
+                        itemsIndexed(
+                            items = statuses,
+                            key = { _, status -> status.country.name },
+                        ) { index, status ->
+                            SourceStatusRow(status)
+                            if (index != statuses.lastIndex) {
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+                            }
+                        }
+                    }
+                }
+                // Stays above the Close footer so the list clearly continues below.
+                HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_close))
+            }
+        },
+    )
+}
+
+@Composable
+private fun SourceStatusRow(status: SourceStatusUi) {
+    if (!status.selected && !status.hasHistory) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = countryLabel(status.country),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = stringResource(R.string.source_status_not_selected) +
+                    " · " +
+                    stringResource(R.string.source_status_no_data),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End,
+            )
+        }
+        return
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = countryLabel(status.country),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+            )
+            SourceStatusBadge(status)
+        }
+        SourceStatusField(
+            label = stringResource(R.string.source_status_last_download),
+            value = status.lastDownloadAt?.let(::formatDateTime) ?: "—",
+        )
+        SourceStatusField(
+            label = stringResource(R.string.source_status_last_verified),
+            value = status.lastVerifiedAt?.let(::formatDateTime)
+                ?: stringResource(R.string.source_status_unverified),
+        )
+        SourceStatusField(
+            label = stringResource(R.string.source_status_last_attempt),
+            value = status.lastAttemptAt?.let(::formatDateTime)
+                ?: stringResource(R.string.source_status_no_attempt),
+            singleLine = true,
+        )
+        SourceStatusField(
+            label = stringResource(R.string.source_status_result),
+            value = status.lastAttemptResult?.let { attemptResultLabel(it) } ?: "—",
+            positive = status.lastAttemptResult != null &&
+                status.lastAttemptResult != SourceAttemptResult.FAILED,
+            error = status.lastAttemptResult == SourceAttemptResult.FAILED,
+        )
+        SourceStatusField(
+            label = stringResource(R.string.source_status_origin),
+            value = status.origin?.let { originLabel(it) } ?: "—",
+        )
+        SourceStatusField(
+            label = stringResource(R.string.source_status_stations),
+            value = status.stationCount.toString(),
+        )
+        if (status.lastAttemptResult == SourceAttemptResult.FAILED &&
+            !status.lastAttemptMessage.isNullOrBlank()
+        ) {
+            SourceStatusErrorDetail(status.lastAttemptMessage)
+        }
+    }
+}
+
+@Composable
+private fun SourceStatusBadge(status: SourceStatusUi) {
+    val selected = status.selected
+    val label = if (selected) {
+        stringResource(R.string.source_status_active)
+    } else {
+        stringResource(R.string.source_status_not_selected)
+    }
+    val container = if (selected) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant
+    }
+    val content = if (selected) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Surface(
+        color = container,
+        shape = RoundedCornerShape(50),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = content,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+        )
+    }
+}
+
+@Composable
+private fun SourceStatusField(
+    label: String,
+    value: String,
+    error: Boolean = false,
+    positive: Boolean = false,
+    singleLine: Boolean = false,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            color = when {
+                error -> MaterialTheme.colorScheme.error
+                positive -> MaterialTheme.colorScheme.primary
+                else -> MaterialTheme.colorScheme.onSurface
+            },
+            textAlign = TextAlign.End,
+            maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+            overflow = if (singleLine) TextOverflow.Ellipsis else TextOverflow.Clip,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun SourceStatusErrorDetail(message: String) {
+    Surface(
+        color = MaterialTheme.colorScheme.errorContainer,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.source_status_error_detail),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+        }
+    }
+}
+
+private val SourceStatusUi.hasHistory: Boolean
+    get() = selected ||
+        stationCount > 0 ||
+        lastDownloadAt != null ||
+        lastVerifiedAt != null ||
+        lastAttemptAt != null ||
+        lastAttemptResult != null ||
+        origin != null ||
+        !lastAttemptMessage.isNullOrBlank()
+
+@Composable
+private fun attemptResultLabel(result: SourceAttemptResult): String = when (result) {
+    SourceAttemptResult.UPDATED -> stringResource(R.string.source_status_result_updated)
+    SourceAttemptResult.NOT_MODIFIED -> stringResource(R.string.source_status_result_not_modified)
+    SourceAttemptResult.FALLBACK -> stringResource(R.string.source_status_result_fallback)
+    SourceAttemptResult.FAILED -> stringResource(R.string.source_status_result_failed)
+}
+
+@Composable
+private fun originLabel(origin: FetchOrigin): String = when (origin) {
+    FetchOrigin.OFFICIAL -> stringResource(R.string.source_status_origin_official)
+    FetchOrigin.OFFICIAL_HISTORY -> stringResource(R.string.source_status_origin_history)
+    FetchOrigin.ARCHIVE -> stringResource(R.string.source_status_origin_archive)
 }
 
 @Composable

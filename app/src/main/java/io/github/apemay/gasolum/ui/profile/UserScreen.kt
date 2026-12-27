@@ -492,6 +492,12 @@ fun UserScreen(
                     )
                 },
                 activeVehicle = state.settings.activeVehicle,
+                verifiedAgeMinutes = state.sourceStatuses
+                    .firstOrNull { it.country == station.id.country }
+                    ?.lastVerifiedAt
+                    ?.let { timestamp ->
+                        ((System.currentTimeMillis() - timestamp) / 60_000).coerceAtLeast(0)
+                    },
                 osmDetailsEnabled = state.settings.osmFacilitiesEnabled,
                 showBrandLogos = state.settings.showBrandLogos,
                 onConfigureDiscount = {

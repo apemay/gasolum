@@ -183,7 +183,7 @@ fun RouteScreen(
     listMode: Boolean = false,
     onToggleFavorites: (() -> Unit)? = null,
     onShowRouteMap: (() -> Unit)? = null,
-    freshnessAgeMinutes: Long? = null,
+    verifiedAgeMinutesByCountry: Map<Country, Long?> = emptyMap(),
     onDetourBusyChanged: (Boolean) -> Unit = {},
     bar: (@Composable (RouteStatus, Int, Int, Int, Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -540,9 +540,9 @@ fun RouteScreen(
                 onNavigate = viewModel::openStation,
                 onShowOnMap = { showStationOnMap(it) },
                 onToggleFavorite = { toggleStationFavorite(it) },
-                freshnessAgeMinutes = freshnessAgeMinutes,
                 onSort = viewModel::setSort,
                 onVisibleRows = { viewModel.startListDetours(it) },
+                verifiedAgeMinutesByCountry = verifiedAgeMinutesByCountry,
                 modifier = Modifier.fillMaxWidth().weight(1f),
             )
         } else {
@@ -618,7 +618,7 @@ fun RouteScreen(
                 detourState = state.rows.firstOrNull { it.station.id == station.id }?.state,
                 detourFailure = state.rows.firstOrNull { it.station.id == station.id }?.failure,
                 center = state.userLocation ?: state.origin,
-                freshnessAgeMinutes = freshnessAgeMinutes,
+                verifiedAgeMinutes = verifiedAgeMinutesByCountry[station.id.country],
                 onShowOnMap = {
                     showStationOnMap(station)
                     selectedStation = null
@@ -758,7 +758,7 @@ private fun RouteStationList(
     onNavigate: (Station) -> Unit,
     onShowOnMap: (Station) -> Unit,
     onToggleFavorite: (Station) -> Unit,
-    freshnessAgeMinutes: Long? = null,
+    verifiedAgeMinutesByCountry: Map<Country, Long?> = emptyMap(),
     onSort: (StationSort) -> Unit,
     onVisibleRows: (Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -852,7 +852,7 @@ private fun RouteStationList(
                         onNavigate = onNavigate,
                         onShowOnMap = onShowOnMap,
                         onToggleFavorite = onToggleFavorite,
-                        freshnessAgeMinutes = freshnessAgeMinutes,
+                        verifiedAgeMinutes = verifiedAgeMinutesByCountry[row.station.id.country],
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
@@ -875,7 +875,7 @@ private fun RouteStationRow(
     onNavigate: (Station) -> Unit,
     onShowOnMap: (Station) -> Unit,
     onToggleFavorite: (Station) -> Unit,
-    freshnessAgeMinutes: Long? = null,
+    verifiedAgeMinutes: Long? = null,
 ) {
     val key = "${row.station.id.country.isoCode}:${row.station.id.sourceId}"
     StationRow(
@@ -888,7 +888,7 @@ private fun RouteStationRow(
         onShowOnMap = { onShowOnMap(row.station) },
         isFavorite = key in state.favoriteStations,
         onToggleFavorite = { onToggleFavorite(row.station) },
-        freshnessAgeMinutes = freshnessAgeMinutes,
+        verifiedAgeMinutes = verifiedAgeMinutes,
         striped = row.failure == DetourFailure.OVER_LIMIT,
         extraInfo = { RouteDetourLine(row) },
     )

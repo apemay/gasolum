@@ -34,6 +34,12 @@ data class PriceArchiveCountry(
     val latestSha256: String,
     val generatedAt: String,
     val sourceUpdatedAt: String? = null,
+    /**
+     * Date of the official data represented by this build. It is the source
+     * data date (not the archive job time) so the app can show the real
+     * fallback freshness.
+     */
+    val verifiedAt: String? = null,
     val stationCount: Int,
     /** Fuel id → path (relative to the archive root) of its rolling history file. */
     val history: Map<String, String> = emptyMap(),

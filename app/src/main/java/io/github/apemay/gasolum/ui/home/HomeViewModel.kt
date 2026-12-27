@@ -67,8 +67,7 @@ data class HomeUiState(
     val priceRefresh: PriceRefreshUiState = PriceRefreshUiState(),
     val updatedStations: Int = 0,
     val updatedPrices: Int = 0,
-    val freshnessAgeMinutes: Long? = null,
-    val freshnessIsOfficial: Boolean = false,
+    val verifiedAgeMinutesByCountry: Map<Country, Long?> = emptyMap(),
     val searchQuery: String = "",
     val searchResults: List<PlaceResult> = emptyList(),
     val searching: Boolean = false,
@@ -564,11 +563,14 @@ class HomeViewModel(
         val now = kotlin.time.Clock.System.now()
         val stale = settings.countries.any { country ->
             val snapshot = snapshots.get(country)
-            val timestamp = snapshot?.officialUpdatedAt ?: snapshot?.fetchedAt
+            val timestamp = snapshot?.lastAttemptAt
             val ageMinutes = timestamp?.let { (now - it).inWholeMinutes }
             // A zero-station snapshot comes from a bad upstream response and
-            // must never prevent the next automatic retry.
-            snapshot == null || snapshot.stationCount == 0 ||
+            // must never prevent the next automatic retry. Snapshots from
+            // before attempt timestamps were stored are refreshed once, but
+            // retries are then limited by the configured interval even when
+            // the last attempt failed.
+            snapshot == null || snapshot.stationCount == 0 || snapshot.lastAttemptAt == null ||
                 ageMinutes == null || ageMinutes >= settings.refreshIntervalMinutes
         }
         if (!stale) return
@@ -695,23 +697,22 @@ class HomeViewModel(
                         }
                     }
                 }
-                val snapshot = current.countries.mapNotNull { snapshots.get(it) }
-                    .maxByOrNull { it.officialUpdatedAt ?: it.fetchedAt }
+                val now = kotlin.time.Clock.System.now()
+                val verifiedAgeByCountry = current.countries.associateWith { country ->
+                    snapshots.get(country)?.verifiedAt?.let { (now - it).inWholeMinutes }
+                }
                 LoadedList(
                     stations = sorted,
                     tiers = tiersByCountry,
-                    timestamp = snapshot?.officialUpdatedAt ?: snapshot?.fetchedAt,
-                    official = snapshot?.officialUpdatedAt != null,
+                    verifiedAgeByCountry = verifiedAgeByCountry,
                 )
             }
             if (!isActive || generation != loadGeneration) return@launch
-            val ageMinutes = loaded.timestamp?.let { (kotlin.time.Clock.System.now() - it).inWholeMinutes }
             _state.update {
                 it.copy(
                     stations = loaded.stations,
                     priceTiersByCountry = loaded.tiers,
-                    freshnessAgeMinutes = ageMinutes,
-                    freshnessIsOfficial = loaded.official,
+                    verifiedAgeMinutesByCountry = loaded.verifiedAgeByCountry,
                 )
             }
         }
@@ -720,8 +721,7 @@ class HomeViewModel(
     private data class LoadedList(
         val stations: List<Station>,
         val tiers: Map<Country, Map<FuelType, PriceTiers?>>,
-        val timestamp: kotlin.time.Instant?,
-        val official: Boolean,
+        val verifiedAgeByCountry: Map<Country, Long?>,
     )
 
     private companion object {

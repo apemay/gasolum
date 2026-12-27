@@ -7,7 +7,9 @@
 package io.github.apemay.gasolum.data.repository
 
 import io.github.apemay.gasolum.core.domain.Country
+import io.github.apemay.gasolum.core.domain.FetchOrigin
 import io.github.apemay.gasolum.core.domain.SnapshotStore
+import io.github.apemay.gasolum.core.domain.SourceAttemptResult
 import io.github.apemay.gasolum.core.domain.SourceSnapshot
 import io.github.apemay.gasolum.data.local.SourceSnapshotEntity
 import io.github.apemay.gasolum.data.local.StationDao
@@ -24,6 +26,13 @@ class RoomSnapshotStore(private val dao: StationDao) : SnapshotStore {
             etag = entity.etag,
             lastModified = entity.lastModified,
             stationCount = entity.stationCount,
+            verifiedAt = entity.verifiedAt?.let { Instant.fromEpochMilliseconds(it) },
+            lastAttemptAt = entity.lastAttemptAt?.let { Instant.fromEpochMilliseconds(it) },
+            lastAttemptResult = entity.lastAttemptResult?.let {
+                runCatching { SourceAttemptResult.valueOf(it) }.getOrNull()
+            },
+            lastAttemptMessage = entity.lastAttemptMessage,
+            origin = entity.origin?.let { runCatching { FetchOrigin.valueOf(it) }.getOrNull() },
         )
     }
 
@@ -38,6 +47,11 @@ class RoomSnapshotStore(private val dao: StationDao) : SnapshotStore {
                 etag = snapshot.etag,
                 lastModified = snapshot.lastModified,
                 stationCount = snapshot.stationCount,
+                verifiedAt = snapshot.verifiedAt?.toEpochMilliseconds(),
+                lastAttemptAt = snapshot.lastAttemptAt?.toEpochMilliseconds(),
+                lastAttemptResult = snapshot.lastAttemptResult?.name,
+                lastAttemptMessage = snapshot.lastAttemptMessage,
+                origin = snapshot.origin?.name,
             ),
         )
     }

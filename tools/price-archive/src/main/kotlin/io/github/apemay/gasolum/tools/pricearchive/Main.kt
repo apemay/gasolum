@@ -70,8 +70,6 @@ fun main(args: Array<String>) = runBlocking {
         }
         val countries = (previous?.countries ?: emptyMap()).toMutableMap()
         val now = Instant.now()
-        val today = LocalDate.now(ZoneId.of("Europe/Madrid"))
-        val dateKey = today.format(DATE)
 
         for (country in listOf(Country.ES, Country.FR, Country.IT)) {
             val info = SOURCES.getValue(country)
@@ -99,7 +97,16 @@ fun main(args: Array<String>) = runBlocking {
 
             val historyDir = File(out, "countries/$iso/history")
             historyDir.mkdirs()
-            updateFuelHistory(historyDir, country, fetched.stations, today, dateKey, now)
+            // The fallback file must expose the real data date, not the time
+            // the archive job happened to run. Spain's dump date and the
+            // newest official price dates are available in officialUpdatedAt.
+            val dataInstant = java.time.Instant.ofEpochMilli(
+                (fetched.freshness.officialUpdatedAt ?: fetched.freshness.verifiedAt)
+                    .toEpochMilliseconds(),
+            )
+            val dataDate = dataInstant.atZone(ZoneId.of("Europe/Madrid")).toLocalDate()
+            val dataDateKey = dataDate.format(DATE)
+            updateFuelHistory(historyDir, country, fetched.stations, dataDate, dataDateKey, now)
             val history = historyDir.listFiles { file -> file.isFile && file.name.endsWith(".json.gz") }
                 .orEmpty()
                 .sortedBy { it.name }
@@ -112,6 +119,7 @@ fun main(args: Array<String>) = runBlocking {
                 latestSha256 = sha256(latestBytes),
                 generatedAt = now.toString(),
                 sourceUpdatedAt = fetched.freshness.officialUpdatedAt?.toString(),
+                verifiedAt = dataInstant.toString(),
                 stationCount = fetched.stations.size,
                 history = history,
             )
