@@ -199,7 +199,10 @@ class BackupManager(
         }
     }
 
-    suspend fun restore(uri: Uri): Result<AppSettings> = withContext(Dispatchers.IO) {
+    suspend fun restore(
+        uri: Uri,
+        onboardingDoneOverride: Boolean? = null,
+    ): Result<AppSettings> = withContext(Dispatchers.IO) {
         runCatching {
             val raw = context.contentResolver.openInputStream(uri)?.use { input ->
                 input.readBytes().toString(Charsets.UTF_8)
@@ -351,7 +354,12 @@ class BackupManager(
                         current.vehicles
                     },
                     activeVehicleId = presentSettings.backupValue("activeVehicleId", data.activeVehicleId, current.activeVehicleId),
-                    onboardingDone = presentSettings.backupNullableValue("onboardingDone", data.onboardingDone, current.onboardingDone),
+                    onboardingDone = onboardingDoneOverride
+                        ?: presentSettings.backupNullableValue(
+                            "onboardingDone",
+                            data.onboardingDone,
+                            current.onboardingDone,
+                        ),
                     appTourCompleted = presentSettings.backupNullableValue("appTourCompleted", data.appTourCompleted, current.appTourCompleted),
                     discountsEnabled = presentSettings.backupNullableValue("discountsEnabled", data.discountsEnabled, current.discountsEnabled),
                     discountRules = presentSettings.backupNullableValue("discountRules", data.discountRules, current.discountRules),

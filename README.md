@@ -66,6 +66,7 @@ Live fuel prices downloaded directly from official government sources — no mid
 - **Vehicles & refuelling:** Manage multiple vehicles (with custom consumption, tank size, and usual fill), log refuellings, and see your estimated savings against local prices.
 - **Custom fuel discounts:** Create local rules by brand or by a specific station. Use fixed €/L or percentage discounts, all fuels or a selection, and a per-station override or exclusion. Final prices are used across the map, list, route and refuelling calculations.
 - **Guided first-run tour:** A short four-step tour explains the main controls on first launch; replay it from **Settings → About → Quick tour**.
+- **Restore during setup:** The first onboarding screen can import an existing Gasolum backup instead of starting from scratch. It restores settings, vehicles, favourites and refuelling history, then downloads fresh prices for the restored countries.
 - **Data and privacy in one place:** Settings brings together permissions, online and offline data controls, OpenStreetMap lookups, map and route downloads, backups and cache management.
 - **Honest price freshness:** Station rows and sheets show when the official snapshot behind the price was last verified, and **Settings → Source status** lists the last verified prices and last refresh attempt for every country.
 - **Smart price colours:** Highlight cheap and expensive stations using either each country's local price scale or one unified scale across borders.

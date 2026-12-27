@@ -117,9 +117,14 @@
     <string name="wifi_warning_confirm">Vseeno posodobi</string>
     <string name="wifi_warning_cancel">Ne zdaj</string>
     <string name="onboarding_welcome_title">Dobrodošli v Gasolum</string>
-    <string name="onboarding_welcome_body">Uradne cene goriv z dejanskimi obvozi, izračunanimi na tvojem telefonu.</string>
-    <string name="onboarding_country_title">Katere države želiš uporabljati?</string>
-    <string name="onboarding_country_hint">Izberi eno ali več. Pozneje jih lahko spremeniš v Nastavitvah. Iščejo in prikazujejo se samo izbrane države na zemljevidu.</string>
+    <string name="onboarding_welcome_body">Gasolum združuje uradne cene goriv iz šestih držav na enem zemljevidu in na tvojem telefonu izračuna dejanski obvoz, ne le zračne razdalje. Brez oglasov, računov in lastnih strežnikov: poti in obvozi se izračunajo na napravi, cene in zemljevidi pa se prenesejo le, ko jih potrebuješ.</string>
+    <string name="onboarding_country_title">Kje običajno točiš gorivo?</string>
+    <string name="onboarding_country_hint">Izberi države, ki jih želiš imeti pri roki. Kasneje jih lahko dodaš ali odstraniš v Nastavitvah; prenesejo in prikažejo se samo izbrane.</string>
+    <string name="onboarding_restore_title">Gasolum že uporabljaš?</string>
+    <string name="onboarding_restore_body">Obnovi varnostno kopijo, da povrneš nastavitve, vozila, priljubljene in zapise o tankanju. Nato prenesemo aktualne cene za tvoje države.</string>
+    <string name="onboarding_restore_action">Obnovi varnostno kopijo</string>
+    <string name="onboarding_restore_busy">Obnavljanje varnostne kopije…</string>
+    <string name="onboarding_restore_error">Te varnostne kopije ni bilo mogoče obnoviti. Preveri, ali je veljavna datoteka Gasoluma.</string>
     <string name="onboarding_permissions_title">Lokacija</string>
     <string name="onboarding_permissions_body">Tvoja približna lokacija se uporablja samo za prikaz postaj v tvoji bližini in za središčenje zemljevida. Nikoli se ne pošlje na strežnik.</string>
     <string name="onboarding_permissions_note">Lahko jo preskočiš: aplikacija deluje tudi brez lokacije.</string>

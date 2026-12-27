@@ -117,9 +117,14 @@
     <string name="wifi_warning_confirm">Ipak ažuriraj</string>
     <string name="wifi_warning_cancel">Ne sada</string>
     <string name="onboarding_welcome_title">Dobro došli u Gasolum</string>
-    <string name="onboarding_welcome_body">Službene cijene goriva sa stvarnim obilascima izračunatima na tvom telefonu.</string>
-    <string name="onboarding_country_title">Koje zemlje želiš koristiti?</string>
-    <string name="onboarding_country_hint">Odaberi jednu ili više. Kasnije to možeš promijeniti u Postavkama. Pretražuju se i na karti prikazuju samo odabrane zemlje.</string>
+    <string name="onboarding_welcome_body">Gasolum okuplja službene cijene goriva iz šest zemalja na jednoj karti i na tvom telefonu računa stvarni obilazak, a ne samo udaljenost u ravnoj liniji. Bez oglasa, računa i vlastitih poslužitelja: rute i obilasci računaju se na tvom uređaju, a cijene i karte preuzimaju se samo kad su potrebne.</string>
+    <string name="onboarding_country_title">Gdje obično točiš gorivo?</string>
+    <string name="onboarding_country_hint">Označi zemlje koje želiš imati pri ruci. Kasnije ih možeš dodati ili ukloniti u Postavkama; preuzimaju se i prikazuju samo odabrane.</string>
+    <string name="onboarding_restore_title">Već koristiš Gasolum?</string>
+    <string name="onboarding_restore_body">Vrati sigurnosnu kopiju da vratiš postavke, vozila, favorite i zapise o točenju. Zatim ćemo preuzeti aktualne cijene za tvoje zemlje.</string>
+    <string name="onboarding_restore_action">Vrati kopiju</string>
+    <string name="onboarding_restore_busy">Vraćanje kopije…</string>
+    <string name="onboarding_restore_error">Nije moguće vratiti ovu kopiju. Provjeri je li to valjana datoteka Gasoluma.</string>
     <string name="onboarding_permissions_title">Lokacija</string>
     <string name="onboarding_permissions_body">Tvoja se približna lokacija koristi samo za prikaz postaja u blizini i centriranje karte. Nikada se ne šalje na poslužitelj.</string>
     <string name="onboarding_permissions_note">Možeš preskočiti: aplikacija radi i bez lokacije.</string>

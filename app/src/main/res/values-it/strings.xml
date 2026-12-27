@@ -117,9 +117,14 @@
     <string name="wifi_warning_confirm">Aggiorna comunque</string>
     <string name="wifi_warning_cancel">Non ora</string>
     <string name="onboarding_welcome_title">Benvenuto in Gasolum</string>
-    <string name="onboarding_welcome_body">Prezzi ufficiali dei carburanti, con deviazioni reali calcolate sul tuo telefono.</string>
-    <string name="onboarding_country_title">Quali paesi vuoi usare?</string>
-    <string name="onboarding_country_hint">Scegline uno o più. Puoi cambiarli in Impostazioni. Vengono cercati e mostrati sulla mappa solo i paesi selezionati.</string>
+    <string name="onboarding_welcome_body">Gasolum riunisce in una sola mappa i prezzi ufficiali di sei paesi e calcola sul tuo telefono la deviazione reale, non solo la distanza in linea d’aria. Senza pubblicità, account né server propri: percorsi e deviazioni vengono calcolati sul dispositivo e prezzi e mappe vengono scaricati solo quando servono.</string>
+    <string name="onboarding_country_title">Dove fai rifornimento di solito?</string>
+    <string name="onboarding_country_hint">Scegli i paesi che vuoi avere a portata di mano. Potrai aggiungerli o toglierli in seguito dalle Impostazioni; vengono scaricati e mostrati sulla mappa solo quelli selezionati.</string>
+    <string name="onboarding_restore_title">Usi già Gasolum?</string>
+    <string name="onboarding_restore_body">Ripristina un backup per recuperare impostazioni, veicoli, preferiti e rifornimenti. Poi scaricheremo i prezzi attuali dei tuoi paesi.</string>
+    <string name="onboarding_restore_action">Ripristina backup</string>
+    <string name="onboarding_restore_busy">Ripristino del backup…</string>
+    <string name="onboarding_restore_error">Impossibile ripristinare questo backup. Verifica che sia un file Gasolum valido.</string>
     <string name="onboarding_permissions_title">Posizione</string>
     <string name="onboarding_permissions_body">La tua posizione approssimativa serve solo a mostrare i distributori vicini e a centrare la mappa. Non viene mai inviata a un server.</string>
     <string name="onboarding_permissions_note">Puoi saltare questo passaggio: l’app funziona anche senza posizione.</string>

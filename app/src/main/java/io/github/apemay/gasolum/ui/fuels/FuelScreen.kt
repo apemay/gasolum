@@ -13,9 +13,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -127,7 +129,7 @@ fun FuelScreen(
                 text = stringResource(category.titleRes).uppercase(),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
+                modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 2.dp),
             )
             category.fuels.forEach { fuel ->
                 val checked = fuel in selected
@@ -135,10 +137,12 @@ fun FuelScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { toggle(fuel) }
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                        .padding(horizontal = 16.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Checkbox(checked = checked, onCheckedChange = { toggle(fuel) })
+                    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 44.dp) {
+                        Checkbox(checked = checked, onCheckedChange = { toggle(fuel) })
+                    }
                     Text(
                         text = fuelLabel(fuel),
                         style = MaterialTheme.typography.bodyLarge,
@@ -154,7 +158,7 @@ fun FuelScreen(
                     }
                 }
             }
-            HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
+            HorizontalDivider(modifier = Modifier.padding(top = 4.dp))
         }
 
         }

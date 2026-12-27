@@ -205,6 +205,41 @@ class BackupManagerTest {
         assertEquals(9.0, restoredNavigation.mapViews[MapViewMode.ROUTE]?.zoom)
     }
 
+
+    @Test
+    fun onboardingRestoreCanKeepOnboardingOpen() = runBlocking {
+        val sourceSettingsRepository = FakeSettingsRepository(
+            AppSettings(
+                countries = setOf(Country.ES),
+                fuels = listOf(FuelType.DIESEL_A),
+                onboardingDone = true,
+            ),
+        )
+        val sourceManager = BackupManager(
+            context,
+            sourceSettingsRepository,
+            navigation,
+            FakeRefuelRepository(emptyList()),
+        )
+        val file = File(context.cacheDir, "gasolum-onboarding-backup.json")
+        val uri = Uri.fromFile(file)
+        sourceManager.export(uri).getOrThrow()
+
+        val targetSettingsRepository = FakeSettingsRepository(AppSettings())
+        val targetManager = BackupManager(
+            context,
+            targetSettingsRepository,
+            navigation,
+            FakeRefuelRepository(emptyList()),
+        )
+        val restored = targetManager.restore(uri, onboardingDoneOverride = false).getOrThrow()
+
+        assertFalse(restored.onboardingDone)
+        assertFalse(targetSettingsRepository.current().onboardingDone)
+        assertEquals(setOf(Country.ES), restored.countries)
+        assertEquals(listOf(FuelType.DIESEL_A), restored.fuels)
+    }
+
     @Test
     fun legacyBackupWithoutNewFieldsPreservesCurrentSettings() = runBlocking {
         val current = AppSettings(

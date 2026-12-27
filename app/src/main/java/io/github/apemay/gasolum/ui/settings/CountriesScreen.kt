@@ -13,9 +13,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -25,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.apemay.gasolum.R
 import io.github.apemay.gasolum.core.domain.Country
+import io.github.apemay.gasolum.ui.CountryFlag
 import io.github.apemay.gasolum.ui.components.BackButton
 import io.github.apemay.gasolum.ui.countryLabel
 
@@ -59,20 +62,23 @@ fun CountriesScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { viewModel.toggleCountry(country) }
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                        .padding(horizontal = 16.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Checkbox(
-                        checked = country in selected,
-                        onCheckedChange = { viewModel.toggleCountry(country) },
-                    )
+                    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 44.dp) {
+                        Checkbox(
+                            checked = country in selected,
+                            onCheckedChange = { viewModel.toggleCountry(country) },
+                        )
+                    }
+                    CountryFlag(country)
                     Text(
                         text = countryLabel(country),
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.weight(1f).padding(start = 8.dp),
                     )
                 }
-                HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
+                HorizontalDivider(modifier = Modifier.padding(top = 4.dp))
             }
         }
         Row(
@@ -85,14 +91,4 @@ fun CountriesScreen(
             }
         }
     }
-}
-
-@Composable
-private fun countryLabel(country: Country): String = when (country) {
-    Country.ES -> stringResource(R.string.country_spain)
-    Country.FR -> stringResource(R.string.country_france)
-    Country.PT -> stringResource(R.string.country_portugal)
-    Country.IT -> stringResource(R.string.country_italy)
-    Country.SI -> stringResource(R.string.country_slovenia)
-    Country.HR -> stringResource(R.string.country_croatia)
 }
