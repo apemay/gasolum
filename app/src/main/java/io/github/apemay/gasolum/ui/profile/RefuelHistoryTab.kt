@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -29,10 +28,12 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -99,7 +100,7 @@ fun RefuelHistoryTab(
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.Top,
                 ) {
                     Text(
                         text = stringResource(R.string.vehicles_label),
@@ -261,7 +262,7 @@ private fun RefuelHistoryRow(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val notes = entry.notes
+    val note = entry.notes?.trim()?.takeIf { it.isNotEmpty() }
     val unit = fuelUnitSuffix(entry.unit)
     val unitPrice = stringResource(
         R.string.refuel_price_value,
@@ -274,7 +275,7 @@ private fun RefuelHistoryRow(
         unit,
     )
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         verticalAlignment = Alignment.Top,
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -289,10 +290,11 @@ private fun RefuelHistoryRow(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = fuelLabel(entry.fuel),
+                    text = "${fuelLabel(entry.fuel)} · $unitPrice",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -305,37 +307,31 @@ private fun RefuelHistoryRow(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "${formatMoneyCents(entry.totalCents)} €",
+                    text = "$quantity · ${formatMoneyCents(entry.totalCents)} €",
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 18.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
+            note?.let { text ->
                 Text(
-                    text = notes.orEmpty(),
+                    text = text,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "$unitPrice · $quantity",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.End,
-                    maxLines = 1,
+                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
         Box {
-            IconButton(onClick = onMenuClick) {
-                Icon(
-                    imageVector = Icons.Filled.MoreVert,
-                    contentDescription = stringResource(R.string.refuel_more_actions),
-                )
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+                IconButton(onClick = onMenuClick) {
+                    Icon(
+                        imageVector = Icons.Filled.MoreVert,
+                        contentDescription = stringResource(R.string.refuel_more_actions),
+                    )
+                }
             }
             DropdownMenu(
                 expanded = menuExpanded,
@@ -400,6 +396,8 @@ private fun SummaryCard(
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
