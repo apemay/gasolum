@@ -16,30 +16,41 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withClip
 import io.github.apemay.gasolum.R
+import io.github.apemay.gasolum.ui.branding.BrandLogo
+import java.util.WeakHashMap
 import org.maplibre.android.maps.Style
-import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
-import org.maplibre.android.style.layers.SymbolLayer
 
 /** Scale used by the compact circular price pins when prices are hidden. */
 internal const val COMPACT_PIN_SCALE = 0.72f
+internal const val COMPACT_PIN_RADIUS_FRACTION = 0.30f
+internal const val COMPACT_PIN_INNER_RADIUS_FRACTION = 0.72f
+internal const val SELECTED_STATION_PROPERTY = "selected"
+internal const val PRICE_PIN_IMAGE_PROPERTY = "pricePinImage"
+internal const val PRICE_PIN_SORT_KEY_PROPERTY = "priceSortKey"
 
 private const val PRICE_SIDE_MARGIN_VISUAL_DP = 2f
 private const val PREVIOUS_PRICE_AREA_DP = 28f
 private const val MAX_PRICE_TEXT = "2,888"
+private const val PRICE_TEXT_PADDING_DP = 1.5f
+private const val MID_TIER_DARK_CONTENT = 0xFF1A1A1A.toInt()
+private const val LIGHT_CONTENT = 0xFFFFFFFF.toInt()
 
 /**
- * Geometry shared by the price pill, its brand logo overlay and its price text.
+ * Geometry shared by the price pill, its baked brand logo and its price text.
  * The extra horizontal margin is transparent and only gives the discount badge
  * room to the right of the pin.
  */
 internal object PricePin {
     const val SIZE_DP = 38f
     const val ICON_SCALE = 0.88f
-    const val WHITE_HEIGHT_DP = SIZE_DP * 0.432f
-    const val OUTER_HEIGHT_DP = SIZE_DP * 0.60f * COMPACT_PIN_SCALE / ICON_SCALE
-    const val BORDER_DP = (OUTER_HEIGHT_DP - WHITE_HEIGHT_DP) / 2f
+    const val OUTER_HEIGHT_DP =
+        SIZE_DP * COMPACT_PIN_RADIUS_FRACTION * 2f * COMPACT_PIN_SCALE / ICON_SCALE
+    const val BORDER_DP =
+        SIZE_DP * COMPACT_PIN_RADIUS_FRACTION * COMPACT_PIN_SCALE *
+            (1f - COMPACT_PIN_INNER_RADIUS_FRACTION) / ICON_SCALE
+    const val WHITE_HEIGHT_DP = OUTER_HEIGHT_DP - BORDER_DP * 2f
     const val MARGIN_DP = 13f
     const val CENTER_Y_FRACTION = 0.40f
     const val BADGE_RADIUS_FRACTION = 0.16f
@@ -48,9 +59,10 @@ internal object PricePin {
     /** Measured once, including tabular digits, to size the price slot. */
     val MAX_PRICE_TEXT_WIDTH_DP: Float = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = TEXT_SIZE
-        typeface = Typeface.DEFAULT
+        typeface = Typeface.DEFAULT_BOLD
         fontFeatureSettings = "tnum"
     }.measureText(MAX_PRICE_TEXT)
+    val MAX_PRICE_TEXT_SLOT_WIDTH_DP = MAX_PRICE_TEXT_WIDTH_DP + PRICE_TEXT_PADDING_DP
 
     /**
      * Keep the logo/price separation from the previous layout while adding
@@ -60,21 +72,22 @@ internal object PricePin {
         ((PREVIOUS_PRICE_AREA_DP * ICON_SCALE - MAX_PRICE_TEXT_WIDTH_DP) / 2f)
             .coerceAtLeast(0f)
     const val WHITE_SIDE_MARGIN_DP = PRICE_SIDE_MARGIN_VISUAL_DP / ICON_SCALE
-    val MAX_PRICE_TEXT_WIDTH_IMAGE_DP = MAX_PRICE_TEXT_WIDTH_DP / ICON_SCALE
+    val MAX_PRICE_TEXT_SLOT_WIDTH_IMAGE_DP = MAX_PRICE_TEXT_SLOT_WIDTH_DP / ICON_SCALE
     val LOGO_PRICE_GAP_DP = LOGO_PRICE_GAP_VISUAL_DP / ICON_SCALE
     val WHITE_WIDTH_DP = WHITE_HEIGHT_DP +
         WHITE_SIDE_MARGIN_DP * 2f +
         LOGO_PRICE_GAP_DP +
-        MAX_PRICE_TEXT_WIDTH_IMAGE_DP
+        MAX_PRICE_TEXT_SLOT_WIDTH_IMAGE_DP
     val OUTER_WIDTH_DP = WHITE_WIDTH_DP + BORDER_DP * 2f
     val IMAGE_WIDTH_DP = OUTER_WIDTH_DP + MARGIN_DP * 2f
     val TEXT_CENTER_OFFSET_DP = -WHITE_WIDTH_DP / 2f +
         WHITE_SIDE_MARGIN_DP +
         WHITE_HEIGHT_DP +
         LOGO_PRICE_GAP_DP +
-        MAX_PRICE_TEXT_WIDTH_IMAGE_DP / 2f
+        MAX_PRICE_TEXT_SLOT_WIDTH_IMAGE_DP / 2f
     val TEXT_OFFSET_X_EM = TEXT_CENTER_OFFSET_DP * ICON_SCALE / TEXT_SIZE
-    const val TEXT_OFFSET_Y_EM = -(0.60f * SIZE_DP * ICON_SCALE) / TEXT_SIZE
+    const val TEXT_OFFSET_Y_EM =
+        -(SIZE_DP * (1f - CENTER_Y_FRACTION) * ICON_SCALE) / TEXT_SIZE
 }
 
 private data class PricePinTier(
@@ -92,48 +105,127 @@ private val PRICE_PIN_TIERS = listOf(
     PricePinTier(-1, "price-pin-neutral", COLOR_NEUTRAL),
 )
 
-private fun pricePinImageId(baseId: String, discounted: Boolean, striped: Boolean): String =
-    buildString {
-        append(baseId)
-        if (discounted) append("-discount")
-        if (striped) append("-over")
-    }
+internal data class PricePinImageSpec(
+    val baseId: String,
+    val color: Int,
+    val discounted: Boolean,
+    val striped: Boolean,
+    val selected: Boolean,
+    val brand: BrandLogo?,
+) {
+    val imageId: String
+        get() = pricePinImageId(baseId, discounted, striped, selected, brand?.slug)
+}
+
+internal fun pricePinImageSpec(
+    tier: Int,
+    discounted: Boolean,
+    striped: Boolean,
+    selected: Boolean,
+    brand: BrandLogo?,
+): PricePinImageSpec {
+    val tierSpec = PRICE_PIN_TIERS.firstOrNull { it.tier == tier } ?: PRICE_PIN_TIERS.last()
+    return PricePinImageSpec(
+        baseId = tierSpec.baseId,
+        color = tierSpec.color,
+        discounted = discounted,
+        striped = striped,
+        selected = selected,
+        brand = brand,
+    )
+}
+
+internal fun selectedPinContentColor(color: Int): Int =
+    if (color == COLOR_MID) MID_TIER_DARK_CONTENT else LIGHT_CONTENT
+
+/**
+ * MapLibre draws every icon in a symbol layer before any of its text unless the
+ * features have distinct sort keys. A distinct key per station lets each pin
+ * and its label render as one unit. Negated latitude preserves the previous
+ * viewport-y stacking for north-up maps; longitude breaks rare latitude ties.
+ */
+internal fun pricePinSortKey(latitude: Double, longitude: Double): Double =
+    -latitude + longitude * 1e-9
+
+internal fun selectedPinImageId(id: String): String = "${id}_selected"
+
+private fun pricePinImageId(
+    baseId: String,
+    discounted: Boolean,
+    striped: Boolean,
+    selected: Boolean,
+    brandSlug: String?,
+): String = buildString {
+    append(baseId)
+    if (discounted) append("-discount")
+    if (striped) append("-over")
+    if (selected) append("-selected")
+    if (brandSlug != null) append("-brand-").append(brandSlug)
+}
 
 internal fun ensurePricePinImages(context: Context, style: Style) {
-    if (style.getImage(pricePinImageId("price-pin-very-cheap", true, true)) != null) return
+    if (style.getImage(
+            pricePinImageId("price-pin-very-cheap", true, true, true, brandSlug = null),
+        ) != null
+    ) {
+        return
+    }
     PRICE_PIN_TIERS.forEach { spec ->
         listOf(false, true).forEach { discounted ->
             listOf(false, true).forEach { striped ->
-                style.addImage(
-                    pricePinImageId(spec.baseId, discounted, striped),
-                    pricePinBitmap(context, spec.color, discounted = discounted, striped = striped),
-                )
+                listOf(false, true).forEach { selected ->
+                    style.addImage(
+                        pricePinImageId(spec.baseId, discounted, striped, selected, brandSlug = null),
+                        pricePinBitmap(
+                            context,
+                            spec.color,
+                            discounted = discounted,
+                            striped = striped,
+                            selected = selected,
+                            brand = null,
+                        ),
+                    )
+                }
             }
         }
     }
 }
 
-internal fun pricePinIconExpression(
-    striped: Boolean,
-    useDiscount: Boolean,
-): Expression {
-    fun tierExpression(discounted: Boolean): Expression {
-        val args = buildList {
-            PRICE_PIN_TIERS.forEach { spec ->
-                add(Expression.literal(spec.tier))
-                add(Expression.literal(pricePinImageId(spec.baseId, discounted, striped)))
+private val brandPricePinImagesByStyle = WeakHashMap<Style, Set<String>>()
+
+internal fun ensureBrandPricePinImages(
+    context: Context,
+    style: Style,
+    specs: Collection<PricePinImageSpec>,
+): Set<String> {
+    val brandedSpecs = specs.filter { it.brand != null }
+    val needed = brandedSpecs.map { it.imageId }.toSet()
+    brandedSpecs.distinctBy { it.imageId }.forEach { spec ->
+        if (style.getImage(spec.imageId) == null) {
+            runCatching {
+                style.addImage(
+                    spec.imageId,
+                    pricePinBitmap(
+                        context,
+                        spec.color,
+                        discounted = spec.discounted,
+                        striped = spec.striped,
+                        selected = spec.selected,
+                        brand = spec.brand,
+                    ),
+                )
             }
-            add(Expression.literal(pricePinImageId(PRICE_PIN_TIERS.last().baseId, discounted, striped)))
         }
-        return Expression.match(Expression.get("tier"), *args.toTypedArray())
     }
-    val base = tierExpression(discounted = false)
-    if (!useDiscount) return base
-    return Expression.match(
-        Expression.get("discounted"),
-        Expression.literal(1), tierExpression(discounted = true),
-        base,
-    )
+    return needed
+}
+
+internal fun pruneBrandPricePinImages(style: Style, needed: Set<String>) {
+    val previous = brandPricePinImagesByStyle[style].orEmpty()
+    (previous - needed).forEach { id ->
+        runCatching { style.removeImage(id) }
+    }
+    brandPricePinImagesByStyle[style] = needed
 }
 
 private fun pricePinBitmap(
@@ -141,6 +233,8 @@ private fun pricePinBitmap(
     color: Int,
     discounted: Boolean,
     striped: Boolean,
+    selected: Boolean,
+    brand: BrandLogo?,
 ): Bitmap {
     val density = context.resources.displayMetrics.density
     val height = (PricePin.SIZE_DP * density).toInt().coerceAtLeast(48)
@@ -200,29 +294,56 @@ private fun pricePinBitmap(
         }
     }
 
-    val white = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        this.color = android.graphics.Color.WHITE
-        style = Paint.Style.FILL
+    if (!selected) {
+        val white = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = android.graphics.Color.WHITE
+            style = Paint.Style.FILL
+        }
+        canvas.drawRoundRect(
+            whiteLeft,
+            cy - whiteHalfH,
+            whiteRight,
+            cy + whiteHalfH,
+            whiteHalfH,
+            whiteHalfH,
+            white,
+        )
     }
-    canvas.drawRoundRect(
-        whiteLeft,
-        cy - whiteHalfH,
-        whiteRight,
-        cy + whiteHalfH,
-        whiteHalfH,
-        whiteHalfH,
-        white,
-    )
 
     val logoCx = whiteLeft + PricePin.WHITE_SIDE_MARGIN_DP * scale + whiteHalfH
     val iconSize = whiteHalfH * 2f * 0.8f
-    val icon = ContextCompat.getDrawable(context, R.drawable.ic_local_gas_station)?.mutate()
-    if (icon != null) {
-        androidx.core.graphics.drawable.DrawableCompat.setTint(icon, color)
-        val left = (logoCx - iconSize / 2f).toInt()
-        val top = (cy - iconSize / 2f).toInt()
-        icon.setBounds(left, top, left + iconSize.toInt(), top + iconSize.toInt())
-        icon.draw(canvas)
+    if (brand != null) {
+        val circle = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = android.graphics.Color.WHITE
+            style = Paint.Style.FILL
+        }
+        canvas.drawCircle(logoCx, cy, whiteHalfH, circle)
+        val logo = ContextCompat.getDrawable(context, brand.pinDrawableRes)?.mutate()
+        if (logo != null) {
+            val intrinsicWidth = logo.intrinsicWidth.toFloat()
+            val intrinsicHeight = logo.intrinsicHeight.toFloat()
+            if (intrinsicWidth > 0f && intrinsicHeight > 0f) {
+                val logoScale = minOf(iconSize / intrinsicWidth, iconSize / intrinsicHeight)
+                val logoWidth = intrinsicWidth * logoScale
+                val logoHeight = intrinsicHeight * logoScale
+                val left = (logoCx - logoWidth / 2f).toInt()
+                val top = (cy - logoHeight / 2f).toInt()
+                logo.setBounds(left, top, left + logoWidth.toInt(), top + logoHeight.toInt())
+                logo.draw(canvas)
+            }
+        }
+    } else {
+        val icon = ContextCompat.getDrawable(context, R.drawable.ic_local_gas_station)?.mutate()
+        if (icon != null) {
+            androidx.core.graphics.drawable.DrawableCompat.setTint(
+                icon,
+                if (selected) selectedPinContentColor(color) else color,
+            )
+            val left = (logoCx - iconSize / 2f).toInt()
+            val top = (cy - iconSize / 2f).toInt()
+            icon.setBounds(left, top, left + iconSize.toInt(), top + iconSize.toInt())
+            icon.draw(canvas)
+        }
     }
 
     if (discounted) {

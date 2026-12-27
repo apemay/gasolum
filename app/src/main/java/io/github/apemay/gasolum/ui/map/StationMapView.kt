@@ -98,6 +98,7 @@ fun StationMapView(
     radiusMetres: Int?,
     showPrices: Boolean = false,
     showBrandLogos: Boolean = true,
+    selectedStationKey: String? = null,
     onSelectStation: (Station) -> Unit,
     onMapTap: (GeoPoint) -> Unit,
     myLocation: GeoPoint?,
@@ -115,6 +116,7 @@ fun StationMapView(
     onPriceFilterChange: (Float) -> Unit = {},
     onPriceFilterChangeFinished: () -> Unit = {},
     priceFilterUnit: String = "l",
+    bottomContentPadding: androidx.compose.ui.unit.Dp = 0.dp,
     onCenterChanged: (GeoPoint) -> Unit = {},
     onCameraChanged: (GeoPoint, Double) -> Unit = { _, _ -> },
     onVisibleRegionChanged: (LatLngBounds?) -> Unit = {},
@@ -174,7 +176,13 @@ fun StationMapView(
             }
             map.addOnMapClickListener { latLng ->
                 val point = map.projection.toScreenLocation(latLng)
-                val feature = map.queryRenderedFeatures(point, CLUSTER_LAYER, STATION_LAYER).firstOrNull()
+                val feature = map.queryRenderedFeatures(
+                    point,
+                    CLUSTER_LAYER,
+                    STATION_LAYER,
+                    STATION_PRICE_LAYER,
+                    BRAND_LOGO_LAYER,
+                ).firstOrNull()
                 when {
                     feature == null -> {
                         currentOnMapTap(GeoPoint(latLng.latitude, latLng.longitude))
@@ -215,14 +223,14 @@ fun StationMapView(
     LaunchedEffect(
         loadedStyle, stations, fuels, priceTiersByCountry, countries, center, radiusMetres,
         satellite, primary, onPrimary, radiusColor, radiusHaloColor, showPrices, showBrandLogos,
-        myLocation,
+        selectedStationKey, myLocation,
     ) {
         val style = loadedStyle ?: return@LaunchedEffect
         runCatching {
             updateStations(
                 context, style, stations, fuels, priceTiersByCountry, countries,
                 center, radiusMetres, satellite, primary, onPrimary, radiusColor, radiusHaloColor,
-                showPrices, showBrandLogos, myLocation,
+                showPrices, showBrandLogos, selectedStationKey, myLocation,
             )
         }
     }
@@ -269,7 +277,12 @@ fun StationMapView(
 
     BoxWithConstraints(modifier = modifier) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
-        MapAttribution(satellite = satellite, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
+        MapAttribution(
+            satellite = satellite,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 8.dp + bottomContentPadding),
+        )
         Column(
             modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -303,7 +316,9 @@ fun StationMapView(
             }
         }
         Column(
-            modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 12.dp + bottomContentPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -326,7 +341,7 @@ fun StationMapView(
             }
         }
         priceFilterRange?.takeIf { it.hasRange }?.let { range ->
-            val compact = maxHeight < 560.dp
+            val compact = maxHeight - bottomContentPadding < 560.dp
             PriceFilterSlider(
                 range = range,
                 fraction = priceFilterFraction,
@@ -335,7 +350,11 @@ fun StationMapView(
                 unit = priceFilterUnit,
                 modifier = Modifier
                     .align(if (compact) Alignment.CenterStart else Alignment.CenterEnd)
-                    .padding(horizontal = 8.dp),
+                    .padding(
+                        start = if (compact) 8.dp else 12.dp,
+                        end = if (compact) 8.dp else 12.dp,
+                        bottom = bottomContentPadding,
+                    ),
                 tooltipOnLeft = !compact,
             )
         }
@@ -347,6 +366,7 @@ internal fun pinBitmap(
     color: Int,
     striped: Boolean = false,
     discounted: Boolean = false,
+    selected: Boolean = false,
 ): Bitmap {
     val density = context.resources.displayMetrics.density
     val size = (38 * density).toInt().coerceAtLeast(48)
@@ -358,17 +378,19 @@ internal fun pinBitmap(
     }
     val cx = size * 0.5f
     val cy = size * 0.40f
-    val r = size * 0.30f
+    val r = size * COMPACT_PIN_RADIUS_FRACTION
     canvas.drawCircle(cx, cy, r, fill)
     val tail = Path().apply {
         moveTo(cx, size * 0.98f)
-        lineTo(cx - r * 0.72f, cy + r * 0.60f)
-        lineTo(cx + r * 0.72f, cy + r * 0.60f)
+        lineTo(cx - r * COMPACT_PIN_INNER_RADIUS_FRACTION, cy + r * 0.60f)
+        lineTo(cx + r * COMPACT_PIN_INNER_RADIUS_FRACTION, cy + r * 0.60f)
         close()
     }
     canvas.drawPath(tail, fill)
-    val white = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = android.graphics.Color.WHITE }
-    canvas.drawCircle(cx, cy, r * 0.72f, white)
+    if (!selected) {
+        val white = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = android.graphics.Color.WHITE }
+        canvas.drawCircle(cx, cy, r * COMPACT_PIN_INNER_RADIUS_FRACTION, white)
+    }
     if (striped) {
         val hatch = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.color = android.graphics.Color.argb(185, 0, 0, 0)
@@ -391,7 +413,7 @@ internal fun pinBitmap(
     val iconSize = (r * 1.15f).toInt()
     val icon = ContextCompat.getDrawable(context, R.drawable.ic_local_gas_station)?.mutate()
     if (icon != null) {
-        DrawableCompat.setTint(icon, color)
+        DrawableCompat.setTint(icon, if (selected) selectedPinContentColor(color) else color)
         val leftIcon = (cx - iconSize / 2f).toInt()
         val topIcon = (cy - iconSize / 2f).toInt()
         icon.setBounds(leftIcon, topIcon, leftIcon + iconSize, topIcon + iconSize)
@@ -445,47 +467,59 @@ private fun updateStations(
     radiusHaloColor: Int,
     showPrices: Boolean,
     showBrandLogos: Boolean,
+    selectedStationKey: String?,
     myLocation: GeoPoint?,
 ) {
     ensurePinImages(context, style)
     ensurePricePinImages(context, style)
     ensureBrandLogoImages(context, style)
-    ensureBrandPriceLogoImages(context, style)
     CountryMask.update(context, style, countries, primary)
     updateSatelliteView(style, satellite)
     updateRadius(style, center, radiusMetres, radiusColor, radiusHaloColor)
     updateCenterMarker(context, style, center)
+    val brandPriceSpecs = mutableListOf<PricePinImageSpec>()
     val features = stations.take(MAX_MARKERS).map { station ->
         val priceFuel = fuels.firstOrNull { station.priceOf(it) != null }
         val price = priceFuel?.let { station.priceOf(it)?.price?.value }
         val tiers = priceFuel?.let { priceTiersByCountry[station.id.country]?.get(it) }
         val tier = if (price == null || tiers == null) -1 else tiers.tierFor(price)
+        val stationKey = "${station.id.country.isoCode}:${station.id.sourceId}"
+        val sortKey = pricePinSortKey(station.location.latitude, station.location.longitude)
+        val discounted = priceFuel?.let { station.priceOf(it)?.appliedDiscount != null } == true
+        val selected = stationKey == selectedStationKey
+        val brandLogo = if (showBrandLogos) BrandLogos.forBrand(station.brand) else null
+        val priceBrand = if (showPrices) brandLogo else null
+        val priceSpec = pricePinImageSpec(
+            tier = tier,
+            discounted = discounted,
+            striped = false,
+            selected = selected,
+            brand = priceBrand,
+        )
+        if (priceBrand != null) brandPriceSpecs += priceSpec
         val feature = Feature.fromGeometry(
             Point.fromLngLat(station.location.longitude, station.location.latitude),
         )
-        feature.addStringProperty(
-            PROPERTY_STATION_ID,
-            "${station.id.country.isoCode}:${station.id.sourceId}",
-        )
+        feature.addStringProperty(PROPERTY_STATION_ID, stationKey)
+        feature.addStringProperty(PRICE_PIN_IMAGE_PROPERTY, priceSpec.imageId)
+        feature.addNumberProperty(PRICE_PIN_SORT_KEY_PROPERTY, sortKey)
         feature.addNumberProperty(PROPERTY_TIER, tier)
         feature.addNumberProperty(PROPERTY_CLUSTER_TIER, if (tier >= 0) tier else 0)
         feature.addNumberProperty(PROPERTY_CLUSTER_PRICED, if (tier >= 0) 1 else 0)
-        feature.addNumberProperty(
-            PROPERTY_DISCOUNTED,
-            if (priceFuel?.let { station.priceOf(it)?.appliedDiscount != null } == true) 1 else 0,
-        )
-        if (showBrandLogos) {
-            BrandLogos.forBrand(station.brand)?.let { feature.addStringProperty(BRAND_LOGO_PROPERTY, it.slug) }
-        }
+        feature.addNumberProperty(PROPERTY_DISCOUNTED, if (discounted) 1 else 0)
+        feature.addNumberProperty(SELECTED_STATION_PROPERTY, if (selected) 1 else 0)
+        brandLogo?.let { feature.addStringProperty(BRAND_LOGO_PROPERTY, it.slug) }
         price?.let { addPriceText(feature, formatFuelPrice(it)) }
         feature
     }
+    val neededBrandPriceImages = ensureBrandPricePinImages(context, style, brandPriceSpecs)
     val collection = FeatureCollection.fromFeatures(features)
     val existing = style.getSourceAs<GeoJsonSource>(SOURCE_ID)
     if (existing != null) {
         existing.setGeoJson(collection)
         addBrandLogoLayer(style, SOURCE_ID, BRAND_LOGO_LAYER, excludeClusters = true)
         addPricePinLayers(style, showPrices)
+        pruneBrandPricePinImages(style, neededBrandPriceImages)
         updateCurrentLocationMarker(context, style, myLocation)
         return
     }
@@ -546,28 +580,43 @@ private fun updateStations(
                 PropertyFactory.textIgnorePlacement(true),
             ),
     )
-    val baseIconExpression = Expression.match(
-        Expression.get(PROPERTY_TIER),
-        Expression.literal(0), Expression.literal(PIN_VERY_CHEAP),
-        Expression.literal(1), Expression.literal(PIN_CHEAP),
-        Expression.literal(2), Expression.literal(PIN_MID),
-        Expression.literal(3), Expression.literal(PIN_EXPENSIVE),
-        Expression.literal(4), Expression.literal(PIN_VERY_EXPENSIVE),
-        Expression.literal(PIN_NEUTRAL),
+    val baseIcons = listOf(
+        PIN_VERY_CHEAP, PIN_CHEAP, PIN_MID, PIN_EXPENSIVE, PIN_VERY_EXPENSIVE, PIN_NEUTRAL,
     )
-    val discountedIconExpression = Expression.match(
-        Expression.get(PROPERTY_TIER),
-        Expression.literal(0), Expression.literal(PIN_VERY_CHEAP_DISCOUNT),
-        Expression.literal(1), Expression.literal(PIN_CHEAP_DISCOUNT),
-        Expression.literal(2), Expression.literal(PIN_MID_DISCOUNT),
-        Expression.literal(3), Expression.literal(PIN_EXPENSIVE_DISCOUNT),
-        Expression.literal(4), Expression.literal(PIN_VERY_EXPENSIVE_DISCOUNT),
-        Expression.literal(PIN_NEUTRAL_DISCOUNT),
+    val discountIcons = listOf(
+        PIN_VERY_CHEAP_DISCOUNT,
+        PIN_CHEAP_DISCOUNT,
+        PIN_MID_DISCOUNT,
+        PIN_EXPENSIVE_DISCOUNT,
+        PIN_VERY_EXPENSIVE_DISCOUNT,
+        PIN_NEUTRAL_DISCOUNT,
     )
+    fun tierIconExpression(ids: List<String>): Expression {
+        val args = buildList {
+            ids.dropLast(1).forEachIndexed { index, id ->
+                add(Expression.literal(index))
+                add(Expression.literal(id))
+            }
+            add(Expression.literal(ids.last()))
+        }
+        return Expression.match(Expression.get(PROPERTY_TIER), *args.toTypedArray())
+    }
+    val baseIconExpression = tierIconExpression(baseIcons)
+    val discountedIconExpression = tierIconExpression(discountIcons)
+    val selectedBaseIconExpression = tierIconExpression(baseIcons.map(::selectedPinImageId))
+    val selectedDiscountedIconExpression = tierIconExpression(discountIcons.map(::selectedPinImageId))
     val iconExpression = Expression.match(
         Expression.get(PROPERTY_DISCOUNTED),
-        Expression.literal(1), discountedIconExpression,
-        baseIconExpression,
+        Expression.literal(1), Expression.match(
+            Expression.get(SELECTED_STATION_PROPERTY),
+            Expression.literal(1), selectedDiscountedIconExpression,
+            discountedIconExpression,
+        ),
+        Expression.match(
+            Expression.get(SELECTED_STATION_PROPERTY),
+            Expression.literal(1), selectedBaseIconExpression,
+            baseIconExpression,
+        ),
     )
     style.addLayer(
         SymbolLayer(STATION_LAYER, SOURCE_ID)
@@ -582,6 +631,7 @@ private fun updateStations(
     )
     addBrandLogoLayer(style, SOURCE_ID, BRAND_LOGO_LAYER, excludeClusters = true)
     addPricePinLayers(style, showPrices)
+    pruneBrandPricePinImages(style, neededBrandPriceImages)
     updateCurrentLocationMarker(context, style, myLocation)
 }
 
@@ -720,41 +770,50 @@ private fun addPricePinLayers(style: Style, showPrices: Boolean) {
             SymbolLayer(STATION_PRICE_LAYER, SOURCE_ID)
                 .withFilter(Expression.not(Expression.has(PROPERTY_CLUSTER_COUNT)))
                 .withProperties(
-                    PropertyFactory.iconImage(
-                        pricePinIconExpression(striped = false, useDiscount = true),
-                    ),
+                    PropertyFactory.iconImage(Expression.get(PRICE_PIN_IMAGE_PROPERTY)),
                     PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
                     PropertyFactory.iconAllowOverlap(true),
                     PropertyFactory.iconIgnorePlacement(true),
                     PropertyFactory.iconSize(PricePin.ICON_SCALE),
+                    PropertyFactory.symbolSortKey(Expression.get(PRICE_PIN_SORT_KEY_PROPERTY)),
+                    *priceTextProperties(),
                 ),
         )
     }
-    addBrandPriceLogoLayer(style, SOURCE_ID, BRAND_LOGO_PRICE_LAYER, excludeClusters = true)
-    updatePriceTextLayer(
-        style, SOURCE_ID, PRICE_TEXT_LAYER,
-        excludeClusters = true, visible = showPrices,
-    )
     updateLayerVisibility(style, STATION_LAYER, !showPrices)
     updateLayerVisibility(style, BRAND_LOGO_LAYER, !showPrices)
     updateLayerVisibility(style, STATION_PRICE_LAYER, showPrices)
-    updateLayerVisibility(style, BRAND_LOGO_PRICE_LAYER, showPrices)
 }
 
-private fun ensurePinImages(context: Context, style: Style) {
-    if (style.getImage(PIN_CHEAP_DISCOUNT) != null) return
-    style.addImage(PIN_VERY_CHEAP, pinBitmap(context, COLOR_VERY_CHEAP))
-    style.addImage(PIN_CHEAP, pinBitmap(context, COLOR_CHEAP))
-    style.addImage(PIN_MID, pinBitmap(context, COLOR_MID))
-    style.addImage(PIN_EXPENSIVE, pinBitmap(context, COLOR_EXPENSIVE))
-    style.addImage(PIN_VERY_EXPENSIVE, pinBitmap(context, COLOR_VERY_EXPENSIVE))
-    style.addImage(PIN_NEUTRAL, pinBitmap(context, COLOR_NEUTRAL))
-    style.addImage(PIN_VERY_CHEAP_DISCOUNT, pinBitmap(context, COLOR_VERY_CHEAP, discounted = true))
-    style.addImage(PIN_CHEAP_DISCOUNT, pinBitmap(context, COLOR_CHEAP, discounted = true))
-    style.addImage(PIN_MID_DISCOUNT, pinBitmap(context, COLOR_MID, discounted = true))
-    style.addImage(PIN_EXPENSIVE_DISCOUNT, pinBitmap(context, COLOR_EXPENSIVE, discounted = true))
-    style.addImage(PIN_VERY_EXPENSIVE_DISCOUNT, pinBitmap(context, COLOR_VERY_EXPENSIVE, discounted = true))
-    style.addImage(PIN_NEUTRAL_DISCOUNT, pinBitmap(context, COLOR_NEUTRAL, discounted = true))
+internal fun ensurePinImages(context: Context, style: Style) {
+    if (style.getImage(selectedPinImageId(PIN_CHEAP_DISCOUNT)) != null) return
+    fun addPin(id: String, color: Int, discounted: Boolean = false) {
+        style.addImage(id, pinBitmap(context, color, discounted = discounted))
+        style.addImage(
+            selectedPinImageId(id),
+            pinBitmap(context, color, discounted = discounted, selected = true),
+        )
+        style.addImage(
+            "${id}_over",
+            pinBitmap(context, color, discounted = discounted, striped = true),
+        )
+        style.addImage(
+            selectedPinImageId("${id}_over"),
+            pinBitmap(context, color, discounted = discounted, striped = true, selected = true),
+        )
+    }
+    addPin(PIN_VERY_CHEAP, COLOR_VERY_CHEAP)
+    addPin(PIN_CHEAP, COLOR_CHEAP)
+    addPin(PIN_MID, COLOR_MID)
+    addPin(PIN_EXPENSIVE, COLOR_EXPENSIVE)
+    addPin(PIN_VERY_EXPENSIVE, COLOR_VERY_EXPENSIVE)
+    addPin(PIN_NEUTRAL, COLOR_NEUTRAL)
+    addPin(PIN_VERY_CHEAP_DISCOUNT, COLOR_VERY_CHEAP, discounted = true)
+    addPin(PIN_CHEAP_DISCOUNT, COLOR_CHEAP, discounted = true)
+    addPin(PIN_MID_DISCOUNT, COLOR_MID, discounted = true)
+    addPin(PIN_EXPENSIVE_DISCOUNT, COLOR_EXPENSIVE, discounted = true)
+    addPin(PIN_VERY_EXPENSIVE_DISCOUNT, COLOR_VERY_EXPENSIVE, discounted = true)
+    addPin(PIN_NEUTRAL_DISCOUNT, COLOR_NEUTRAL, discounted = true)
 }
 
 private fun overviewCenter(countries: Set<Country>): GeoPoint = when {
@@ -785,8 +844,6 @@ private const val CLUSTER_COUNT_LAYER = "stations-cluster-count"
 private const val STATION_LAYER = "stations-points"
 private const val BRAND_LOGO_LAYER = "stations-brand-logos"
 private const val STATION_PRICE_LAYER = "stations-price-points"
-private const val BRAND_LOGO_PRICE_LAYER = "stations-brand-logos-price"
-private const val PRICE_TEXT_LAYER = "stations-price-text"
 private const val PROPERTY_STATION_ID = "stationId"
 private const val PROPERTY_TIER = "tier"
 private const val PROPERTY_CLUSTER_TIER = "clusterTier"
@@ -805,12 +862,12 @@ internal const val PIN_MID = "pin-mid"
 internal const val PIN_EXPENSIVE = "pin-expensive"
 internal const val PIN_VERY_EXPENSIVE = "pin-very-expensive"
 internal const val PIN_NEUTRAL = "pin-neutral"
-private const val PIN_VERY_CHEAP_DISCOUNT = "pin-very-cheap-discount"
-private const val PIN_CHEAP_DISCOUNT = "pin-cheap-discount"
-private const val PIN_MID_DISCOUNT = "pin-mid-discount"
-private const val PIN_EXPENSIVE_DISCOUNT = "pin-expensive-discount"
-private const val PIN_VERY_EXPENSIVE_DISCOUNT = "pin-very-expensive-discount"
-private const val PIN_NEUTRAL_DISCOUNT = "pin-neutral-discount"
+internal const val PIN_VERY_CHEAP_DISCOUNT = "pin-very-cheap-discount"
+internal const val PIN_CHEAP_DISCOUNT = "pin-cheap-discount"
+internal const val PIN_MID_DISCOUNT = "pin-mid-discount"
+internal const val PIN_EXPENSIVE_DISCOUNT = "pin-expensive-discount"
+internal const val PIN_VERY_EXPENSIVE_DISCOUNT = "pin-very-expensive-discount"
+internal const val PIN_NEUTRAL_DISCOUNT = "pin-neutral-discount"
 internal const val COLOR_VERY_CHEAP = 0xFF1B5E20.toInt()
 internal const val COLOR_CHEAP = 0xFF43A047.toInt()
 internal const val COLOR_MID = 0xFFF9A825.toInt()

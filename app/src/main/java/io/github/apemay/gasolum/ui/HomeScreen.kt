@@ -143,6 +143,7 @@ import io.github.apemay.gasolum.ui.components.PriceRefreshBar
 import io.github.apemay.gasolum.ui.components.PriceLegendSheet
 import io.github.apemay.gasolum.ui.components.MapPickOverlay
 import io.github.apemay.gasolum.ui.components.StationDetailsSheet
+import io.github.apemay.gasolum.ui.components.StationMiniBar
 import io.github.apemay.gasolum.ui.components.DetourCountSelector
 import io.github.apemay.gasolum.ui.components.FavoriteKind
 import io.github.apemay.gasolum.ui.components.FavoriteRenameDialog
@@ -226,6 +227,7 @@ fun HomeScreen(
         viewModel.reloadNavigation()
     }
     var selected by remember { mutableStateOf<Station?>(null) }
+    var stationSheetVisible by remember { mutableStateOf(false) }
     var routeDetourBusy by remember { mutableStateOf(false) }
     var discountStation by remember { mutableStateOf<Station?>(null) }
     var renameTarget by remember { mutableStateOf<FavoriteRenameTarget?>(null) }
@@ -257,6 +259,10 @@ fun HomeScreen(
     val selectedStation = selected?.let { current ->
         state.stations.firstOrNull { it.id == current.id } ?: current
     }
+    val selectedStationKey = selectedStation?.let {
+        "${it.id.country.isoCode}:${it.id.sourceId}"
+    }
+    val stationMiniBarVisible = selectedStation != null && !stationSheetVisible
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -303,6 +309,11 @@ fun HomeScreen(
         }
     }
 
+    fun openStationDetails(station: Station) {
+        selected = station
+        stationSheetVisible = true
+    }
+
     fun showStationOnMap(station: Station) {
         val viewMode = MapViewMode.valueOf(mode.name)
         mapViews = mapViews + (viewMode to station.location)
@@ -335,6 +346,8 @@ fun HomeScreen(
                     onModeChange = { newMode ->
                         closeSearchDropdown()
                         pickingOnMap = false
+                        selected = null
+                        stationSheetVisible = false
                         if (mode != HomeMode.ROUTE) {
                             val oldModeView = MapViewMode.valueOf(mode.name)
                             mapCenter?.let { center ->
@@ -492,7 +505,8 @@ fun HomeScreen(
                             radiusMetres = state.center?.let { state.radiusKm * 1000 },
                             showPrices = state.showMapPrices,
                             showBrandLogos = state.showBrandLogos,
-                            onSelectStation = { selected = it },
+                            selectedStationKey = selectedStationKey,
+                            onSelectStation = { openStationDetails(it) },
                             onMapTap = { /* only explicit search / pick-on-map changes the center */ },
                             initialCenter = mapViews[MapViewMode.valueOf(mode.name)],
                             initialZoom = initialZooms[MapViewMode.valueOf(mode.name)],
@@ -508,6 +522,7 @@ fun HomeScreen(
                                 settingsViewModel.setMapPriceFilter(mapPriceFilter)
                             },
                             priceFilterUnit = fuelUnitSuffix(primaryFuel.defaultPriceUnit),
+                            bottomContentPadding = if (stationMiniBarVisible) 80.dp else 0.dp,
                             onCenterChanged = { mapCenter = it },
                             onCameraChanged = { point, zoom ->
                                 mapCenter = point
@@ -540,10 +555,11 @@ fun HomeScreen(
                             center = state.center ?: state.userLocation,
                             sort = state.sort,
                             onSort = viewModel::setSort,
-                            onSelect = { selected = it },
+                            onSelect = { openStationDetails(it) },
                             onNavigate = viewModel::openStation,
                             onShowOnMap = { showStationOnMap(it) },
                             onToggleFavorite = { toggleStationFavorite(it) },
+                            bottomContentPadding = if (stationMiniBarVisible) 80.dp else 0.dp,
                         )
                     }
                     if (showSearchArea) {
@@ -574,6 +590,26 @@ fun HomeScreen(
                             }
                         }
                     }
+                    selectedStation
+                        ?.takeIf { !stationSheetVisible }
+                        ?.let { station ->
+                            StationMiniBar(
+                                station = station,
+                                fuels = state.fuels,
+                                customName = state.favoriteStationNames[
+                                    "${station.id.country.isoCode}:${station.id.sourceId}"
+                                ],
+                                showBrandLogos = state.showBrandLogos,
+                                onExpand = { stationSheetVisible = true },
+                                onDismiss = {
+                                    selected = null
+                                    stationSheetVisible = false
+                                },
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                            )
+                        }
                 }
             }
             AnimatedVisibility(
@@ -666,55 +702,61 @@ fun HomeScreen(
         }
     }
 
-    selectedStation?.let { station ->
-        ModalBottomSheet(
-            onDismissRequest = { selected = null },
-            sheetState = rememberModalBottomSheetState(),
-            dragHandle = null,
-        ) {
-            val key = "${station.id.country.isoCode}:${station.id.sourceId}"
-            StationDetailsSheet(
-                station = station,
-                fuels = state.fuels,
-                customName = state.favoriteStationNames[key],
-                isFavorite = key in state.favoriteStations,
-                onToggleFavorite = {
-                    val wasFavorite = key in state.favoriteStations
-                    toggleStationFavorite(station)
-                    if (wasFavorite) selected = null
-                },
-                onRenameFavorite = {
-                    renameTarget = FavoriteRenameTarget(
-                        kind = FavoriteKind.Station,
-                        id = key,
-                        officialName = station.officialName(),
-                        currentName = state.favoriteStationNames[key].orEmpty(),
-                    )
-                },
-                center = state.center ?: state.userLocation,
-                verifiedAgeMinutes = state.verifiedAgeMinutesByCountry[station.id.country],
-                onShowOnMap = {
-                    showStationOnMap(station)
-                    selected = null
-                },
-                activeVehicle = state.activeVehicle,
-                osmDetailsEnabled = state.osmFacilitiesEnabled,
-                showBrandLogos = state.showBrandLogos,
-                onNavigate = { viewModel.openStation(station) },
-                onAddRefuel = { refuelStation = station },
-                onConfigureDiscount = {
-                    selected = null
-                    discountStation = station
-                },
-                referenceSource = if (state.center != null || state.userLocation != null) {
-                    PriceReferenceSource.Radius(state.radiusKm * 1000)
-                } else {
-                    PriceReferenceSource.Country
-                },
-                onDismiss = { selected = null },
-            )
+    selectedStation
+        ?.takeIf { stationSheetVisible }
+        ?.let { station ->
+            ModalBottomSheet(
+                onDismissRequest = { stationSheetVisible = false },
+                sheetState = rememberModalBottomSheetState(),
+                dragHandle = null,
+            ) {
+                val key = "${station.id.country.isoCode}:${station.id.sourceId}"
+                StationDetailsSheet(
+                    station = station,
+                    fuels = state.fuels,
+                    customName = state.favoriteStationNames[key],
+                    isFavorite = key in state.favoriteStations,
+                    onToggleFavorite = {
+                        val wasFavorite = key in state.favoriteStations
+                        toggleStationFavorite(station)
+                        if (wasFavorite) {
+                            selected = null
+                            stationSheetVisible = false
+                        }
+                    },
+                    onRenameFavorite = {
+                        renameTarget = FavoriteRenameTarget(
+                            kind = FavoriteKind.Station,
+                            id = key,
+                            officialName = station.officialName(),
+                            currentName = state.favoriteStationNames[key].orEmpty(),
+                        )
+                    },
+                    center = state.center ?: state.userLocation,
+                    verifiedAgeMinutes = state.verifiedAgeMinutesByCountry[station.id.country],
+                    onShowOnMap = {
+                        showStationOnMap(station)
+                        stationSheetVisible = false
+                    },
+                    activeVehicle = state.activeVehicle,
+                    osmDetailsEnabled = state.osmFacilitiesEnabled,
+                    showBrandLogos = state.showBrandLogos,
+                    onNavigate = { viewModel.openStation(station) },
+                    onAddRefuel = { refuelStation = station },
+                    onConfigureDiscount = {
+                        selected = null
+                        stationSheetVisible = false
+                        discountStation = station
+                    },
+                    referenceSource = if (state.center != null || state.userLocation != null) {
+                        PriceReferenceSource.Radius(state.radiusKm * 1000)
+                    } else {
+                        PriceReferenceSource.Country
+                    },
+                    onDismiss = { stationSheetVisible = false },
+                )
+            }
         }
-    }
 
     discountStation?.let { station ->
         val key = "${station.id.country.isoCode}:${station.id.sourceId}"
@@ -1168,9 +1210,15 @@ private fun StationList(
     onNavigate: (Station) -> Unit,
     onShowOnMap: (Station) -> Unit,
     onToggleFavorite: (Station) -> Unit,
+    bottomContentPadding: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     LazyColumn(
-        contentPadding = PaddingValues(12.dp),
+        contentPadding = PaddingValues(
+            start = 12.dp,
+            top = 12.dp,
+            end = 12.dp,
+            bottom = 12.dp + bottomContentPadding,
+        ),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxSize(),
     ) {

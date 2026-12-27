@@ -22,9 +22,6 @@ data class BrandLogo(
 ) {
     /** Stable MapLibre image id; must not collide with the generic pin images. */
     val imageId: String get() = "brand-logo-$slug"
-
-    /** Image id used by the wider price-pill layout. */
-    val priceImageId: String get() = "brand-logo-price-$slug"
 }
 
 /**
