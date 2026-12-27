@@ -577,7 +577,7 @@ private fun updateStations(
                 PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
                 PropertyFactory.iconAllowOverlap(true),
                 PropertyFactory.iconIgnorePlacement(true),
-                PropertyFactory.iconSize(0.72f),
+                PropertyFactory.iconSize(COMPACT_PIN_SCALE),
             ),
     )
     addBrandLogoLayer(style, SOURCE_ID, BRAND_LOGO_LAYER, excludeClusters = true)

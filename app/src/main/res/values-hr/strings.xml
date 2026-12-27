@@ -149,6 +149,13 @@
     <string name="settings_route_radius">Radijus pretrage oko rute (km)</string>
     <string name="settings_route_all">∞</string>
     <string name="settings_route_hint">Radijus samo unaprijed filtrira postaje; stvarni obilazak izračunava se lokalno s cestama iz OpenStreetMapa.</string>
+    <string name="route_avoid_title">Izbjegni</string>
+    <string name="route_avoid_none">Nema</string>
+    <string name="route_avoid_tolls">Cestarine</string>
+    <string name="route_avoid_motorways">Autoceste</string>
+    <string name="route_avoid_trunk">Brze ceste</string>
+    <string name="route_avoid_unpaved">Neasfaltirane ceste</string>
+    <string name="route_avoid_ferries">Trajekti</string>
     <string name="source_natural_earth">Natural Earth 1:50m · granice zemalja · javno vlasništvo</string>
     <string name="search_conditions">Uvjeti pretrage</string>
     <string name="search_conditions_title">Uvjeti pretrage</string>
@@ -255,7 +262,7 @@
     <string name="support_bug_title">Prijavi grešku</string>
     <string name="support_bug_subtitle">Javi nam ako naiđeš na problem</string>
     <string name="settings_mode_conditions">Uvjeti po načinu rada</string>
-    <string name="settings_mode_conditions_summary">Radijus, stanje otvorenosti, favoriti i izračun obilaska.</string>
+    <string name="settings_mode_conditions_summary">Radijus, stanje otvorenosti, favoriti, izračun obilaska i opcije rute.</string>
     <string name="mode_conditions_hint">To su iste opcije kao kod gumba za filtre u svakom načinu rada.</string>
     <string name="mode_conditions_common">Zajednički filtri</string>
     <string name="mode_conditions_common_hint">Primjenjuju se na Lokaciju i Rutu.</string>

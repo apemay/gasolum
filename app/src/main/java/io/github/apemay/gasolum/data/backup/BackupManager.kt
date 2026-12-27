@@ -24,6 +24,7 @@ import io.github.apemay.gasolum.data.refuel.RefuelRepository
 import io.github.apemay.gasolum.core.domain.PriceUnit
 import io.github.apemay.gasolum.core.domain.RefuelEntry
 import io.github.apemay.gasolum.core.domain.VehicleProfile
+import io.github.apemay.gasolum.core.domain.routing.RoutingPreferences
 import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
 import io.github.apemay.gasolum.core.domain.GeoPoint
 import java.time.ZonedDateTime
@@ -39,7 +40,7 @@ import androidx.core.net.toUri
 @Serializable
 data class SettingsBackup(
     val app: String = "gasolum",
-    val version: Int = 7,
+    val version: Int = 8,
     val createdAt: String,
     val settings: SettingsBackupData,
     val navigation: NavigationBackupData? = null,
@@ -139,6 +140,7 @@ data class SettingsBackupData(
     val routeRadiusKm: Int = 5,
     val routeMaxDetourMinutes: Int = 5,
     val routeDetourCount: Int = 25,
+    val routingPreferences: RoutingPreferences? = null,
     val hideUnreachableStations: Boolean = true,
     val hideOverLimitStations: Boolean = false,
     val autoBackupEnabled: Boolean = false,
@@ -309,6 +311,11 @@ class BackupManager(
                             ?: current.routeDetourCount
                     } else {
                         current.routeDetourCount
+                    },
+                    routingPreferences = if ("routingPreferences" in presentSettings) {
+                        data.routingPreferences ?: current.routingPreferences
+                    } else {
+                        current.routingPreferences
                     },
                     hideUnreachableStations = presentSettings.backupValue("hideUnreachableStations", data.hideUnreachableStations, current.hideUnreachableStations),
                     hideOverLimitStations = presentSettings.backupValue("hideOverLimitStations", data.hideOverLimitStations, current.hideOverLimitStations),
@@ -486,6 +493,7 @@ class BackupManager(
         routeRadiusKm = routeRadiusKm,
         routeMaxDetourMinutes = routeMaxDetourMinutes,
         routeDetourCount = routeDetourCount,
+        routingPreferences = routingPreferences,
         hideUnreachableStations = hideUnreachableStations,
         hideOverLimitStations = hideOverLimitStations,
         autoBackupEnabled = autoBackupEnabled,

@@ -21,6 +21,7 @@ import io.github.apemay.gasolum.core.domain.RefuelEntry
 import io.github.apemay.gasolum.core.domain.SettingsRepository
 import io.github.apemay.gasolum.core.domain.ThemeMode
 import io.github.apemay.gasolum.core.domain.VehicleProfile
+import io.github.apemay.gasolum.core.domain.routing.RoutingPreferences
 import io.github.apemay.gasolum.data.navigation.MapViewMode
 import io.github.apemay.gasolum.data.navigation.MapViewport
 import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
@@ -90,6 +91,13 @@ class BackupManagerTest {
             routeRadiusKm = 10,
             routeMaxDetourMinutes = 15,
             routeDetourCount = 25,
+            routingPreferences = RoutingPreferences(
+                avoidTolls = true,
+                avoidMotorways = true,
+                avoidTrunk = true,
+                avoidUnpaved = true,
+                avoidFerries = true,
+            ),
             hideUnreachableStations = false,
             hideOverLimitStations = true,
             mapTheme = MapTheme.NIGHT,

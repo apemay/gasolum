@@ -26,6 +26,7 @@ import io.github.apemay.gasolum.core.domain.OpenFilter
 import io.github.apemay.gasolum.core.domain.ThemeMode
 import io.github.apemay.gasolum.core.domain.VehicleProfile
 import io.github.apemay.gasolum.core.domain.SettingsRepository
+import io.github.apemay.gasolum.core.domain.routing.RoutingPreferences
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -79,6 +80,7 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
             preferences[ROUTE_RADIUS] = updated.routeRadiusKm
             preferences[ROUTE_DETOUR] = updated.routeMaxDetourMinutes
             preferences[ROUTE_DETOUR_COUNT] = updated.routeDetourCount
+            preferences[ROUTE_PREFERENCES] = Json.encodeToString(updated.routingPreferences)
             preferences[HIDE_UNREACHABLE] = updated.hideUnreachableStations
             preferences[HIDE_OVER_LIMIT] = updated.hideOverLimitStations
             preferences[OSM_FACILITIES] = updated.osmFacilitiesEnabled
@@ -165,6 +167,9 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         routeDetourCount = this[ROUTE_DETOUR_COUNT]
             ?.takeIf { it in AppSettings.ROUTE_DETOUR_COUNT_OPTIONS }
             ?: 25,
+        routingPreferences = this[ROUTE_PREFERENCES]?.let { raw ->
+            runCatching { Json.decodeFromString<RoutingPreferences>(raw) }.getOrNull()
+        } ?: RoutingPreferences(),
         hideUnreachableStations = this[HIDE_UNREACHABLE] ?: true,
         hideOverLimitStations = this[HIDE_OVER_LIMIT] ?: false,
         mapTheme = when (this[MAP_THEME]) {
@@ -217,6 +222,7 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         val ROUTE_RADIUS = intPreferencesKey("route_radius_km")
         val ROUTE_DETOUR = intPreferencesKey("route_max_detour")
         val ROUTE_DETOUR_COUNT = intPreferencesKey("route_detour_count")
+        val ROUTE_PREFERENCES = stringPreferencesKey("routing_preferences")
         val HIDE_UNREACHABLE = booleanPreferencesKey("hide_unreachable_stations")
         val HIDE_OVER_LIMIT = booleanPreferencesKey("hide_over_limit_stations")
         val OSM_FACILITIES = booleanPreferencesKey("osm_facilities_enabled")

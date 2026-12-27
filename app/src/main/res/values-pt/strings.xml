@@ -149,6 +149,13 @@
     <string name="settings_route_radius">Raio de pesquisa em torno da rota (km)</string>
     <string name="settings_route_all">∞</string>
     <string name="settings_route_hint">O raio apenas pré-filtra postos; o desvio real é calculado localmente com as estradas do OpenStreetMap.</string>
+    <string name="route_avoid_title">Evitar</string>
+    <string name="route_avoid_none">Nenhuma</string>
+    <string name="route_avoid_tolls">Portagens</string>
+    <string name="route_avoid_motorways">Autoestradas</string>
+    <string name="route_avoid_trunk">Vias rápidas</string>
+    <string name="route_avoid_unpaved">Estradas não asfaltadas</string>
+    <string name="route_avoid_ferries">Ferries</string>
     <string name="source_natural_earth">Natural Earth 1:50m · fronteiras de países · domínio público</string>
     <string name="search_conditions">Condições de pesquisa</string>
     <string name="search_conditions_title">Condições de pesquisa</string>
@@ -255,7 +262,7 @@
     <string name="support_bug_title">Reportar um erro</string>
     <string name="support_bug_subtitle">Avise-nos se encontrar algum problema</string>
     <string name="settings_mode_conditions">Condições por modo</string>
-    <string name="settings_mode_conditions_summary">Raio, estado, favoritos e cálculo de desvios.</string>
+    <string name="settings_mode_conditions_summary">Raio, estado, favoritos, cálculo de desvios e opções de rota.</string>
     <string name="mode_conditions_hint">São as mesmas opções do botão de filtros de cada modo.</string>
     <string name="mode_conditions_common">Filtros comuns</string>
     <string name="mode_conditions_common_hint">Aplicam-se a Localização e Rota.</string>

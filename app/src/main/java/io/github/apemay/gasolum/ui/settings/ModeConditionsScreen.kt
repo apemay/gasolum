@@ -121,6 +121,10 @@ fun ModeConditionsScreen(
             selected = settings.routeDetourCount,
             onSelect = viewModel::setRouteDetourCount,
         )
+        RouteAvoidanceOptions(
+            preferences = settings.routingPreferences,
+            onPreferencesChange = viewModel::setRoutingPreferences,
+        )
         SwitchRow(
             title = stringResource(R.string.settings_hide_over_limit),
             summary = stringResource(R.string.settings_hide_over_limit_summary),

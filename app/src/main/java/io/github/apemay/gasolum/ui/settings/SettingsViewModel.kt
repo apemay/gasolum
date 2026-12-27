@@ -18,6 +18,7 @@ import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.core.domain.MapTheme
 import io.github.apemay.gasolum.core.domain.ThemeMode
 import io.github.apemay.gasolum.core.domain.VehicleProfile
+import io.github.apemay.gasolum.core.domain.routing.RoutingPreferences
 import io.github.apemay.gasolum.core.domain.FetchOrigin
 import io.github.apemay.gasolum.core.domain.RefreshReport
 import io.github.apemay.gasolum.core.domain.SourceAttemptResult
@@ -32,6 +33,7 @@ import io.github.apemay.gasolum.data.history.PriceHistoryRepository
 import io.github.apemay.gasolum.data.refresh.PriceRefreshManager
 import io.github.apemay.gasolum.data.local.MapsDatabase
 import io.github.apemay.gasolum.data.local.StationsDatabase
+import io.github.apemay.gasolum.data.routing.RouteCacheStore
 import io.github.apemay.gasolum.data.routing.SegmentManager
 import io.github.apemay.gasolum.data.osm.OsmFacilitiesRepository
 import io.github.apemay.gasolum.core.domain.OpenFilter
@@ -96,6 +98,7 @@ class SettingsViewModel(
     private val geocoding: GeocodingRepository,
     private val stationsDatabase: StationsDatabase,
     private val mapsDatabase: MapsDatabase,
+    private val routeCache: RouteCacheStore,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SettingsUiState())
@@ -277,6 +280,9 @@ class SettingsViewModel(
     fun setRouteMaxDetour(minutes: Int) = save { it.copy(routeMaxDetourMinutes = minutes) }
 
     fun setRouteDetourCount(count: Int) = save { it.copy(routeDetourCount = count) }
+
+    fun setRoutingPreferences(preferences: RoutingPreferences) =
+        save { it.copy(routingPreferences = preferences) }
 
     fun setHideUnreachable(enabled: Boolean) = save { it.copy(hideUnreachableStations = enabled) }
 
@@ -512,6 +518,7 @@ class SettingsViewModel(
             stations.deleteAll()
             snapshots.clear()
             priceHistory.clear()
+            routeCache.clear()
             vacuum(stationsDatabase)
             _state.update {
                 it.copy(updateMessage = null, lastPriceUpdateAt = null, sourceStatuses = emptyList())
@@ -539,6 +546,7 @@ class SettingsViewModel(
     fun clearRouteSegments() {
         viewModelScope.launch {
             routeSegments.clearInstalled()
+            routeCache.clear()
             refreshDownloadedDataInfo()
         }
     }

@@ -33,6 +33,7 @@ Hay decenas de apps de precios de carburante en Android. La mayoría comparte lo
 - **Sin anuncios, cuentas ni rastreo.** Abre la app, consulta el precio y conduce. Cero telemetría, cero analíticas y ningún servidor propio que recoja tus rutas o tu ubicación.
 - **Pensada para viajes transfronterizos.** Un mapa unificado con precios oficiales de **España, Francia, Portugal, Italia, Eslovenia y Croacia**; no necesitas instalar otra app local cada vez que cruzas una frontera.
 - **Rutas sin conexión, calculadas en local.** Las rutas y los desvíos se calculan en local con BRouter una vez cacheados en el dispositivo los segmentos de carretera necesarios. La búsqueda de municipios y gasolineras funciona sin conexión; la de calles requiere el índice opcional de calles sin conexión. Las teselas del mapa y los precios oficiales actualizados siguen necesitando conexión.
+- **Opciones de ruta a tu medida.** Evita peajes, autopistas, autovías, caminos sin asfaltar y ferris. Son preferencias fuertes y se aplican a la ruta base y a todos los desvíos, no a la lista de gasolineras.
 - **Nativa, rápida y de código abierto.** Escrita desde cero en Kotlin y Jetpack Compose (Material 3) con MapLibre. Licencia **GPLv3**.
 
 ## Países disponibles
@@ -68,6 +69,7 @@ Precios de carburante en directo descargados directamente de fuentes oficiales, 
 - **Colores de precio inteligentes:** Destaca las gasolineras baratas y caras usando la escala propia de cada país o una escala unificada al cruzar fronteras.
 - **Precios opcionales en el mapa:** Muestra el precio final del combustible principal como un bocadillo compacto unido a cada pin, con descuentos incluidos. Desactivado por defecto.
 - **Intercambio de ruta y navegador:** Invierte origen y destino con un toque y elige qué aplicación de navegación instalada abre una gasolinera.
+- **Vista previa del desvío:** Al abrir una gasolinera en una ruta se muestran la ruta base y el desvío: los tramos compartidos usan el degradado verde, el tramo evitado es gris y el nuevo desvío es azul. Al cerrar la ficha, la gasolinera sigue seleccionada en el mapa, con un contorno en el pin y símbolos de bifurcación y reencuentro.
 - **Historial de precios:** Gráfica de 30 días para gasolineras españolas y archivo público opcional de respaldo para España, Francia e Italia cuando falla una fuente oficial.
 - **Servicios de OpenStreetMap (opcional):** Consulta si una estación tiene aseos, tienda, lavado, aire, agua o acceso para autocaravanas (desactivado por defecto; más detalles en [Privacidad](#privacidad)).
 

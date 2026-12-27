@@ -129,6 +129,7 @@ import io.github.apemay.gasolum.core.domain.PriceUnit
 import io.github.apemay.gasolum.core.domain.Station
 import io.github.apemay.gasolum.core.domain.StationOpenState
 import io.github.apemay.gasolum.core.domain.stationOpening
+import io.github.apemay.gasolum.core.domain.routing.RoutingPreferences
 import io.github.apemay.gasolum.ui.home.HomeStatus
 import io.github.apemay.gasolum.ui.home.HomeUiState
 import io.github.apemay.gasolum.ui.home.HomeViewModel
@@ -151,6 +152,7 @@ import io.github.apemay.gasolum.ui.components.rememberFavoriteRemovalController
 import io.github.apemay.gasolum.ui.settings.SettingsViewModel
 import io.github.apemay.gasolum.ui.tour.HomeTour
 import io.github.apemay.gasolum.ui.tour.HomeTourStep
+import io.github.apemay.gasolum.ui.settings.RouteAvoidanceOptions
 import io.github.apemay.gasolum.ui.settings.SwitchRow
 import io.github.apemay.gasolum.ui.settings.settingsViewModelFactory
 import io.github.apemay.gasolum.ui.components.PlaceDropdown
@@ -657,6 +659,7 @@ fun HomeScreen(
                 onRouteRadius = viewModel::setRouteRadius,
                 onRouteDetour = viewModel::setRouteMaxDetour,
                 onRouteDetourCount = viewModel::setRouteDetourCount,
+                onRoutePreferences = viewModel::setRoutingPreferences,
                 onHideOverLimit = viewModel::setHideOverLimit,
             )
         }
@@ -810,6 +813,7 @@ private fun SearchConditionsPanel(
     onRouteRadius: (Int) -> Unit,
     onRouteDetour: (Int) -> Unit,
     onRouteDetourCount: (Int) -> Unit,
+    onRoutePreferences: (RoutingPreferences) -> Unit,
     onHideOverLimit: (Boolean) -> Unit,
 ) {
     ModalBottomSheet(
@@ -872,6 +876,11 @@ private fun SearchConditionsPanel(
                     selected = state.routeDetourCount,
                     onSelect = onRouteDetourCount,
                     modifier = Modifier.fillMaxWidth(),
+                    horizontalPadding = 0.dp,
+                )
+                RouteAvoidanceOptions(
+                    preferences = state.routingPreferences,
+                    onPreferencesChange = onRoutePreferences,
                     horizontalPadding = 0.dp,
                 )
                 SwitchRow(

@@ -22,6 +22,13 @@ import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.SymbolLayer
 
+/** Scale used by the compact circular price pins when prices are hidden. */
+internal const val COMPACT_PIN_SCALE = 0.72f
+
+private const val PRICE_SIDE_MARGIN_VISUAL_DP = 2f
+private const val PREVIOUS_PRICE_AREA_DP = 28f
+private const val MAX_PRICE_TEXT = "2,888"
+
 /**
  * Geometry shared by the price pill, its brand logo overlay and its price text.
  * The extra horizontal margin is transparent and only gives the discount badge
@@ -30,18 +37,43 @@ import org.maplibre.android.style.layers.SymbolLayer
 internal object PricePin {
     const val SIZE_DP = 38f
     const val ICON_SCALE = 0.88f
-    const val OUTER_HEIGHT_DP = SIZE_DP * 0.60f
     const val WHITE_HEIGHT_DP = SIZE_DP * 0.432f
+    const val OUTER_HEIGHT_DP = SIZE_DP * 0.60f * COMPACT_PIN_SCALE / ICON_SCALE
     const val BORDER_DP = (OUTER_HEIGHT_DP - WHITE_HEIGHT_DP) / 2f
-    const val LOGO_SLOT_DP = WHITE_HEIGHT_DP
-    const val PRICE_AREA_DP = 28f
-    const val OUTER_WIDTH_DP = LOGO_SLOT_DP + PRICE_AREA_DP + BORDER_DP * 2f
     const val MARGIN_DP = 13f
-    const val IMAGE_WIDTH_DP = OUTER_WIDTH_DP + MARGIN_DP * 2f
     const val CENTER_Y_FRACTION = 0.40f
     const val BADGE_RADIUS_FRACTION = 0.16f
     const val TEXT_SIZE = 10f
-    const val TEXT_OFFSET_X_EM = (LOGO_SLOT_DP / 2f * ICON_SCALE) / TEXT_SIZE
+
+    /** Measured once, including tabular digits, to size the price slot. */
+    val MAX_PRICE_TEXT_WIDTH_DP: Float = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = TEXT_SIZE
+        typeface = Typeface.DEFAULT
+        fontFeatureSettings = "tnum"
+    }.measureText(MAX_PRICE_TEXT)
+
+    /**
+     * Keep the logo/price separation from the previous layout while adding
+     * clean, equal margins on both sides of the full [logo + gap + price] group.
+     */
+    val LOGO_PRICE_GAP_VISUAL_DP: Float =
+        ((PREVIOUS_PRICE_AREA_DP * ICON_SCALE - MAX_PRICE_TEXT_WIDTH_DP) / 2f)
+            .coerceAtLeast(0f)
+    const val WHITE_SIDE_MARGIN_DP = PRICE_SIDE_MARGIN_VISUAL_DP / ICON_SCALE
+    val MAX_PRICE_TEXT_WIDTH_IMAGE_DP = MAX_PRICE_TEXT_WIDTH_DP / ICON_SCALE
+    val LOGO_PRICE_GAP_DP = LOGO_PRICE_GAP_VISUAL_DP / ICON_SCALE
+    val WHITE_WIDTH_DP = WHITE_HEIGHT_DP +
+        WHITE_SIDE_MARGIN_DP * 2f +
+        LOGO_PRICE_GAP_DP +
+        MAX_PRICE_TEXT_WIDTH_IMAGE_DP
+    val OUTER_WIDTH_DP = WHITE_WIDTH_DP + BORDER_DP * 2f
+    val IMAGE_WIDTH_DP = OUTER_WIDTH_DP + MARGIN_DP * 2f
+    val TEXT_CENTER_OFFSET_DP = -WHITE_WIDTH_DP / 2f +
+        WHITE_SIDE_MARGIN_DP +
+        WHITE_HEIGHT_DP +
+        LOGO_PRICE_GAP_DP +
+        MAX_PRICE_TEXT_WIDTH_IMAGE_DP / 2f
+    val TEXT_OFFSET_X_EM = TEXT_CENTER_OFFSET_DP * ICON_SCALE / TEXT_SIZE
     const val TEXT_OFFSET_Y_EM = -(0.60f * SIZE_DP * ICON_SCALE) / TEXT_SIZE
 }
 
@@ -126,8 +158,8 @@ private fun pricePinBitmap(
     val outerRight = cx + outerHalfW
     val outerBottom = cy + outerHalfH
     val whiteHalfH = PricePin.WHITE_HEIGHT_DP * scale / 2f
-    val whiteLeft = cx - (PricePin.LOGO_SLOT_DP + PricePin.PRICE_AREA_DP) * scale / 2f
-    val whiteRight = whiteLeft + (PricePin.LOGO_SLOT_DP + PricePin.PRICE_AREA_DP) * scale
+    val whiteLeft = cx - PricePin.WHITE_WIDTH_DP * scale / 2f
+    val whiteRight = whiteLeft + PricePin.WHITE_WIDTH_DP * scale
     val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.color = color
         style = Paint.Style.FILL
@@ -182,7 +214,7 @@ private fun pricePinBitmap(
         white,
     )
 
-    val logoCx = whiteLeft + whiteHalfH
+    val logoCx = whiteLeft + PricePin.WHITE_SIDE_MARGIN_DP * scale + whiteHalfH
     val iconSize = whiteHalfH * 2f * 0.8f
     val icon = ContextCompat.getDrawable(context, R.drawable.ic_local_gas_station)?.mutate()
     if (icon != null) {

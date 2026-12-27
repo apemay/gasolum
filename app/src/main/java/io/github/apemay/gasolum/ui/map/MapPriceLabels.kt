@@ -48,6 +48,8 @@ internal fun updatePriceTextLayer(
     } else {
         Expression.has(PRICE_LABEL_PROPERTY)
     }
+    // Noto Sans Regular uses tabular (equal-advance) digits, so every formatted
+    // price has the same width and the slot computed for "2,888" fits all of them.
     style.addLayer(
         SymbolLayer(layerId, sourceId)
             .withFilter(filter)

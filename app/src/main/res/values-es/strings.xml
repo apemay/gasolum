@@ -149,6 +149,13 @@
     <string name="settings_route_radius">Radio de búsqueda alrededor de la ruta (km)</string>
     <string name="settings_route_all">∞</string>
     <string name="settings_route_hint">El radio solo pre-filtra gasolineras; el desvío real se calcula en local con las carreteras de OpenStreetMap.</string>
+    <string name="route_avoid_title">Evitar</string>
+    <string name="route_avoid_none">Ninguna</string>
+    <string name="route_avoid_tolls">Peajes</string>
+    <string name="route_avoid_motorways">Autopistas</string>
+    <string name="route_avoid_trunk">Autovías</string>
+    <string name="route_avoid_unpaved">Caminos sin asfaltar</string>
+    <string name="route_avoid_ferries">Ferris</string>
     <string name="source_natural_earth">Natural Earth 1:50m · fronteras de países · dominio público</string>
     <string name="search_conditions">Condiciones de búsqueda</string>
     <string name="search_conditions_title">Condiciones de búsqueda</string>
@@ -255,7 +262,7 @@
     <string name="support_bug_title">Informar de un fallo</string>
     <string name="support_bug_subtitle">Avisa si encuentras algún problema</string>
     <string name="settings_mode_conditions">Condiciones por modo</string>
-    <string name="settings_mode_conditions_summary">Radio, estado, favoritos y cálculo de desvíos.</string>
+    <string name="settings_mode_conditions_summary">Radio, estado, favoritos, cálculo de desvíos y opciones de ruta.</string>
     <string name="mode_conditions_hint">Son las mismas opciones que las del botón de filtros de cada modo.</string>
     <string name="mode_conditions_common">Filtros comunes</string>
     <string name="mode_conditions_common_hint">Se aplican a Ubicación y Ruta.</string>

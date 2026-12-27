@@ -33,6 +33,8 @@ There are dozens of fuel price apps on Android. Most of them share the same prob
 - **No ads, no accounts, no tracking.** Open the app, check the price, and drive. Zero telemetry, zero analytics, and no backend servers collecting your routes or location.
 - **Built for cross-border road trips.** One unified map with official government prices across **Spain, France, Portugal, Italy, Slovenia, and Croatia** — no need to install a different local app every time you cross a border.
 - **Offline routing, with local calculation.** Routes and detours are calculated locally with BRouter once the necessary road segments are cached on the device. Town and station searches work offline; street search needs the optional offline street index. Map tiles and fresh official prices still require a connection.
+- **Route options that respect your preferences.** Avoid tolls, motorways, expressways, unpaved roads and ferries. These strong preferences apply to the base route and every detour, not to the station list.
+- **Reusable routes:** The last route and its calculated detours are cached locally. Returning to the Route tab or reopening the app restores them without recalculating, unless an endpoint, a route-relevant setting, the station data or the cached road segments change.
 - **Native, fast, and open source.** Written from scratch in Kotlin & Jetpack Compose (Material 3) with MapLibre. Licensed under **GPLv3**.
 
 ## Supported countries
@@ -69,6 +71,7 @@ Live fuel prices downloaded directly from official government sources — no mid
 - **Smart price colours:** Highlight cheap and expensive stations using either each country's local price scale or one unified scale across borders.
 - **Optional prices on the map:** Show the primary fuel's final price inside each pin, next to the brand logo, including discounts. Off by default.
 - **Route swap and navigation choice:** Reverse origin and destination with one tap, and choose which installed navigation app opens a station.
+- **Detour preview:** Opening a station on a route shows the base route and the detour together: shared stretches use the green gradient, bypassed road is grey, and the new detour is blue. Closing the sheet keeps that station selected on the map, outlines its pin, and marks the points where the detour forks from and rejoins the route.
 - **Map price cap:** A vertical slider on the map hides stations above a chosen maximum price. The location and route maps remember their own limits independently.
 - **Price history:** A 30-day chart for Spanish stations, plus an optional public price-archive fallback for Spain, France and Italy when an official feed fails.
 - **Optional OpenStreetMap facilities:** Check if a station has toilets, a shop, car wash, air, water, or motorhome access (disabled by default; details in [Privacy](#privacy)).

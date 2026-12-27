@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.apemay.gasolum.core.domain
 
+import io.github.apemay.gasolum.core.domain.routing.RoutingPreferences
 import kotlinx.coroutines.flow.Flow
 
 /** Light / dark / follow the system. */
@@ -94,6 +95,8 @@ data class AppSettings(
     val routeMaxDetourMinutes: Int = 5,
     /** Number of station detours calculated automatically while the route is shown. */
     val routeDetourCount: Int = 25,
+    /** Road types and tolls BRouter should avoid for routes and detours. */
+    val routingPreferences: RoutingPreferences = RoutingPreferences(),
     /** Hide stations for which no road route exists (e.g. another island). */
     val hideUnreachableStations: Boolean = true,
     /** Hide stations whose detour exceeds the configured maximum. */

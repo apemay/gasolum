@@ -68,7 +68,7 @@ internal fun addBrandLogoLayer(
                 PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
                 PropertyFactory.iconAllowOverlap(true),
                 PropertyFactory.iconIgnorePlacement(true),
-                PropertyFactory.iconSize(0.72f),
+                PropertyFactory.iconSize(COMPACT_PIN_SCALE),
             ),
     )
 }
@@ -139,8 +139,8 @@ private fun brandPriceLogoOverlayBitmap(context: Context, logo: BrandLogo): Bitm
     val cx = width / 2f
     val cy = height * PricePin.CENTER_Y_FRACTION
     val whiteHalfH = PricePin.WHITE_HEIGHT_DP * scale / 2f
-    val whiteLeft = cx - (PricePin.LOGO_SLOT_DP + PricePin.PRICE_AREA_DP) * scale / 2f
-    val logoCx = whiteLeft + whiteHalfH
+    val whiteLeft = cx - PricePin.WHITE_WIDTH_DP * scale / 2f
+    val logoCx = whiteLeft + PricePin.WHITE_SIDE_MARGIN_DP * scale + whiteHalfH
     val white = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = android.graphics.Color.WHITE
     }

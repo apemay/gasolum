@@ -38,10 +38,15 @@ import io.github.apemay.gasolum.core.domain.routing.DetourFailure
 import io.github.apemay.gasolum.core.domain.routing.DetourLoadState
 import io.github.apemay.gasolum.core.domain.routing.PreparedDetours
 import io.github.apemay.gasolum.core.domain.routing.DetourResult
+import io.github.apemay.gasolum.core.domain.routing.RoutingPreferences
 import io.github.apemay.gasolum.core.domain.routing.RoutingError
 import io.github.apemay.gasolum.data.location.AndroidLocationProvider
 import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
+import io.github.apemay.gasolum.data.routing.CachedRouteRow
 import io.github.apemay.gasolum.data.routing.NavigatorHandoff
+import io.github.apemay.gasolum.data.routing.RouteCacheIdentity
+import io.github.apemay.gasolum.data.routing.RouteCacheSnapshot
+import io.github.apemay.gasolum.data.routing.RouteCacheStore
 import io.github.apemay.gasolum.data.routing.SegmentManager
 import io.github.apemay.gasolum.data.theme.SystemThemeResolver
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -69,6 +74,12 @@ enum class PickMode { Origin, Destination }
 enum class RouteStatus { Idle, Downloading, Calculating, Ready, Error }
 
 enum class RouteError { NoLocation, NoRoute, NoMapData, Generic }
+
+private data class RouteConfigKey(
+    val radiusKm: Int,
+    val maxDetourMinutes: Int,
+    val routingPreferences: RoutingPreferences,
+)
 
 data class RouteStation(
     val station: Station,
@@ -136,6 +147,7 @@ class RouteViewModel(
     private val geocoding: GeocodingRepository,
     private val themeResolver: SystemThemeResolver,
     private val navigationState: NavigationStateRepository,
+    private val routeCache: RouteCacheStore,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(RouteUiState())
@@ -147,7 +159,11 @@ class RouteViewModel(
     private var routeGeneration = 0
     private var prepared: PreparedDetours? = null
     private var detourGeneration = 0
-    private var lastRouteConfig: Pair<Int, Int>? = null
+    private var lastRouteConfig: RouteConfigKey? = null
+    private var settingsObserved = false
+    private var routeCacheIdentity: RouteCacheIdentity? = null
+    private var routeCacheSaveJob: Job? = null
+    private var listDetoursRequested = false
     val state: StateFlow<RouteUiState> = _state.asStateFlow()
 
     init {
@@ -169,76 +185,93 @@ class RouteViewModel(
         viewModelScope.launch {
             settingsRepository.settings.collect { settings ->
                 val previous = _state.value
-                val fuel = settings.primaryFuel
-                val config = Pair(
+                val config = RouteConfigKey(
                     settings.routeRadiusKm,
                     settings.routeMaxDetourMinutes,
+                    settings.routingPreferences,
                 )
                 val configChanged = lastRouteConfig != null && lastRouteConfig != config
-                val fuelChanged = previous.fuel != fuel
+                val fuelChanged = previous.fuel != settings.primaryFuel
                 val countriesChanged = previous.countries != settings.countries
                 val filtersChanged = previous.openFilter != settings.openFilter
                 val rankingChanged = previous.priceRankingAllCountries != settings.priceRankingAllCountries
                 val discountsChanged = previous.discountsEnabled != settings.discountsEnabled ||
                     previous.discountRules != settings.discountRules
-                _state.update {
-                    it.copy(
-                        countries = settings.countries,
-                        favoriteStations = settings.favoriteStations,
-                        favoriteStationNames = settings.favoriteStationNames,
-                        favoriteLocations = settings.favoriteLocations,
-                        favoriteRoutes = settings.favoriteRoutes,
-                        openFilter = settings.openFilter,
-                        favoritesOnly = settings.favoritesOnly,
-                        hideUnreachable = settings.hideUnreachableStations,
-                        hideOverLimit = settings.hideOverLimitStations,
-                        rows = previous.rows.map { row ->
-                            when (row.failure) {
-                                DetourFailure.UNREACHABLE -> row.copy(hidden = settings.hideUnreachableStations)
-                                DetourFailure.OVER_LIMIT -> row.copy(hidden = settings.hideOverLimitStations)
-                                null -> row
-                            }
-                        },
-                        mapStyleUrl = MapStyle.resolve(settings, themeResolver.isSystemDark()),
-                        fuel = fuel,
-                        vehicles = settings.vehicles,
-                        activeVehicle = settings.activeVehicle,
-                        osmFacilitiesEnabled = settings.osmFacilitiesEnabled,
-                        priceRankingAllCountries = settings.priceRankingAllCountries,
-                        showMapPrices = settings.showMapPrices,
-                        routePriceFilterFraction = settings.routePriceFilterFraction,
-                        showBrandLogos = settings.showBrandLogos,
-                        discountsEnabled = settings.discountsEnabled,
-                        discountRules = settings.discountRules,
-                        routeDetourCount = settings.routeDetourCount,
-                    )
-                }
+                _state.update { it.withSettings(settings) }
                 lastRouteConfig = config
-                if ((configChanged || fuelChanged || countriesChanged || filtersChanged || rankingChanged || discountsChanged) &&
+                if (settingsObserved &&
+                    (configChanged || fuelChanged || countriesChanged || filtersChanged ||
+                        rankingChanged || discountsChanged) &&
                     previous.origin != null && previous.destination != null
                 ) {
                     scheduleRoute()
                 }
+                settingsObserved = true
             }
         }
     }
+
+    /** Applies every route-relevant and UI settings field without losing rows. */
+    private fun RouteUiState.withSettings(settings: AppSettings): RouteUiState = copy(
+        countries = settings.countries,
+        favoriteStations = settings.favoriteStations,
+        favoriteStationNames = settings.favoriteStationNames,
+        favoriteLocations = settings.favoriteLocations,
+        favoriteRoutes = settings.favoriteRoutes,
+        openFilter = settings.openFilter,
+        favoritesOnly = settings.favoritesOnly,
+        hideUnreachable = settings.hideUnreachableStations,
+        hideOverLimit = settings.hideOverLimitStations,
+        rows = rows.map { row ->
+            when (row.failure) {
+                DetourFailure.UNREACHABLE -> row.copy(hidden = settings.hideUnreachableStations)
+                DetourFailure.OVER_LIMIT -> row.copy(hidden = settings.hideOverLimitStations)
+                null -> row
+            }
+        },
+        mapStyleUrl = MapStyle.resolve(settings, themeResolver.isSystemDark()),
+        fuel = settings.primaryFuel,
+        vehicles = settings.vehicles,
+        activeVehicle = settings.activeVehicle,
+        osmFacilitiesEnabled = settings.osmFacilitiesEnabled,
+        priceRankingAllCountries = settings.priceRankingAllCountries,
+        showMapPrices = settings.showMapPrices,
+        routePriceFilterFraction = settings.routePriceFilterFraction,
+        showBrandLogos = settings.showBrandLogos,
+        discountsEnabled = settings.discountsEnabled,
+        discountRules = settings.discountRules,
+        routeDetourCount = settings.routeDetourCount,
+    )
 
     @OptIn(kotlinx.coroutines.FlowPreview::class)
     private fun restoreAndPersist() {
         viewModelScope.launch {
             val saved = navigationState.load()
+            val settings = settingsRepository.current()
             _state.update {
                 it.copy(
                     origin = saved.origin,
                     originQuery = saved.originQuery,
                     destination = saved.destination,
                     destinationQuery = saved.destinationQuery,
-                    navigationRestored = true,
-                )
+                    navigationRestored = false,
+                ).withSettings(settings)
             }
+            lastRouteConfig = RouteConfigKey(
+                settings.routeRadiusKm,
+                settings.routeMaxDetourMinutes,
+                settings.routingPreferences,
+            )
             if (saved.origin != null && saved.destination != null) {
-                scheduleRoute()
+                val identity = routeCache.identity(saved.origin, saved.destination, settings)
+                val cached = routeCache.load()
+                if (cached != null && cached.identity == identity) {
+                    restoreCachedRoute(cached, settings)
+                } else {
+                    scheduleRoute()
+                }
             }
+            _state.update { it.copy(navigationRestored = true) }
             _state
                 .map { listOf(it.originQuery, it.origin, it.destinationQuery, it.destination) }
                 .distinctUntilChanged()
@@ -251,6 +284,97 @@ class RouteViewModel(
                         destination = _state.value.destination,
                     )
                 }
+        }
+    }
+
+    private fun restoreCachedRoute(cached: RouteCacheSnapshot, settings: AppSettings) {
+        val identity = cached.identity
+        val rowsByKey = cached.rows.associateBy { it.stationKey }
+        val rows = cached.candidates.map { station ->
+            val key = "${station.id.country.isoCode}:${station.id.sourceId}"
+            val saved = rowsByKey[key]
+            val state = when (saved?.state) {
+                null, DetourLoadState.UNKNOWN, DetourLoadState.CALCULATING -> DetourLoadState.UNKNOWN
+                else -> saved.state
+            }
+            val failure = saved?.failure
+            RouteStation(
+                station = station,
+                priceMillesimal = station.priceOf(identity.fuel)?.price?.value,
+                detour = saved?.detour,
+                state = state,
+                failure = failure,
+                hidden = when (failure) {
+                    DetourFailure.UNREACHABLE -> settings.hideUnreachableStations
+                    DetourFailure.OVER_LIMIT -> settings.hideOverLimitStations
+                    null -> false
+                },
+            )
+        }
+        val sortedRows = sortRouteRows(
+            rows,
+            _state.value.sort,
+            _state.value.userLocation ?: identity.origin,
+        )
+        val plan = detours.restorePrepared(
+            origin = identity.origin,
+            destination = identity.destination,
+            base = cached.base,
+            candidates = cached.candidates,
+            fuel = identity.fuel,
+            config = DetourConfig(
+                maxRadiusMetres = settings.routeRadiusKm * 1_000,
+                maxDetourMinutes = if (settings.routeMaxDetourMinutes == 0) {
+                    Int.MAX_VALUE
+                } else {
+                    settings.routeMaxDetourMinutes
+                },
+                maxCandidates = 0,
+                routingPreferences = settings.routingPreferences,
+            ),
+            cached = rows.mapNotNull { row ->
+                val key = row.key()
+                when (row.state) {
+                    DetourLoadState.READY -> row.detour?.let {
+                        key to DetourComputation.Ready(it)
+                    }
+                    DetourLoadState.FAILED -> when (row.failure) {
+                        DetourFailure.UNREACHABLE -> key to DetourComputation.Unreachable
+                        DetourFailure.OVER_LIMIT -> row.detour?.let {
+                            key to DetourComputation.OverLimit(it)
+                        }
+                        null -> null
+                    }
+                    else -> null
+                }
+            }.toMap(),
+        )
+        prepared = plan
+        routeCacheIdentity = identity
+        _state.update {
+            it.copy(
+                status = RouteStatus.Ready,
+                detouring = false,
+                route = cached.base.geometry,
+                baseMinutes = cached.base.timeSeconds / 60,
+                rows = sortedRows,
+                priceTiersByCountry = cached.priceTiersByCountry,
+                error = null,
+                progress = 0,
+                candidatesTotal = sortedRows.size,
+                candidatesDone = sortedRows.count { row ->
+                    row.state == DetourLoadState.READY || row.state == DetourLoadState.FAILED
+                },
+            )
+        }
+        listDetoursRequested = false
+        val target = initialDetourTarget(sortedRows, settings.routeDetourCount)
+        detourTarget = target.map { it.key() }
+        val pending = target.any { row ->
+            row.state == DetourLoadState.UNKNOWN || row.state == DetourLoadState.CALCULATING
+        }
+        if (pending) {
+            startDetourQueue(plan, target)
         }
     }
 
@@ -404,6 +528,7 @@ class RouteViewModel(
     }
 
     suspend fun reloadNavigation() {
+        if (!_state.value.navigationRestored) return
         val saved = navigationState.load()
         val current = _state.value
         if (current.origin == saved.origin &&
@@ -430,7 +555,12 @@ class RouteViewModel(
 
     fun resumeRouteIfNeeded() {
         val current = _state.value
-        if (current.origin != null && current.destination != null && current.status == RouteStatus.Idle) {
+        if (current.navigationRestored &&
+            current.origin != null &&
+            current.destination != null &&
+            current.status == RouteStatus.Idle &&
+            routeJob?.isActive != true
+        ) {
             scheduleRoute()
         }
     }
@@ -477,7 +607,10 @@ class RouteViewModel(
     private fun scheduleRoute() {
         routeJob?.cancel()
         detourJob?.cancel()
+        routeCacheSaveJob?.cancel()
         prepared = null
+        detourTarget = emptyList()
+        routeCacheIdentity = null
         detourGeneration++
         val generation = ++routeGeneration
         val current = _state.value
@@ -497,6 +630,7 @@ class RouteViewModel(
                 candidatesTotal = 0,
             )
         }
+        listDetoursRequested = false
         if (origin == null || destination == null) return
         routeJob = viewModelScope.launch {
             delay(500)
@@ -549,6 +683,7 @@ class RouteViewModel(
         }
         currentCoroutineContext().ensureActive()
         val settings = settingsRepository.current()
+        routeCacheIdentity = routeCache.identity(origin, destination, settings)
         val config = DetourConfig(
             maxRadiusMetres = settings.routeRadiusKm * 1_000,
             maxDetourMinutes = if (settings.routeMaxDetourMinutes == 0) {
@@ -557,6 +692,7 @@ class RouteViewModel(
                 settings.routeMaxDetourMinutes
             },
             maxCandidates = 0,
+            routingPreferences = settings.routingPreferences,
         )
         _state.update {
             it.copy(
@@ -665,8 +801,10 @@ class RouteViewModel(
                 route = plan.base.geometry,
             )
         }
+        persistRouteCache()
         // The user sees the route immediately; calculate the configured
         // number of detours, with favourites always first.
+        listDetoursRequested = false
         val targetPriorities = initialDetourTarget(rows, settings.routeDetourCount)
         detourTarget = targetPriorities.map { it.key() }
         if (targetPriorities.isNotEmpty()) {
@@ -706,11 +844,12 @@ class RouteViewModel(
             return
         }
         detourTarget = keys
-        startDetourQueue(plan, targetRows)
+        startDetourQueue(plan, targetRows, fromList = true)
     }
 
     /** Called when the results list is closed. */
     fun stopListDetours() {
+        if (!listDetoursRequested) return
         detourJob?.cancel()
         detourJob = null
         detourTarget = emptyList()
@@ -727,6 +866,7 @@ class RouteViewModel(
                 },
             )
         }
+        persistRouteCache()
     }
 
     /** Called when a station card is opened. */
@@ -740,6 +880,7 @@ class RouteViewModel(
             return
         }
         detourJob?.cancel()
+        listDetoursRequested = false
         val generation = ++detourGeneration
         _state.update { state ->
             state.copy(
@@ -764,6 +905,7 @@ class RouteViewModel(
             } finally {
                 if (generation == detourGeneration) {
                     _state.update { it.copy(detouring = false) }
+                    persistRouteCache()
                 }
             }
         }
@@ -772,9 +914,26 @@ class RouteViewModel(
     private fun startDetourQueue(
         plan: PreparedDetours,
         stationsToCompute: List<RouteStation>,
+        fromList: Boolean = false,
     ) {
         detourJob?.cancel()
         val generation = ++detourGeneration
+        val hasPending = stationsToCompute.any { item ->
+            val current = _state.value.rows.firstOrNull { it.station.id == item.station.id }
+                ?: return@any false
+            !current.hidden &&
+                current.state != DetourLoadState.READY &&
+                current.state != DetourLoadState.FAILED &&
+                (!_state.value.favoritesOnly ||
+                    "${current.station.id.country.isoCode}:${current.station.id.sourceId}" in
+                    _state.value.favoriteStations)
+        }
+        if (!hasPending) {
+            listDetoursRequested = false
+            _state.update { it.copy(detouring = false) }
+            return
+        }
+        listDetoursRequested = fromList
         _state.update { state ->
             state.copy(
                 detouring = true,
@@ -821,9 +980,36 @@ class RouteViewModel(
                 }
             } finally {
                 if (generation == detourGeneration) {
+                    listDetoursRequested = false
                     _state.update { it.copy(detouring = false) }
+                    persistRouteCache()
                 }
             }
+        }
+    }
+
+    private fun persistRouteCache() {
+        val identity = routeCacheIdentity ?: return
+        val plan = prepared ?: return
+        val current = _state.value
+        if (current.origin != identity.origin || current.destination != identity.destination) return
+        val snapshot = RouteCacheSnapshot(
+            identity = identity,
+            base = plan.base,
+            candidates = plan.candidates,
+            rows = current.rows.map { row ->
+                CachedRouteRow(
+                    stationKey = row.key(),
+                    state = row.state,
+                    failure = row.failure,
+                    detour = row.detour,
+                )
+            },
+            priceTiersByCountry = current.priceTiersByCountry,
+        )
+        routeCacheSaveJob?.cancel()
+        routeCacheSaveJob = viewModelScope.launch(Dispatchers.IO) {
+            routeCache.save(snapshot)
         }
     }
 

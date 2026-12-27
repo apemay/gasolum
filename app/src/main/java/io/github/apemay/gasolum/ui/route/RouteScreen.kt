@@ -73,7 +73,10 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.zIndex
+import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
@@ -87,6 +90,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import java.util.Locale
@@ -114,6 +118,7 @@ import io.github.apemay.gasolum.core.domain.favoriteRouteId
 import io.github.apemay.gasolum.core.domain.officialName
 import io.github.apemay.gasolum.core.domain.Station
 import io.github.apemay.gasolum.core.domain.routing.DetourResult
+import io.github.apemay.gasolum.core.domain.routing.routeDifference
 import org.koin.core.context.GlobalContext
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -129,6 +134,7 @@ import org.maplibre.android.style.layers.RasterLayer
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.sources.GeoJsonOptions
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
@@ -174,13 +180,18 @@ import io.github.apemay.gasolum.ui.map.addBrandPriceLogoLayer
 import io.github.apemay.gasolum.ui.map.addPriceText
 import io.github.apemay.gasolum.ui.map.ensureBrandPriceLogoImages
 import io.github.apemay.gasolum.ui.map.ensurePricePinImages
+import io.github.apemay.gasolum.ui.map.COMPACT_PIN_SCALE
 import io.github.apemay.gasolum.ui.map.PricePin
 import io.github.apemay.gasolum.ui.map.pricePinIconExpression
 import io.github.apemay.gasolum.ui.map.updateLayerVisibility
+import io.github.apemay.gasolum.ui.theme.ForestDeep
 import io.github.apemay.gasolum.ui.map.updatePriceTextLayer
 import io.github.apemay.gasolum.ui.map.updateCurrentLocationMarker
 import io.github.apemay.gasolum.ui.map.ensureBrandLogoImages
-import io.github.apemay.gasolum.ui.map.markerBitmap
+import io.github.apemay.gasolum.ui.map.routeDestinationMarkerBitmap
+import io.github.apemay.gasolum.ui.map.routeEventMarkerBitmap
+import io.github.apemay.gasolum.ui.map.routeOriginMarkerBitmap
+import io.github.apemay.gasolum.ui.map.routeSelectedPinBitmap
 import io.github.apemay.gasolum.ui.map.pinBitmap
 import io.github.apemay.gasolum.ui.branding.BrandLogos
 import io.github.apemay.gasolum.ui.components.MapControls
@@ -227,6 +238,9 @@ fun RouteScreen(
         }
     } == true
     var selectedStation by remember { mutableStateOf<Station?>(null) }
+    // Selection and sheet visibility are separate so closing the sheet keeps
+    // the detour preview and the outlined pin on the map.
+    var stationSheetVisible by remember { mutableStateOf(false) }
     val freshSelectedStation = selectedStation?.let { current ->
         state.rows.firstOrNull { it.station.id == current.id }?.station ?: current
     }
@@ -292,13 +306,30 @@ fun RouteScreen(
     val density = LocalDensity.current
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(Unit) {
-        viewModel.reloadNavigation()
-        viewModel.resumeRouteIfNeeded()
+    LaunchedEffect(state.navigationRestored) {
+        if (state.navigationRestored) {
+            viewModel.reloadNavigation()
+            viewModel.resumeRouteIfNeeded()
+        }
     }
     fun openStationDetails(station: Station) {
+        // The sheet is opened over the map so the calculated detour and the
+        // base route can be compared. If it came from the list, switch back
+        // to the map for that preview.
+        if (listMode) {
+            onShowRouteMap?.invoke()
+        }
+        routeViewport = null
         selectedStation = station
+        stationSheetVisible = true
         viewModel.calculateStationDetour(station)
+    }
+
+    LaunchedEffect(state.origin, state.destination) {
+        if (selectedStation != null) {
+            selectedStation = null
+            stationSheetVisible = false
+        }
     }
 
     fun closeDropdown() {
@@ -583,8 +614,19 @@ fun RouteScreen(
                 origin = state.origin,
                 destination = state.destination,
                 route = state.route,
+                detourRoute = selectedStation?.let { current ->
+                    state.rows.firstOrNull { it.station.id == current.id }
+                        ?.detour
+                        ?.routeGeometry
+                },
+                routePreview = selectedStation != null,
+                previewSheetVisible = stationSheetVisible,
+                previewStationKey = selectedStation?.let {
+                    "${it.id.country.isoCode}:${it.id.sourceId}"
+                },
                 stations = emptyList(),
-                candidates = visibleRows.map { it.station },
+                candidates = (visibleRows.map { it.station } + listOfNotNull(selectedStation))
+                    .distinctBy { it.id },
                 cameraStationKey = cameraStationKey,
                 overLimitStations = visibleRows
                     .filter { it.failure == DetourFailure.OVER_LIMIT }
@@ -603,7 +645,12 @@ fun RouteScreen(
                 },
                 priceFilterUnit = fuelUnitSuffix(state.fuel.defaultPriceUnit),
                 onSelectStation = { openStationDetails(it) },
-                onTap = { /* only the origin/destination menu changes the route */ },
+                onTap = {
+                    if (selectedStation != null) {
+                        selectedStation = null
+                        stationSheetVisible = false
+                    }
+                },
                 myLocation = state.userLocation,
                 picking = state.pickingOnMap,
                 pickTarget = state.pickMode,
@@ -628,53 +675,58 @@ fun RouteScreen(
         PriceLegendSheet(onDismiss = { showLegend = false })
     }
 
-    freshSelectedStation?.let { station ->
-        ModalBottomSheet(
-            onDismissRequest = { selectedStation = null },
-            sheetState = rememberModalBottomSheetState(),
-            dragHandle = null,
-        ) {
-            val key = "${station.id.country.isoCode}:${station.id.sourceId}"
-            StationDetailsSheet(
-                station = station,
-                fuels = listOf(state.fuel),
-                customName = state.favoriteStationNames[key],
-                isFavorite = key in state.favoriteStations,
-                onToggleFavorite = {
-                    val wasFavorite = key in state.favoriteStations
-                    toggleStationFavorite(station)
-                    if (wasFavorite) selectedStation = null
-                },
-                onRenameFavorite = {
-                    renameTarget = FavoriteRenameTarget(
-                        kind = FavoriteKind.Station,
-                        id = key,
-                        officialName = station.officialName(),
-                        currentName = state.favoriteStationNames[key].orEmpty(),
-                    )
-                },
-                detour = state.rows.firstOrNull { it.station.id == station.id }?.detour,
-                detourState = state.rows.firstOrNull { it.station.id == station.id }?.state,
-                detourFailure = state.rows.firstOrNull { it.station.id == station.id }?.failure,
-                center = state.userLocation ?: state.origin,
-                verifiedAgeMinutes = verifiedAgeMinutesByCountry[station.id.country],
-                onShowOnMap = {
-                    showStationOnMap(station)
-                    selectedStation = null
-                },
-                activeVehicle = state.activeVehicle,
-                osmDetailsEnabled = state.osmFacilitiesEnabled,
-                showBrandLogos = state.showBrandLogos,
-                onNavigate = { viewModel.openStation(station) },
-                onAddRefuel = { refuelStation = station },
-                onConfigureDiscount = {
-                    selectedStation = null
-                    discountStation = station
-                },
-                onDismiss = { selectedStation = null },
-            )
+    freshSelectedStation
+        ?.takeIf { stationSheetVisible }
+        ?.let { station ->
+            ModalBottomSheet(
+                onDismissRequest = { stationSheetVisible = false },
+                sheetState = rememberModalBottomSheetState(),
+                dragHandle = null,
+            ) {
+                val key = "${station.id.country.isoCode}:${station.id.sourceId}"
+                StationDetailsSheet(
+                    station = station,
+                    fuels = listOf(state.fuel),
+                    customName = state.favoriteStationNames[key],
+                    isFavorite = key in state.favoriteStations,
+                    onToggleFavorite = {
+                        val wasFavorite = key in state.favoriteStations
+                        toggleStationFavorite(station)
+                        if (wasFavorite) {
+                            selectedStation = null
+                            stationSheetVisible = false
+                        }
+                    },
+                    onRenameFavorite = {
+                        renameTarget = FavoriteRenameTarget(
+                            kind = FavoriteKind.Station,
+                            id = key,
+                            officialName = station.officialName(),
+                            currentName = state.favoriteStationNames[key].orEmpty(),
+                        )
+                    },
+                    detour = state.rows.firstOrNull { it.station.id == station.id }?.detour,
+                    detourState = state.rows.firstOrNull { it.station.id == station.id }?.state,
+                    detourFailure = state.rows.firstOrNull { it.station.id == station.id }?.failure,
+                    center = state.userLocation ?: state.origin,
+                    verifiedAgeMinutes = verifiedAgeMinutesByCountry[station.id.country],
+                    onShowOnMap = {
+                        showStationOnMap(station)
+                        stationSheetVisible = false
+                    },
+                    activeVehicle = state.activeVehicle,
+                    osmDetailsEnabled = state.osmFacilitiesEnabled,
+                    showBrandLogos = state.showBrandLogos,
+                    onNavigate = { viewModel.openStation(station) },
+                    onAddRefuel = { refuelStation = station },
+                    onConfigureDiscount = {
+                        stationSheetVisible = false
+                        discountStation = station
+                    },
+                    onDismiss = { stationSheetVisible = false },
+                )
+            }
         }
-    }
 
     discountStation?.let { station ->
         val key = "${station.id.country.isoCode}:${station.id.sourceId}"
@@ -986,6 +1038,17 @@ private fun RouteDetourLine(row: RouteStation) {
     }
 }
 
+private fun routePreviewBounds(
+    route: List<GeoPoint>,
+    detourRoute: List<GeoPoint>?,
+): LatLngBounds? {
+    val points = route + detourRoute.orEmpty()
+    if (points.size < 2) return null
+    val builder = LatLngBounds.Builder()
+    points.forEach { builder.include(LatLng(it.latitude, it.longitude)) }
+    return builder.build()
+}
+
 private fun routeBounds(
     origin: GeoPoint?,
     destination: GeoPoint?,
@@ -1038,6 +1101,10 @@ private fun PickMap(
     origin: GeoPoint?,
     destination: GeoPoint?,
     route: List<GeoPoint>,
+    detourRoute: List<GeoPoint>? = null,
+    routePreview: Boolean = false,
+    previewSheetVisible: Boolean = false,
+    previewStationKey: String? = null,
     stations: List<DetourResult>,
     candidates: List<Station>,
     cameraStationKey: List<String> = emptyList(),
@@ -1076,6 +1143,12 @@ private fun PickMap(
     val showRecenter = remember { mutableStateOf(false) }
     val primary = MaterialTheme.colorScheme.primary.toArgb()
     val onPrimary = MaterialTheme.colorScheme.onPrimary.toArgb()
+    val selectedPinColor = MaterialTheme.colorScheme.secondary.toArgb()
+    val routeEnd = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+        ForestDeep.toArgb()
+    } else {
+        darkenColor(primary, 0.50f)
+    }
     val currentOnTap by rememberUpdatedState(onTap)
     val currentOnSelectStation by rememberUpdatedState(onSelectStation)
     val stationById = remember(stations, candidates) {
@@ -1153,25 +1226,42 @@ private fun PickMap(
     }
 
     LaunchedEffect(
-        loadedStyle, origin, destination, route, stations, candidates, overLimitStations,
-        countries, fuel, priceTiersByCountry, satellite, primary, onPrimary, showMapPrices,
-        showBrandLogos, myLocation,
+        loadedStyle, origin, destination, route, detourRoute, previewStationKey, stations, candidates, overLimitStations,
+        countries, fuel, priceTiersByCountry, satellite, primary, onPrimary, routeEnd,
+        selectedPinColor, showMapPrices, showBrandLogos, myLocation,
     ) {
         val style = loadedStyle ?: return@LaunchedEffect
         runCatching {
             updatePoints(
-                context, style, origin, destination, route, stations, candidates, overLimitStations,
-                countries, fuel, priceTiersByCountry, satellite, primary, onPrimary, showMapPrices,
-                showBrandLogos, myLocation,
+                context, style, origin, destination, route, detourRoute, previewStationKey, stations, candidates,
+                overLimitStations, countries, fuel, priceTiersByCountry, satellite, primary, onPrimary,
+                routeEnd, selectedPinColor, showMapPrices, showBrandLogos, myLocation,
             )
         }
     }
 
-    LaunchedEffect(mapRef, origin, destination, cameraStationKey, initialCenter, initialZoom) {
+    LaunchedEffect(
+        mapRef, origin, destination, cameraStationKey, initialCenter, initialZoom,
+        route, detourRoute, routePreview, previewSheetVisible,
+    ) {
         val map = mapRef ?: return@LaunchedEffect
         val bounds = routeBounds(origin, destination, candidates)
-        val overview = bounds?.let {
-            map.getCameraForLatLngBounds(it, intArrayOf(80, 80, 80, 80))
+        val previewBounds = if (routePreview) {
+            routePreviewBounds(route, detourRoute)
+        } else {
+            null
+        }
+        val overview = if (previewBounds != null) {
+            val bottom = if (previewSheetVisible) {
+                (mapView.height * 0.68f).toInt().coerceAtLeast(0)
+            } else {
+                0
+            }
+            map.getCameraForLatLngBounds(previewBounds, intArrayOf(80, 80, 80, bottom + 80))
+        } else {
+            bounds?.let {
+                map.getCameraForLatLngBounds(it, intArrayOf(80, 80, 80, 80))
+            }
         }
         routeOverview.value = overview
         when {
@@ -1180,6 +1270,9 @@ private fun PickMap(
                     LatLng(initialCenter.latitude, initialCenter.longitude),
                     initialZoom ?: overview?.zoom ?: 10.0,
                 ),
+            )
+            previewBounds != null && overview != null -> map.animateCamera(
+                CameraUpdateFactory.newCameraPosition(overview),
             )
             bounds != null -> map.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, 80))
             origin != null -> map.animateCamera(
@@ -1331,6 +1424,8 @@ private fun updatePoints(
     origin: GeoPoint?,
     destination: GeoPoint?,
     route: List<GeoPoint>,
+    detourRoute: List<GeoPoint>?,
+    previewStationKey: String?,
     stations: List<DetourResult>,
     candidates: List<Station>,
     overLimitStations: Set<String>,
@@ -1340,22 +1435,34 @@ private fun updatePoints(
     satellite: Boolean,
     primary: Int,
     onPrimary: Int,
+    routeEnd: Int,
+    selectedPinColor: Int,
     showMapPrices: Boolean,
     showBrandLogos: Boolean,
     myLocation: GeoPoint?,
 ) {
     CountryMask.update(context, style, countries, primary)
     updateSatelliteView(style, satellite)
-    updateRouteLine(style, route, primary, onPrimary)
+    updateRouteLine(style, route, detourRoute, primary, onPrimary, routeEnd)
+    updateRouteEventMarkers(context, style, route, detourRoute, origin, destination)
+    val pinStations = candidates.ifEmpty { stations.map { it.station } }
     updateStationPins(
         context = context,
         style = style,
-        stations = candidates.ifEmpty { stations.map { it.station } },
+        stations = if (previewStationKey != null) {
+            pinStations.filter {
+                "${it.id.country.isoCode}:${it.id.sourceId}" == previewStationKey
+            }
+        } else {
+            pinStations
+        },
         fuel = fuel,
         priceTiersByCountry = priceTiersByCountry,
         overLimitStations = overLimitStations,
         showPrices = showMapPrices,
         showBrandLogos = showBrandLogos,
+        selectedStationKey = previewStationKey,
+        selectedColor = selectedPinColor,
         myLocation = myLocation,
     )
     val features = listOfNotNull(
@@ -1363,40 +1470,166 @@ private fun updatePoints(
         destination?.let { point(it, "destination") },
     )
     if (style.getImage(DESTINATION_ICON) == null) {
-        style.addImage(DESTINATION_ICON, markerBitmap(context, R.drawable.ic_flag_checkered))
+        style.addImage(DESTINATION_ICON, routeDestinationMarkerBitmap(context))
     }
     if (style.getImage(ORIGIN_ICON) == null) {
-        style.addImage(ORIGIN_ICON, markerBitmap(context, R.drawable.ic_origin))
+        style.addImage(ORIGIN_ICON, routeOriginMarkerBitmap(context))
     }
     val collection = FeatureCollection.fromFeatures(features)
     val existing = style.getSourceAs<GeoJsonSource>(SOURCE_ID)
     if (existing != null) {
         existing.setGeoJson(collection)
+    } else {
+        style.addSource(GeoJsonSource(SOURCE_ID, collection))
+        style.addLayer(
+            SymbolLayer(ORIGIN_LAYER, SOURCE_ID)
+                .withFilter(Expression.eq(Expression.get(PROPERTY_KIND), Expression.literal("origin")))
+                .withProperties(
+                    PropertyFactory.iconImage(ORIGIN_ICON),
+                    PropertyFactory.iconAnchor(Property.ICON_ANCHOR_CENTER),
+                    PropertyFactory.iconAllowOverlap(true),
+                    PropertyFactory.iconIgnorePlacement(true),
+                ),
+        )
+        style.addLayer(
+            SymbolLayer(DESTINATION_LAYER, SOURCE_ID)
+                .withFilter(
+                    Expression.eq(Expression.get(PROPERTY_KIND), Expression.literal("destination")),
+                )
+                .withProperties(
+                    PropertyFactory.iconImage(DESTINATION_ICON),
+                    PropertyFactory.iconAnchor(Property.ICON_ANCHOR_CENTER),
+                    PropertyFactory.iconAllowOverlap(true),
+                    PropertyFactory.iconIgnorePlacement(true),
+                ),
+        )
+    }
+}
+
+
+private fun updateRouteEventMarkers(
+    context: Context,
+    style: Style,
+    route: List<GeoPoint>,
+    detourRoute: List<GeoPoint>?,
+    origin: GeoPoint?,
+    destination: GeoPoint?,
+) {
+    val events = buildList {
+        if (route.size >= 2 && detourRoute != null && detourRoute.size >= 2) {
+            val difference = routeDifference(route, detourRoute)
+            if (!difference.fallback && difference.detourOnly.size >= 2) {
+                val start = difference.detourOnly.first()
+                val end = difference.detourOnly.last()
+                if (!isRouteEndpoint(start, origin, destination, route)) {
+                    add(routeEventFeature(start, ROUTE_EVENT_SPLIT, mainRouteBearing(route, start)))
+                }
+                if (!isRouteEndpoint(end, origin, destination, route)) {
+                    add(
+                        routeEventFeature(
+                            end,
+                            ROUTE_EVENT_MERGE,
+                            (mainRouteBearing(route, end) + 180f) % 360f,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+    if (style.getImage(ROUTE_EVENT_SPLIT_ICON) == null) {
+        style.addImage(
+            ROUTE_EVENT_SPLIT_ICON,
+            routeEventMarkerBitmap(
+                context = context,
+                split = true,
+                backgroundColor = ROUTE_DETOUR_MARKER_COLOR,
+            ),
+        )
+    }
+    if (style.getImage(ROUTE_EVENT_MERGE_ICON) == null) {
+        style.addImage(
+            ROUTE_EVENT_MERGE_ICON,
+            routeEventMarkerBitmap(
+                context = context,
+                split = false,
+                backgroundColor = ROUTE_EVENT_MERGE_COLOR,
+            ),
+        )
+    }
+    val collection = FeatureCollection.fromFeatures(events)
+    val existing = style.getSourceAs<GeoJsonSource>(ROUTE_EVENT_SOURCE)
+    if (existing != null) {
+        existing.setGeoJson(collection)
         return
     }
-    style.addSource(GeoJsonSource(SOURCE_ID, collection))
+    style.addSource(GeoJsonSource(ROUTE_EVENT_SOURCE, collection))
     style.addLayer(
-        SymbolLayer(ORIGIN_LAYER, SOURCE_ID)
-            .withFilter(Expression.eq(Expression.get(PROPERTY_KIND), Expression.literal("origin")))
+        SymbolLayer(ROUTE_EVENT_SPLIT_LAYER, ROUTE_EVENT_SOURCE)
+            .withFilter(
+                Expression.eq(
+                    Expression.get(PROPERTY_ROUTE_EVENT),
+                    Expression.literal(ROUTE_EVENT_SPLIT),
+                ),
+            )
             .withProperties(
-                PropertyFactory.iconImage(ORIGIN_ICON),
+                PropertyFactory.iconImage(ROUTE_EVENT_SPLIT_ICON),
                 PropertyFactory.iconAnchor(Property.ICON_ANCHOR_CENTER),
+                PropertyFactory.iconRotate(Expression.get(PROPERTY_ROUTE_ANGLE)),
+                PropertyFactory.iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
                 PropertyFactory.iconAllowOverlap(true),
                 PropertyFactory.iconIgnorePlacement(true),
             ),
     )
     style.addLayer(
-        SymbolLayer(DESTINATION_LAYER, SOURCE_ID)
-            .withFilter(Expression.eq(Expression.get(PROPERTY_KIND), Expression.literal("destination")))
+        SymbolLayer(ROUTE_EVENT_MERGE_LAYER, ROUTE_EVENT_SOURCE)
+            .withFilter(
+                Expression.eq(
+                    Expression.get(PROPERTY_ROUTE_EVENT),
+                    Expression.literal(ROUTE_EVENT_MERGE),
+                ),
+            )
             .withProperties(
-                PropertyFactory.iconImage(DESTINATION_ICON),
-                PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+                PropertyFactory.iconImage(ROUTE_EVENT_MERGE_ICON),
+                PropertyFactory.iconAnchor(Property.ICON_ANCHOR_CENTER),
+                PropertyFactory.iconRotate(Expression.get(PROPERTY_ROUTE_ANGLE)),
+                PropertyFactory.iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
                 PropertyFactory.iconAllowOverlap(true),
                 PropertyFactory.iconIgnorePlacement(true),
             ),
     )
 }
 
+private fun routeEventFeature(geoPoint: GeoPoint, kind: String, angle: Float): Feature =
+    Feature.fromGeometry(Point.fromLngLat(geoPoint.longitude, geoPoint.latitude)).apply {
+        addStringProperty(PROPERTY_ROUTE_EVENT, kind)
+        addNumberProperty(PROPERTY_ROUTE_ANGLE, angle)
+    }
+
+private fun mainRouteBearing(route: List<GeoPoint>, point: GeoPoint): Float {
+    if (route.size < 2) return 0f
+    val index = route.indices.minByOrNull { GeoMath.distanceMetres(route[it], point) } ?: 0
+    val before = route[(index - 1).coerceAtLeast(0)]
+    val after = route[(index + 1).coerceAtMost(route.lastIndex)]
+    if (before == after) return 0f
+    val lat1 = Math.toRadians(before.latitude)
+    val lat2 = Math.toRadians(after.latitude)
+    val deltaLon = Math.toRadians(after.longitude - before.longitude)
+    val y = sin(deltaLon) * cos(lat2)
+    val x = cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(deltaLon)
+    return ((Math.toDegrees(atan2(y, x)) + 360.0) % 360.0).toFloat()
+}
+
+private fun isRouteEndpoint(
+    point: GeoPoint,
+    origin: GeoPoint?,
+    destination: GeoPoint?,
+    route: List<GeoPoint>,
+): Boolean = listOfNotNull(
+    origin,
+    destination,
+    route.firstOrNull(),
+    route.lastOrNull(),
+).any { GeoMath.distanceMetres(point, it) <= ROUTE_EVENT_ENDPOINT_TOLERANCE_METRES }
 
 private fun updateStationPins(
     context: android.content.Context,
@@ -1407,6 +1640,8 @@ private fun updateStationPins(
     overLimitStations: Set<String> = emptySet(),
     showPrices: Boolean = false,
     showBrandLogos: Boolean = true,
+    selectedStationKey: String? = null,
+    selectedColor: Int = 0,
     myLocation: GeoPoint? = null,
 ) {
     val images = listOf(
@@ -1424,6 +1659,18 @@ private fun updateStationPins(
     ensureBrandLogoImages(context, style)
     ensurePricePinImages(context, style)
     ensureBrandPriceLogoImages(context, style)
+    if (style.getImage(ROUTE_PIN_SELECTED_ICON) == null) {
+        style.addImage(
+            ROUTE_PIN_SELECTED_ICON,
+            routeSelectedPinBitmap(context, pricePin = false, color = selectedColor),
+        )
+    }
+    if (style.getImage(ROUTE_PIN_PRICE_SELECTED_ICON) == null) {
+        style.addImage(
+            ROUTE_PIN_PRICE_SELECTED_ICON,
+            routeSelectedPinBitmap(context, pricePin = true, color = selectedColor),
+        )
+    }
     val features = stations.distinctBy { "${it.id.country.isoCode}:${it.id.sourceId}" }.map { station ->
         val price = station.priceOf(fuel)?.price?.value
         val tiers = priceTiersByCountry[station.id.country]?.get(fuel)
@@ -1437,6 +1684,10 @@ private fun updateStationPins(
                 PROPERTY_OVER_LIMIT,
                 if ("${station.id.country.isoCode}:${station.id.sourceId}" in overLimitStations) 1 else 0,
             )
+            addNumberProperty(
+                PROPERTY_SELECTED,
+                if ("${station.id.country.isoCode}:${station.id.sourceId}" == selectedStationKey) 1 else 0,
+            )
             if (showBrandLogos) {
                 BrandLogos.forBrand(station.brand)?.let { addStringProperty(BRAND_LOGO_PROPERTY, it.slug) }
             }
@@ -1449,6 +1700,7 @@ private fun updateStationPins(
         existing.setGeoJson(collection)
         addBrandLogoLayer(style, ROUTE_PIN_SOURCE, ROUTE_BRAND_LOGO_LAYER, excludeClusters = false)
         addRoutePricePinLayers(style, showPrices)
+        addRouteSelectedPinLayers(style, showPrices)
         updateCurrentLocationMarker(context, style, myLocation)
         return
     }
@@ -1473,7 +1725,7 @@ private fun updateStationPins(
                 PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
                 PropertyFactory.iconAllowOverlap(true),
                 PropertyFactory.iconIgnorePlacement(true),
-                PropertyFactory.iconSize(0.72f),
+                PropertyFactory.iconSize(COMPACT_PIN_SCALE),
             ),
     )
     style.addLayer(
@@ -1484,7 +1736,7 @@ private fun updateStationPins(
                 PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
                 PropertyFactory.iconAllowOverlap(true),
                 PropertyFactory.iconIgnorePlacement(true),
-                PropertyFactory.iconSize(0.72f),
+                PropertyFactory.iconSize(COMPACT_PIN_SCALE),
             ),
     )
     style.addLayer(
@@ -1496,6 +1748,7 @@ private fun updateStationPins(
     )
     addBrandLogoLayer(style, ROUTE_PIN_SOURCE, ROUTE_BRAND_LOGO_LAYER, excludeClusters = false)
     addRoutePricePinLayers(style, showPrices)
+    addRouteSelectedPinLayers(style, showPrices)
     updateCurrentLocationMarker(context, style, myLocation)
 }
 
@@ -1538,6 +1791,27 @@ private fun addRoutePricePinLayers(style: Style, showPrices: Boolean) {
     updateLayerVisibility(style, ROUTE_BRAND_LOGO_PRICE_LAYER, showPrices)
 }
 
+private fun addRouteSelectedPinLayers(style: Style, showPrices: Boolean) {
+    fun addLayer(layerId: String, iconId: String, iconScale: Float) {
+        if (style.getLayer(layerId) != null) return
+        style.addLayer(
+            SymbolLayer(layerId, ROUTE_PIN_SOURCE)
+                .withFilter(Expression.eq(Expression.get(PROPERTY_SELECTED), Expression.literal(1)))
+                .withProperties(
+                    PropertyFactory.iconImage(iconId),
+                    PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+                    PropertyFactory.iconAllowOverlap(true),
+                    PropertyFactory.iconIgnorePlacement(true),
+                    PropertyFactory.iconSize(iconScale),
+                ),
+        )
+    }
+    addLayer(ROUTE_PIN_SELECTED_LAYER, ROUTE_PIN_SELECTED_ICON, COMPACT_PIN_SCALE)
+    addLayer(ROUTE_PIN_PRICE_SELECTED_LAYER, ROUTE_PIN_PRICE_SELECTED_ICON, PricePin.ICON_SCALE)
+    updateLayerVisibility(style, ROUTE_PIN_SELECTED_LAYER, !showPrices)
+    updateLayerVisibility(style, ROUTE_PIN_PRICE_SELECTED_LAYER, showPrices)
+}
+
 private fun updateSatelliteView(style: Style, enabled: Boolean) {
     if (style.getSource(SATELLITE_SOURCE) == null) {
         val tiles = TileSet("satellite", SATELLITE_URL).apply {
@@ -1559,37 +1833,238 @@ private fun updateSatelliteView(style: Style, enabled: Boolean) {
     )
 }
 
-private fun updateRouteLine(style: Style, route: List<GeoPoint>, primary: Int, onPrimary: Int) {
-    val feature = if (route.size >= 2) {
-        Feature.fromGeometry(
-            LineString.fromLngLats(route.map { Point.fromLngLat(it.longitude, it.latitude) }),
-        )
+private fun updateRouteLine(
+    style: Style,
+    route: List<GeoPoint>,
+    detourRoute: List<GeoPoint>?,
+    primary: Int,
+    onPrimary: Int,
+    routeEnd: Int,
+) {
+    val difference = detourRoute
+        ?.takeIf { it.size >= 2 }
+        ?.let { routeDifference(route, it) }
+    val fallback = difference?.fallback == true
+    val splitDifference = difference?.takeIf { !fallback && it.baseOnly.size >= 2 }
+    val totalLength = if (splitDifference != null) routeLength(route) else 0.0
+    val splitBase = splitDifference != null && totalLength > 0.0
+    val prefixLength = if (splitBase) {
+        splitDifference.basePrefix.takeIf { it.size >= 2 }?.let(::routeLength) ?: 0.0
     } else {
-        null
+        0.0
     }
-    val collection = FeatureCollection.fromFeatures(listOfNotNull(feature))
+    val suffixLength = if (splitBase) {
+        splitDifference.baseSuffix.takeIf { it.size >= 2 }?.let(::routeLength) ?: 0.0
+    } else {
+        0.0
+    }
+    val prefixFraction = if (splitBase) (prefixLength / totalLength).toFloat() else 0f
+    val suffixStartFraction = if (splitBase) {
+        ((totalLength - suffixLength) / totalLength).toFloat()
+    } else {
+        0f
+    }
+    val detourGeometry = when {
+        difference == null -> null
+        fallback -> detourRoute
+        else -> difference.detourOnly
+    }?.takeIf { it.size >= 2 }
+    val features = buildList {
+        if (route.size >= 2) {
+            if (splitBase) {
+                splitDifference.basePrefix.takeIf { it.size >= 2 }?.let {
+                    add(routeLineFeature(it, ROUTE_KIND_BASE_PREFIX))
+                }
+                splitDifference.baseSuffix.takeIf { it.size >= 2 }?.let {
+                    add(routeLineFeature(it, ROUTE_KIND_BASE_SUFFIX))
+                }
+            } else {
+                add(
+                    routeLineFeature(
+                        route,
+                        if (fallback) ROUTE_KIND_BASE_FALLBACK else ROUTE_KIND_BASE,
+                    ),
+                )
+            }
+        }
+        if (difference != null && !fallback && difference.baseOnly.size >= 2) {
+            add(routeLineFeature(difference.baseOnly, ROUTE_KIND_SKIPPED))
+        }
+        // Kept in the main source only so the casing layer still outlines the
+        // detour. Its gradient is rendered from ROUTE_DETOUR_SOURCE below.
+        detourGeometry?.let { add(routeLineFeature(it, ROUTE_KIND_DETOUR)) }
+    }
+    val collection = FeatureCollection.fromFeatures(features)
     val existing = style.getSourceAs<GeoJsonSource>(ROUTE_SOURCE)
     if (existing != null) {
         existing.setGeoJson(collection)
+        updateRouteDetourSource(style, detourGeometry)
         return
     }
-    style.addSource(GeoJsonSource(ROUTE_SOURCE, collection))
-    style.addLayer(
-        LineLayer(ROUTE_CASING_LAYER, ROUTE_SOURCE).withProperties(
-            PropertyFactory.lineColor(onPrimary),
-            PropertyFactory.lineWidth(7f),
-            PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
-            PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+    style.addSource(
+        GeoJsonSource(
+            ROUTE_SOURCE,
+            collection,
+            GeoJsonOptions().withLineMetrics(true),
         ),
     )
     style.addLayer(
-        LineLayer(ROUTE_LINE_LAYER, ROUTE_SOURCE).withProperties(
-            PropertyFactory.lineColor(primary),
-            PropertyFactory.lineWidth(4f),
-            PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
-            PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
-        ),
+        LineLayer(ROUTE_CASING_LAYER, ROUTE_SOURCE)
+            .withProperties(
+                PropertyFactory.lineColor(
+                    Expression.switchCase(
+                        Expression.eq(
+                            Expression.get(PROPERTY_ROUTE_KIND),
+                            Expression.literal(ROUTE_KIND_SKIPPED),
+                        ),
+                        Expression.color(ROUTE_SKIPPED_CASING_COLOR),
+                        Expression.color(onPrimary),
+                    ),
+                ),
+                PropertyFactory.lineWidth(7f),
+                PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+                PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+            ),
     )
+    style.addLayer(
+        LineLayer(ROUTE_LINE_LAYER, ROUTE_SOURCE)
+            .withFilter(routeKindFilter(ROUTE_KIND_BASE))
+            .withProperties(
+                PropertyFactory.lineColor(primary),
+                PropertyFactory.lineGradient(routeGradient(primary, routeEnd)),
+                PropertyFactory.lineWidth(4f),
+                PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+                PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+            ),
+    )
+    val prefixEndColor = mixColor(primary, routeEnd, prefixFraction)
+    val suffixStartColor = mixColor(primary, routeEnd, suffixStartFraction)
+    style.addLayer(
+        LineLayer(ROUTE_BASE_PREFIX_LAYER, ROUTE_SOURCE)
+            .withFilter(routeKindFilter(ROUTE_KIND_BASE_PREFIX))
+            .withProperties(
+                PropertyFactory.lineColor(primary),
+                PropertyFactory.lineGradient(routeGradient(primary, prefixEndColor)),
+                PropertyFactory.lineWidth(4f),
+                PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+                PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+            ),
+    )
+    style.addLayer(
+        LineLayer(ROUTE_BASE_SUFFIX_LAYER, ROUTE_SOURCE)
+            .withFilter(routeKindFilter(ROUTE_KIND_BASE_SUFFIX))
+            .withProperties(
+                PropertyFactory.lineColor(suffixStartColor),
+                PropertyFactory.lineGradient(routeGradient(suffixStartColor, routeEnd)),
+                PropertyFactory.lineWidth(4f),
+                PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+                PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+            ),
+    )
+    style.addLayer(
+        LineLayer(ROUTE_BASE_FALLBACK_LAYER, ROUTE_SOURCE)
+            .withFilter(routeKindFilter(ROUTE_KIND_BASE_FALLBACK))
+            .withProperties(
+                PropertyFactory.lineColor(ROUTE_BASE_FALLBACK_COLOR),
+                PropertyFactory.lineWidth(4f),
+                PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+                PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+            ),
+    )
+    style.addLayer(
+        LineLayer(ROUTE_SKIPPED_LAYER, ROUTE_SOURCE)
+            .withFilter(routeKindFilter(ROUTE_KIND_SKIPPED))
+            .withProperties(
+                PropertyFactory.lineColor(ROUTE_SKIPPED_COLOR),
+                PropertyFactory.lineWidth(4f),
+                PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+                PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+            ),
+    )
+    updateRouteDetourSource(style, detourGeometry)
+}
+
+/**
+ * The detour lives in its own line-metrics source so line-progress spans exactly
+ * the detour (0 at the divergence, 1 at the rejoin), not the whole route.
+ */
+private fun updateRouteDetourSource(style: Style, detour: List<GeoPoint>?) {
+    val features = detour?.takeIf { it.size >= 2 }
+        ?.let { listOf(routeLineFeature(it, ROUTE_KIND_DETOUR)) }
+        ?: emptyList()
+    val collection = FeatureCollection.fromFeatures(features)
+    val existing = style.getSourceAs<GeoJsonSource>(ROUTE_DETOUR_SOURCE)
+    if (existing == null) {
+        style.addSource(
+            GeoJsonSource(
+                ROUTE_DETOUR_SOURCE,
+                collection,
+                GeoJsonOptions().withLineMetrics(true),
+            ),
+        )
+    } else {
+        existing.setGeoJson(collection)
+    }
+    if (style.getLayer(ROUTE_DETOUR_LAYER) == null) {
+        style.addLayer(
+            LineLayer(ROUTE_DETOUR_LAYER, ROUTE_DETOUR_SOURCE)
+                .withFilter(routeKindFilter(ROUTE_KIND_DETOUR))
+                .withProperties(
+                    PropertyFactory.lineColor(ROUTE_DETOUR_START),
+                    PropertyFactory.lineGradient(
+                        routeGradient(ROUTE_DETOUR_START, ROUTE_DETOUR_END),
+                    ),
+                    PropertyFactory.lineWidth(4f),
+                    PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+                    PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+                ),
+        )
+    }
+}
+
+private fun routeKindFilter(kind: String): Expression =
+    Expression.eq(Expression.get(PROPERTY_ROUTE_KIND), Expression.literal(kind))
+
+private fun routeGradient(start: Int, end: Int): Expression =
+    Expression.interpolate(
+        Expression.linear(),
+        Expression.lineProgress(),
+        Expression.stop(0, Expression.color(start)),
+        Expression.stop(1, Expression.color(end)),
+    )
+
+private fun routeLength(points: List<GeoPoint>): Double =
+    points.zipWithNext().sumOf { (from, to) -> GeoMath.distanceMetres(from, to) }
+
+private fun mixColor(start: Int, end: Int, fraction: Float): Int {
+    val from = Color(start)
+    val to = Color(end)
+    val t = fraction.coerceIn(0f, 1f)
+    return Color(
+        from.red + (to.red - from.red) * t,
+        from.green + (to.green - from.green) * t,
+        from.blue + (to.blue - from.blue) * t,
+        from.alpha + (to.alpha - from.alpha) * t,
+    ).toArgb()
+}
+
+private fun darkenColor(color: Int, amount: Float): Int {
+    val value = Color(color)
+    val factor = (1f - amount).coerceIn(0f, 1f)
+    return Color(
+        value.red * factor,
+        value.green * factor,
+        value.blue * factor,
+        value.alpha,
+    ).toArgb()
+}
+
+private fun routeLineFeature(points: List<GeoPoint>, kind: String): Feature {
+    val feature = Feature.fromGeometry(
+        LineString.fromLngLats(points.map { Point.fromLngLat(it.longitude, it.latitude) }),
+    )
+    feature.addStringProperty(PROPERTY_ROUTE_KIND, kind)
+    return feature
 }
 
 private fun point(geoPoint: GeoPoint, kind: String): Feature {
@@ -1605,15 +2080,45 @@ internal fun routeViewModelFactory(): ViewModelProvider.Factory = object : ViewM
         return RouteViewModel(
             koin.get(), koin.get(), koin.get(), koin.get(),
             koin.get(), koin.get(), koin.get(), koin.get(),
-            koin.get(),
+            koin.get(), koin.get(),
         ) as T
     }
 }
 
 private const val SOURCE_ID = "route-points"
 private const val ROUTE_SOURCE = "route-line"
+private const val ROUTE_DETOUR_SOURCE = "route-detour-line"
 private const val ROUTE_LINE_LAYER = "route-line-layer"
+private const val ROUTE_BASE_PREFIX_LAYER = "route-base-prefix-layer"
+private const val ROUTE_BASE_SUFFIX_LAYER = "route-base-suffix-layer"
 private const val ROUTE_CASING_LAYER = "route-line-casing"
+private const val ROUTE_BASE_FALLBACK_LAYER = "route-base-fallback-layer"
+private const val ROUTE_SKIPPED_LAYER = "route-skipped-layer"
+private const val ROUTE_DETOUR_LAYER = "route-detour-layer"
+private const val ROUTE_EVENT_SOURCE = "route-event-source"
+private const val ROUTE_EVENT_SPLIT_LAYER = "route-event-split-layer"
+private const val ROUTE_EVENT_MERGE_LAYER = "route-event-merge-layer"
+private const val ROUTE_EVENT_SPLIT_ICON = "route-event-split"
+private const val ROUTE_EVENT_MERGE_ICON = "route-event-merge"
+private const val PROPERTY_ROUTE_KIND = "routeKind"
+private const val PROPERTY_ROUTE_EVENT = "routeEvent"
+private const val PROPERTY_ROUTE_ANGLE = "routeAngle"
+private const val ROUTE_EVENT_SPLIT = "split"
+private const val ROUTE_EVENT_MERGE = "merge"
+private const val ROUTE_EVENT_ENDPOINT_TOLERANCE_METRES = 25.0
+private const val ROUTE_KIND_BASE = "base"
+private const val ROUTE_KIND_BASE_PREFIX = "base-prefix"
+private const val ROUTE_KIND_BASE_SUFFIX = "base-suffix"
+private const val ROUTE_KIND_BASE_FALLBACK = "base-fallback"
+private const val ROUTE_KIND_SKIPPED = "skipped"
+private const val ROUTE_KIND_DETOUR = "detour"
+private val ROUTE_DETOUR_START = 0xFFB8DCFF.toInt()
+private val ROUTE_DETOUR_END = 0xFF0B2A5E.toInt()
+private val ROUTE_DETOUR_MARKER_COLOR = 0xFF2F80ED.toInt()
+private val ROUTE_EVENT_MERGE_COLOR = 0xFF2E7D32.toInt()
+private val ROUTE_SKIPPED_COLOR = 0xFFBDBDBD.toInt()
+private val ROUTE_SKIPPED_CASING_COLOR = 0xFF808080.toInt()
+private val ROUTE_BASE_FALLBACK_COLOR = 0xFF8A8A8A.toInt()
 private const val ORIGIN_LAYER = "route-origin"
 private const val DESTINATION_LAYER = "route-destination"
 private const val DESTINATION_ICON = "route-destination-flag"
@@ -1629,9 +2134,14 @@ private const val ROUTE_PIN_PRICE_LAYER = "route-pin-price-layer"
 private const val ROUTE_PIN_PRICE_OVER_LIMIT_LAYER = "route-pin-price-over-limit-layer"
 private const val ROUTE_BRAND_LOGO_PRICE_LAYER = "route-brand-logo-price-layer"
 private const val ROUTE_PRICE_TEXT_LAYER = "route-price-text-layer"
+private const val ROUTE_PIN_SELECTED_LAYER = "route-pin-selected-layer"
+private const val ROUTE_PIN_PRICE_SELECTED_LAYER = "route-pin-price-selected-layer"
+private const val ROUTE_PIN_SELECTED_ICON = "route-pin-selected"
+private const val ROUTE_PIN_PRICE_SELECTED_ICON = "route-pin-price-selected"
 private const val PROPERTY_STATION_ID = "stationId"
 private const val PROPERTY_OVER_LIMIT = "overLimit"
 private const val PROPERTY_TIER = "tier"
+private const val PROPERTY_SELECTED = "selected"
 private const val SATELLITE_URL =
     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
 private const val PROPERTY_KIND = "kind"

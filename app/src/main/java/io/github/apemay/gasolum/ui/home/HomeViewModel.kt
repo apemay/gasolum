@@ -29,6 +29,7 @@ import io.github.apemay.gasolum.core.domain.stationOpening
 import io.github.apemay.gasolum.core.domain.SnapshotStore
 import io.github.apemay.gasolum.core.domain.Station
 import io.github.apemay.gasolum.core.domain.StationRepository
+import io.github.apemay.gasolum.core.domain.routing.RoutingPreferences
 import io.github.apemay.gasolum.data.location.AndroidLocationProvider
 import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
 import io.github.apemay.gasolum.data.network.ConnectivityChecker
@@ -76,6 +77,7 @@ data class HomeUiState(
     val routeRadiusKm: Int = 5,
     val routeMaxDetourMinutes: Int = 5,
     val routeDetourCount: Int = 25,
+    val routingPreferences: RoutingPreferences = RoutingPreferences(),
     val hideOverLimitStations: Boolean = false,
     val favoriteStations: Set<String> = emptySet(),
     val favoriteStationNames: Map<String, String> = emptyMap(),
@@ -219,6 +221,12 @@ class HomeViewModel(
 
     fun setRouteDetourCount(count: Int) {
         viewModelScope.launch { settingsRepository.update { it.copy(routeDetourCount = count) } }
+    }
+
+    fun setRoutingPreferences(preferences: RoutingPreferences) {
+        viewModelScope.launch {
+            settingsRepository.update { it.copy(routingPreferences = preferences) }
+        }
     }
 
     fun setHideOverLimit(enabled: Boolean) {
@@ -517,6 +525,7 @@ class HomeViewModel(
                         routeRadiusKm = settings.routeRadiusKm,
                         routeMaxDetourMinutes = settings.routeMaxDetourMinutes,
                         routeDetourCount = settings.routeDetourCount,
+                        routingPreferences = settings.routingPreferences,
                         hideOverLimitStations = settings.hideOverLimitStations,
                         favoriteStations = settings.favoriteStations,
                         favoriteStationNames = settings.favoriteStationNames,

@@ -45,6 +45,7 @@ import io.github.apemay.gasolum.data.osm.OsmFacilitiesRepository
 import io.github.apemay.gasolum.data.search.CompositeGeocodingRepository
 import io.github.apemay.gasolum.data.search.PhotonPlaceSearch
 import io.github.apemay.gasolum.data.search.StationPlaceSearch
+import io.github.apemay.gasolum.data.routing.RouteCacheStore
 import io.github.apemay.gasolum.data.routing.SegmentManager
 import io.github.apemay.gasolum.data.refuel.RefuelRepository
 import io.github.apemay.gasolum.data.refuel.RefuelRepositoryImpl
@@ -82,6 +83,7 @@ val appModule = module {
     single { PriceHistoryRepository(get(), get(), AppUserAgent.value, get(), get()) }
     single<PriceHistoryRecorder> { get<PriceHistoryRepository>() }
     single<SnapshotStore> { RoomSnapshotStore(get()) }
+    single { RouteCacheStore(androidContext(), get()) }
     single { AndroidLocationProvider(androidContext()) }
     single { ConnectivityChecker(androidContext()) }
     single { NavigationStateRepository(androidContext()) }
@@ -147,7 +149,7 @@ val appModule = module {
     single { BackupManager(androidContext(), get(), get(), get()) }
 
     viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
-    viewModel { SettingsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), androidContext().applicationContext as android.app.Application, get(), get(), get()) }
-    viewModel { RouteViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { SettingsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), androidContext().applicationContext as android.app.Application, get(), get(), get(), get()) }
+    viewModel { RouteViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { OfflineViewModel(get(), get()) }
 }
