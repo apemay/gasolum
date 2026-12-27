@@ -108,6 +108,7 @@ import io.github.apemay.gasolum.ui.profile.refuelViewModelFactory
 import io.github.apemay.gasolum.core.domain.Country
 import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.core.domain.defaultPriceUnit
+import io.github.apemay.gasolum.core.domain.PriceReferenceSource
 import io.github.apemay.gasolum.core.domain.PriceTiers
 import io.github.apemay.gasolum.core.domain.GeoMath
 import io.github.apemay.gasolum.core.domain.GeoPoint
@@ -709,6 +710,15 @@ fun RouteScreen(
                     detourState = state.rows.firstOrNull { it.station.id == station.id }?.state,
                     detourFailure = state.rows.firstOrNull { it.station.id == station.id }?.failure,
                     center = state.userLocation ?: state.origin,
+                    referenceSource = if (
+                        state.origin != null &&
+                        state.destination != null &&
+                        state.rows.isNotEmpty()
+                    ) {
+                        PriceReferenceSource.Route(state.rows.map { it.station.id })
+                    } else {
+                        PriceReferenceSource.Country
+                    },
                     verifiedAgeMinutes = verifiedAgeMinutesByCountry[station.id.country],
                     onShowOnMap = {
                         showStationOnMap(station)

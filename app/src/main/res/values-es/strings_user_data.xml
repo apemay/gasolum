@@ -24,7 +24,7 @@
     <string name="vehicle_tank_summary">Depósito %1$s %2$s</string>
     <string name="vehicle_usual_fill">Cantidad por repostaje (%1$s)</string>
     <string name="vehicle_reference">Precio de referencia (€/%1$s)</string>
-    <string name="vehicle_reference_hint">Opcional. Si lo dejas vacío se usa la mediana local.</string>
+    <string name="vehicle_reference_hint">Opcional. Si lo dejas vacío se usa la mediana de la ruta, del radio o del país según el contexto.</string>
     <string name="vehicle_error_name">Escribe un nombre para el vehículo.</string>
     <string name="vehicle_error_number">Revisa los valores numéricos.</string>
     <string name="fuel_vehicle_locked">Este carburante está asignado a un vehículo. Cámbialo o elimínalo primero.</string>
@@ -88,7 +88,10 @@
         <item quantity="many">+%1$d más</item>
     </plurals>
     <string name="vehicle_add">Añadir vehículo</string>
-    <string name="savings_vs_median">%1$s €/%2$s respecto a la mediana local (%3$s)</string>
+    <string name="savings_vs_median">%1$s €/%2$s respecto a la mediana %3$s (%4$s)</string>
+    <string name="savings_median_country">(del país)</string>
+    <string name="savings_median_route">(de la ruta)</string>
+    <string name="savings_median_within">(a %1$d km)</string>
     <string name="savings_vs_reference">%1$s €/%2$s respecto a tu precio de referencia (%3$s)</string>
     <string name="savings_positive">%1$s € de ahorro estimado (%2$s)</string>
     <string name="savings_negative">%1$s € de sobrecoste estimado (%2$s)</string>

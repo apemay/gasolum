@@ -35,7 +35,7 @@ class RefreshPricesUseCaseTest {
         override suspend fun referencePrice(
             station: Station,
             fuel: FuelType,
-            radiusMetres: Int,
+            source: PriceReferenceSource,
             minStations: Int,
         ): Int? = null
 

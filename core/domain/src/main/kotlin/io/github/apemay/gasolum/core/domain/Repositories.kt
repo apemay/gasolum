@@ -60,6 +60,18 @@ interface PriceSource {
     suspend fun fetch(request: PriceRequest = PriceRequest()): FetchOutcome
 }
 
+/** Where the comparison median for a station comes from. */
+sealed interface PriceReferenceSource {
+    /** Stations in the same country within a straight-line radius of the station. */
+    data class Radius(val radiusMetres: Int) : PriceReferenceSource
+
+    /** Stations on the route, identified by their station ids. */
+    data class Route(val stationIds: List<StationId>) : PriceReferenceSource
+
+    /** All stations of the same country. */
+    data object Country : PriceReferenceSource
+}
+
 interface StationRepository {
     suspend fun upsertAll(stations: List<Station>)
 
@@ -91,14 +103,15 @@ interface StationRepository {
     suspend fun priceTiers(countries: Set<Country>, fuel: FuelType): PriceTiers?
 
     /**
-     * Median price of the same fuel around a station, excluding the station
-     * itself. Returns null when fewer than [minStations] comparable stations
-     * exist, so the UI can avoid a misleading reference.
+     * Median of the stored official prices of the same fuel in the requested
+     * context, excluding the station itself. Personal discounts are not applied
+     * to this reference. Returns null when fewer than [minStations] comparable
+     * stations exist, so the UI can avoid a misleading reference.
      */
     suspend fun referencePrice(
         station: Station,
         fuel: FuelType,
-        radiusMetres: Int = 10_000,
+        source: PriceReferenceSource,
         minStations: Int = 5,
     ): Int?
 

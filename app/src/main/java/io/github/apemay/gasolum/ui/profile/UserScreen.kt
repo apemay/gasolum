@@ -59,6 +59,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.apemay.gasolum.R
 import io.github.apemay.gasolum.core.domain.FuelPrice
 import io.github.apemay.gasolum.core.domain.FuelType
+import io.github.apemay.gasolum.core.domain.PriceReferenceSource
 import io.github.apemay.gasolum.core.domain.PriceUnit
 import io.github.apemay.gasolum.core.domain.FavoriteLocation
 import io.github.apemay.gasolum.core.domain.FavoriteRoute
@@ -505,6 +506,7 @@ fun UserScreen(
                     selectedStation = null
                     favoriteRemoval.removeFavoriteStation(key)
                 },
+                referenceSource = PriceReferenceSource.Country,
                 onNavigate = {
                     navigator.openStation(
                         station.location,

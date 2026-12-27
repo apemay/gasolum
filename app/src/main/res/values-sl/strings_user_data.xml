@@ -24,7 +24,7 @@
     <string name="vehicle_tank_summary">Rezervoar %1$s %2$s</string>
     <string name="vehicle_usual_fill">Količina na tankanje (%1$s)</string>
     <string name="vehicle_reference">Referenčna cena (€/%1$s)</string>
-    <string name="vehicle_reference_hint">Neobvezno. Če pustiš prazno, se uporabi lokalna mediana.</string>
+    <string name="vehicle_reference_hint">Neobvezno. Če pustiš prazno, se uporabi mediana poti, polmera ali države glede na kontekst.</string>
     <string name="vehicle_error_name">Vnesi ime vozila.</string>
     <string name="vehicle_error_number">Preveri številske vrednosti.</string>
     <string name="fuel_vehicle_locked">To gorivo je dodeljeno vozilu. Najprej spremeni ali izbriši vozilo.</string>
@@ -89,7 +89,10 @@
         <item quantity="few">+%1$d več</item>
     </plurals>
     <string name="vehicle_add">Dodaj vozilo</string>
-    <string name="savings_vs_median">%1$s €/%2$s glede na lokalno mediano (%3$s)</string>
+    <string name="savings_vs_median">%1$s €/%2$s glede na mediano %3$s (%4$s)</string>
+    <string name="savings_median_country">(v državi)</string>
+    <string name="savings_median_route">(na poti)</string>
+    <string name="savings_median_within">(do %1$d km)</string>
     <string name="savings_vs_reference">%1$s €/%2$s glede na vašo referenčno ceno (%3$s)</string>
     <string name="savings_positive">%1$s € ocenjenega prihranka (%2$s)</string>
     <string name="savings_negative">%1$s € ocenjenih dodatnih stroškov (%2$s)</string>

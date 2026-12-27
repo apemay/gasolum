@@ -125,6 +125,7 @@ import io.github.apemay.gasolum.core.domain.favoriteLocationDisplayName
 import io.github.apemay.gasolum.core.domain.favoriteLocationId
 import io.github.apemay.gasolum.core.domain.officialName
 import io.github.apemay.gasolum.core.domain.OpenFilter
+import io.github.apemay.gasolum.core.domain.PriceReferenceSource
 import io.github.apemay.gasolum.core.domain.PriceUnit
 import io.github.apemay.gasolum.core.domain.Station
 import io.github.apemay.gasolum.core.domain.StationOpenState
@@ -704,6 +705,11 @@ fun HomeScreen(
                 onConfigureDiscount = {
                     selected = null
                     discountStation = station
+                },
+                referenceSource = if (state.center != null || state.userLocation != null) {
+                    PriceReferenceSource.Radius(state.radiusKm * 1000)
+                } else {
+                    PriceReferenceSource.Country
                 },
                 onDismiss = { selected = null },
             )

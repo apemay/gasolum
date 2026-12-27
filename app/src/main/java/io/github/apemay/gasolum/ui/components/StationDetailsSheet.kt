@@ -57,6 +57,7 @@ import io.github.apemay.gasolum.core.domain.VehicleProfile
 import io.github.apemay.gasolum.core.domain.defaultPriceUnit
 import io.github.apemay.gasolum.core.domain.GeoMath
 import io.github.apemay.gasolum.core.domain.GeoPoint
+import io.github.apemay.gasolum.core.domain.PriceReferenceSource
 import io.github.apemay.gasolum.core.domain.PriceUnit
 import io.github.apemay.gasolum.core.domain.Station
 import io.github.apemay.gasolum.core.domain.favoriteDisplayName
@@ -99,6 +100,7 @@ fun StationDetailsSheet(
     onConfigureDiscount: (() -> Unit)? = null,
     osmDetailsEnabled: Boolean = false,
     showBrandLogos: Boolean = true,
+    referenceSource: PriceReferenceSource = PriceReferenceSource.Country,
 ) {
     val now = remember { ZonedDateTime.now() }
     val opening = remember(station.openingHours, station.is24h, now.toLocalDate()) {
@@ -438,6 +440,7 @@ fun StationDetailsSheet(
                 station = station,
                 vehicle = activeVehicle,
                 fuel = comparisonFuel,
+                referenceSource = referenceSource,
             )
             PriceHistorySection(
                 station = station,
@@ -623,7 +626,10 @@ private fun ComparisonSection(
     station: Station,
     vehicle: VehicleProfile?,
     fuel: FuelType,
+    referenceSource: PriceReferenceSource,
 ) {
+    // Callers pass the station projected with the user's discounts, so this is
+    // the final price. The repository median uses stored official prices.
     val price = station.priceOf(fuel) ?: return
     val stationRepository: StationRepository = remember { GlobalContext.get().get() }
     val reference by produceState<Int?>(
@@ -632,9 +638,10 @@ private fun ComparisonSection(
         fuel,
         vehicle?.id,
         vehicle?.referencePriceMillesimal,
+        referenceSource,
     ) {
         value = vehicle?.referencePriceMillesimal ?: runCatching {
-            stationRepository.referencePrice(station, fuel)
+            stationRepository.referencePrice(station, fuel, referenceSource)
         }.getOrNull()
     }
     val referencePrice = reference ?: return
@@ -656,10 +663,19 @@ private fun ComparisonSection(
             priceText(referencePrice, price.unit),
         )
     } else {
+        val medianScope = when (referenceSource) {
+            is PriceReferenceSource.Radius -> stringResource(
+                R.string.savings_median_within,
+                referenceSource.radiusMetres / 1000,
+            )
+            is PriceReferenceSource.Route -> stringResource(R.string.savings_median_route)
+            PriceReferenceSource.Country -> stringResource(R.string.savings_median_country)
+        }
         stringResource(
             R.string.savings_vs_median,
             signedPrice(difference),
             fuelUnitSuffix(price.unit),
+            medianScope,
             priceText(referencePrice, price.unit),
         )
     }
