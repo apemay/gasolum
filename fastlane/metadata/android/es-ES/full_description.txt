@@ -11,7 +11,7 @@ Gasolum muestra los precios oficiales de carburante de España (MITECO), Francia
 • Servicios opcionales de OpenStreetMap en las estaciones: aseos, tienda, lavado, aire, agua y acceso para autocaravanas.
 • Rutas sin conexión con BRouter una vez cacheados los segmentos necesarios. La búsqueda de municipios y gasolineras funciona sin conexión; la de calles requiere el índice opcional de calles sin conexión. Las teselas del mapa y los precios oficiales actualizados siguen necesitando conexión.
 • Escalas de color por país o entre los países seleccionados, con leyenda del mapa y carburante alternativo.
-• Precios finales opcionales como bocadillos compactos de color unidos a los pines del mapa, marcador permanente de la ubicación actual y logotipos de marcas reconocidas (se pueden ocultar en Ajustes).
+• Precios finales opcionales dentro de los pines, filtro rápido de precio máximo, marcador permanente de la ubicación actual y logotipos de marcas reconocidas (se pueden ocultar en Ajustes).
 • Compatible con el navegador que ya usas: OsmAnd, Organic Maps, Google Maps, Waze…, incluida la ruta con parada.
 • Mapa MapLibre con estilos libres basados en OpenStreetMap e imágenes satelitales opcionales.
 • Interfaz en inglés, español, francés, croata, italiano, portugués y esloveno.

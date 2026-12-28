@@ -1,0 +1,7 @@
+Versione 1.2.0
+
+• Anteprima percorso con tracciato base e deviazione, cache locale e opzioni di evitamento.
+• Prezzi facoltativi nei pin, filtro rapido del prezzo massimo e pin selezionati sopra i gruppi.
+• Scheda stazione più rapida e compatta, impostazioni rifinite ed età dei prezzi automatiche.
+• Avviso per percorsi lunghi e calcolo delle deviazioni adattato al dispositivo.
+• Passaggio mappa/elenco e cursore del prezzo più fluidi.

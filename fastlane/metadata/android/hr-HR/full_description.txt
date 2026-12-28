@@ -11,7 +11,7 @@ Gasolum prikazuje službene cijene goriva u Španjolskoj (MITECO), Francuskoj (R
 • Opcionalne usluge OpenStreetMap na postajama: toaleti, trgovina, pranje, zrak, voda i pristup za kampere.
 • Izračun ruta izvan mreže s BRouterom nakon što se potrebni cestovni segmenti spreme u predmemoriju. Pretraga gradova i postaja radi izvan mreže; pretraga ulica treba opcionalni indeks ulica izvan mreže. Pločice karte i svježe službene cijene i dalje trebaju vezu.
 • Ljestvice boja po zemljama ili među odabranim zemljama, s legendom karte i rezervnim gorivom.
-• Neobvezne konačne cijene kao kompaktni obojeni mjehurići povezani s oznakama na karti, trajna oznaka trenutne lokacije i logotipi prepoznatih marki (mogu se sakriti u postavkama).
+• Neobvezne konačne cijene unutar oznaka, brzi filtar najveće cijene, trajna oznaka trenutne lokacije i logotipi prepoznatih marki (mogu se sakriti u postavkama).
 • Kompatibilno s navigacijskom aplikacijom koju već koristiš: OsmAnd, Organic Maps, Google Maps, Waze…, uključujući rute sa zaustavljanjem.
 • Karta MapLibre s besplatnim stilovima OpenStreetMap i opcionalnim satelitskim snimkama.
 • Sučelje na engleskom, španjolskom, francuskom, hrvatskom, talijanskom, portugalskom i slovenskom.

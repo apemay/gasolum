@@ -1,0 +1,7 @@
+Različica 1.2.0
+
+• Predogled poti z osnovno potjo in obvozom, lokalni predpomnilnik in možnosti izogibanja.
+• Izbirne cene v oznakah, hitri filter najvišje cene in izbrane oznake nad skupinami.
+• Hitrejša in kompaktnejša kartica postaje, izboljšane nastavitve in samodejne starosti cen.
+• Opozorilo za dolge poti in izračun obvozov prilagojen napravi.
+• Bolj tekoče preklapljanje zemljevid/seznam in filtra cene.

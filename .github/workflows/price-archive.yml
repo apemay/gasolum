@@ -2,8 +2,8 @@ name: Price archive
 
 on:
   schedule:
-    # Daily, after the European sources have published the new day's prices.
-    - cron: '23 4 * * *'
+    # Twice a day, after the European sources publish the new day's prices.
+    - cron: '23 4,16 * * *'
   workflow_dispatch:
 
 permissions:

@@ -1,0 +1,7 @@
+Verzija 1.2.0
+
+• Pregled rute s osnovnom rutom i obilaskom, lokalni spremnik i opcije izbjegavanja.
+• Neobvezne cijene u oznakama, brzi filtar najveće cijene i odabrane oznake iznad grupa.
+• Brža i kompaktnija kartica postaje, dotjerane postavke i automatska starost cijena.
+• Upozorenje za duge rute i izračun obilazaka prilagođen uređaju.
+• Fluidnije prebacivanje karte/popisa i filtra cijene.

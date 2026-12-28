@@ -1,7 +1,7 @@
 # Publishing Gasolum
 
-This document collects the steps to produce a signed release and to submit the
-app to F-Droid and IzzyOnDroid.
+This document collects the steps to produce a signed release and, when the
+project is eligible, to submit the app to F-Droid.
 
 The repository is public at <https://github.com/apemay/gasolum> and was made
 public on **2026-12-13**. The default integration branch is `develop`; releases
@@ -13,7 +13,7 @@ are merged into `main` and tagged.
 published tag to the `versionCode` in that tag, so **never reuse a
 `versionCode`** and bump both values before tagging.
 
-Current release target: **1.1.0** (`versionCode 5`).
+Current release target: **1.2.0** (`versionCode 6`).
 
 ## 2. Release keystore (once)
 
@@ -58,17 +58,15 @@ Before tagging:
 - The optional `price-archive` branch exists if the archive fallback is meant to
   be live. Run the Price archive workflow once after the branch is pushed; until
   then the app falls back to the official feeds.
-- Store screenshots in `fastlane` are currently from **1.0.0**. Update them when
-  official screenshots for the new map legend, brand logos and current-location
-  marker are available.
+- Store screenshots in `fastlane` are current for **1.2.0**.
 
 ## 3b. GitHub Actions release
 
-`.github/workflows/release.yml` runs when a tag such as `v1.1.0` is pushed. It
+`.github/workflows/release.yml` runs when a tag such as `v1.2.0` is pushed. It
 tests, lints, signs and publishes a GitHub Release with:
 
-- `gasolum-1.1.0.apk`
-- `gasolum-1.1.0.apk.sha256`
+- `gasolum-1.2.0.apk`
+- `gasolum-1.2.0.apk.sha256`
 
 Add these **Actions secrets** before pushing the tag:
 
@@ -88,7 +86,7 @@ release body is read from
 ```sh
 git checkout main
 git merge --no-ff develop
-git tag -a v1.1.0 -m "Gasolum 1.1.0"
+git tag -a v1.2.0 -m "Gasolum 1.2.0"
 git push origin main --follow-tags
 ```
 
@@ -113,8 +111,8 @@ repository documents only the build facts. Key details:
 
 - Metadata path in `fdroiddata`: `metadata/io.github.apemay.gasolum.yml`.
 - Category: `Navigation` (F-Droid does not have a `Travel & Local` category).
-- Builds run from the repository root with `gradle: - yes` and tags `v1.0.0`
-  and `v1.1.0`; **there is no `subdir`**, and the buildserver needs JDK 21 and
+- Builds run from the repository root with `gradle: - yes` and tags `v1.0.0`,
+  `v1.1.0` and `v1.2.0`; **there is no `subdir`**, and the buildserver needs JDK 21 and
   Android SDK 36.
 - `AutoUpdateMode: Version` and `UpdateCheckMode: Tags` are set.
 - The F-Droid server uses its own signing key; no keystore is needed in metadata.
@@ -154,15 +152,7 @@ If `fdroidserver` is available locally, run:
 fdroid lint io.github.apemay.gasolum
 ```
 
-## 6. IzzyOnDroid
-
-IzzyOnDroid hosts the APK signed by this project (limit: 30 MB per APK). Open an
-app request at
-<https://codeberg.org/IzzyOnDroid/repodata/issues/new/choose> after the GitHub
-release exists and use the maintainer-private request text. Fastlane metadata is
-already included for all seven languages.
-
-## 7. Reproducible builds (optional but recommended)
+## 6. Reproducible builds (optional but recommended)
 
 The project does not enable baseline profiles, `vcsInfo` or native symbol
 stripping changes. If reproducible builds are pursued:

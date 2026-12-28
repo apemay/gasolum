@@ -255,7 +255,7 @@
     <string name="settings_interval_hint">Intervallo di aggiornamento automatico (in minuti)</string>
     <string name="onboarding_country_required">Scegli almeno un paese per continuare.</string>
     <string name="about_acknowledgements">Ringraziamenti</string>
-    <string name="about_acknowledgements_body">Grazie a chi contribuisce a OpenStreetMap, OpenFreeMap, MapLibre, BRouter e Photon, alle comunità di F-Droid e IzzyOnDroid, a chi traduce e a chi segnala bug o prova l’app.</string>
+    <string name="about_acknowledgements_body">Grazie a chi contribuisce a OpenStreetMap, OpenFreeMap, MapLibre, BRouter e Photon, alla comunità di F-Droid, a chi traduce e a chi segnala bug o prova l’app.</string>
     <string name="settings_advanced_save_on_close">Le modifiche vengono salvate alla chiusura di questa finestra.</string>
     <string name="settings_map_style_section">Stile della mappa</string>
     <string name="settings_map_style_section_hint">Definisce i colori e i livelli della mappa. Non influisce su distributori o prezzi. Lascialo vuoto per usare lo stile predefinito dell’app.</string>

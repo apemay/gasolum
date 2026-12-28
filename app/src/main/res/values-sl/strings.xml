@@ -255,7 +255,7 @@
     <string name="settings_interval_hint">Interval samodejnega posodabljanja (v minutah)</string>
     <string name="onboarding_country_required">Za nadaljevanje izberi vsaj eno državo.</string>
     <string name="about_acknowledgements">Zahvale</string>
-    <string name="about_acknowledgements_body">Zahvala sodelujočim pri OpenStreetMap, OpenFreeMap, MapLibre, BRouter in Photon, skupnostma F-Droid in IzzyOnDroid, prevajalcem ter vsem, ki prijavljajo napake ali preizkušajo aplikacijo.</string>
+    <string name="about_acknowledgements_body">Zahvala sodelujočim pri OpenStreetMap, OpenFreeMap, MapLibre, BRouter in Photon, skupnosti F-Droid, prevajalcem ter vsem, ki prijavljajo napake ali preizkušajo aplikacijo.</string>
     <string name="settings_advanced_save_on_close">Spremembe se shranijo, ko zapreš to okno.</string>
     <string name="settings_map_style_section">Slog zemljevida</string>
     <string name="settings_map_style_section_hint">Določa barve in plasti zemljevida. Ne vpliva na postaje ali cene. Pusti prazno za uporabo privzetega sloga aplikacije.</string>

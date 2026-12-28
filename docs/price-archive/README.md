@@ -4,7 +4,7 @@ This is a **data-only** branch. It contains no application code.
 
 It is an optional fallback for Gasolum when an official price feed fails or
 returns an empty response. The app always tries the official source first.
-The branch is updated once a day by GitHub Actions.
+The branch is updated every 12 hours by GitHub Actions.
 
 ## What is included
 
