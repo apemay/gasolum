@@ -8,6 +8,7 @@ package io.github.apemay.gasolum.data.archive
 
 import io.github.apemay.gasolum.core.domain.Country
 import io.github.apemay.gasolum.core.domain.DataFreshness
+import io.github.apemay.gasolum.core.domain.FetchOrigin
 import io.github.apemay.gasolum.core.domain.FetchOutcome
 import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.core.parsers.PriceArchiveCodec
@@ -58,9 +59,17 @@ class PriceArchiveClient(
         if (stations.isEmpty()) return null
         val generated = parseInstant(entry.generatedAt) ?: Clock.System.now()
         val source = entry.sourceUpdatedAt?.let(::parseInstant)
+        // Prefer the newest official price date recorded by the archive. Older
+        // archives may still have a generation-time value in verifiedAt.
+        val verified = source ?: entry.verifiedAt?.let(::parseInstant) ?: generated
         return FetchOutcome.Fetched(
             stations = stations,
-            freshness = DataFreshness(fetchedAt = generated, officialUpdatedAt = source),
+            freshness = DataFreshness(
+                fetchedAt = generated,
+                officialUpdatedAt = source,
+                verifiedAt = verified,
+            ),
+            origin = FetchOrigin.ARCHIVE,
         )
     }
 

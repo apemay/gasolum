@@ -11,7 +11,6 @@
     <string name="vehicle_cancel">Cancel</string>
     <string name="vehicle_save">Save</string>
     <string name="vehicle_active">Active</string>
-    <string name="vehicle_activate">Use this vehicle</string>
     <string name="vehicle_name">Name</string>
     <string name="vehicle_default_name">My vehicle</string>
     <string name="vehicle_fuel">Fuel</string>
@@ -24,7 +23,7 @@
     <string name="vehicle_tank_summary">Tank %1$s %2$s</string>
     <string name="vehicle_usual_fill">Amount per refuel (%1$s)</string>
     <string name="vehicle_reference">Reference price (€/%1$s)</string>
-    <string name="vehicle_reference_hint">Optional. If empty, the local median is used.</string>
+    <string name="vehicle_reference_hint">Optional. If empty, the median for the current route, radius or country is used.</string>
     <string name="vehicle_error_name">Enter a name for the vehicle.</string>
     <string name="vehicle_error_number">Check the numeric values.</string>
     <string name="fuel_vehicle_locked">This fuel is assigned to a vehicle. Change or delete the vehicle first.</string>
@@ -40,7 +39,6 @@
     <string name="refuel_price_invalid">Enter a valid price.</string>
     <string name="refuel_cancel">Cancel</string>
     <string name="refuel_save">Save refuelling</string>
-    <string name="refuel_all_vehicles">All</string>
     <string name="refuel_empty">You have not logged any refuelling yet.</string>
     <string name="refuel_empty_hint">Add one from a station’s details sheet.</string>
     <string name="refuel_total_spent">Total spent</string>
@@ -82,8 +80,15 @@
     <string name="vehicles_title">My vehicles</string>
     <string name="vehicles_hint">The active vehicle sets the app’s main fuel and is used for route and savings calculations.</string>
     <string name="vehicles_manage">Manage</string>
+    <plurals name="vehicles_more">
+        <item quantity="one">+%1$d more</item>
+        <item quantity="other">+%1$d more</item>
+    </plurals>
     <string name="vehicle_add">Add vehicle</string>
-    <string name="savings_vs_median">%1$s €/%2$s against the local median (%3$s)</string>
+    <string name="savings_vs_median">%1$s €/%2$s against the median %3$s (%4$s)</string>
+    <string name="savings_median_country">(country-wide)</string>
+    <string name="savings_median_route">(on the route)</string>
+    <string name="savings_median_within">(within %1$d km)</string>
     <string name="savings_vs_reference">%1$s €/%2$s against your reference price (%3$s)</string>
     <string name="savings_positive">%1$s € estimated saving (%2$s)</string>
     <string name="savings_negative">%1$s € estimated extra cost (%2$s)</string>

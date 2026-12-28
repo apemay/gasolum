@@ -29,6 +29,7 @@ import io.github.apemay.gasolum.core.domain.stationOpening
 import io.github.apemay.gasolum.core.domain.SnapshotStore
 import io.github.apemay.gasolum.core.domain.Station
 import io.github.apemay.gasolum.core.domain.StationRepository
+import io.github.apemay.gasolum.core.domain.routing.RoutingPreferences
 import io.github.apemay.gasolum.data.location.AndroidLocationProvider
 import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
 import io.github.apemay.gasolum.data.network.ConnectivityChecker
@@ -67,8 +68,7 @@ data class HomeUiState(
     val priceRefresh: PriceRefreshUiState = PriceRefreshUiState(),
     val updatedStations: Int = 0,
     val updatedPrices: Int = 0,
-    val freshnessAgeMinutes: Long? = null,
-    val freshnessIsOfficial: Boolean = false,
+    val verifiedAtMillisByCountry: Map<Country, Long?> = emptyMap(),
     val searchQuery: String = "",
     val searchResults: List<PlaceResult> = emptyList(),
     val searching: Boolean = false,
@@ -77,6 +77,7 @@ data class HomeUiState(
     val routeRadiusKm: Int = 5,
     val routeMaxDetourMinutes: Int = 5,
     val routeDetourCount: Int = 25,
+    val routingPreferences: RoutingPreferences = RoutingPreferences(),
     val hideOverLimitStations: Boolean = false,
     val favoriteStations: Set<String> = emptySet(),
     val favoriteStationNames: Map<String, String> = emptyMap(),
@@ -89,6 +90,7 @@ data class HomeUiState(
     val osmFacilitiesEnabled: Boolean = false,
     val priceRankingAllCountries: Boolean = false,
     val showMapPrices: Boolean = false,
+    val mapPriceFilterFraction: Float = 1f,
     val showBrandLogos: Boolean = true,
     val discountsEnabled: Boolean = false,
     val discountRules: List<DiscountRule> = emptyList(),
@@ -219,6 +221,12 @@ class HomeViewModel(
 
     fun setRouteDetourCount(count: Int) {
         viewModelScope.launch { settingsRepository.update { it.copy(routeDetourCount = count) } }
+    }
+
+    fun setRoutingPreferences(preferences: RoutingPreferences) {
+        viewModelScope.launch {
+            settingsRepository.update { it.copy(routingPreferences = preferences) }
+        }
     }
 
     fun setHideOverLimit(enabled: Boolean) {
@@ -517,6 +525,7 @@ class HomeViewModel(
                         routeRadiusKm = settings.routeRadiusKm,
                         routeMaxDetourMinutes = settings.routeMaxDetourMinutes,
                         routeDetourCount = settings.routeDetourCount,
+                        routingPreferences = settings.routingPreferences,
                         hideOverLimitStations = settings.hideOverLimitStations,
                         favoriteStations = settings.favoriteStations,
                         favoriteStationNames = settings.favoriteStationNames,
@@ -527,6 +536,7 @@ class HomeViewModel(
                         osmFacilitiesEnabled = settings.osmFacilitiesEnabled,
                         priceRankingAllCountries = settings.priceRankingAllCountries,
                         showMapPrices = settings.showMapPrices,
+                        mapPriceFilterFraction = settings.mapPriceFilterFraction,
                         showBrandLogos = settings.showBrandLogos,
                         discountsEnabled = settings.discountsEnabled,
                         discountRules = settings.discountRules,
@@ -564,11 +574,14 @@ class HomeViewModel(
         val now = kotlin.time.Clock.System.now()
         val stale = settings.countries.any { country ->
             val snapshot = snapshots.get(country)
-            val timestamp = snapshot?.officialUpdatedAt ?: snapshot?.fetchedAt
+            val timestamp = snapshot?.lastAttemptAt
             val ageMinutes = timestamp?.let { (now - it).inWholeMinutes }
             // A zero-station snapshot comes from a bad upstream response and
-            // must never prevent the next automatic retry.
-            snapshot == null || snapshot.stationCount == 0 ||
+            // must never prevent the next automatic retry. Snapshots from
+            // before attempt timestamps were stored are refreshed once, but
+            // retries are then limited by the configured interval even when
+            // the last attempt failed.
+            snapshot == null || snapshot.stationCount == 0 || snapshot.lastAttemptAt == null ||
                 ageMinutes == null || ageMinutes >= settings.refreshIntervalMinutes
         }
         if (!stale) return
@@ -695,23 +708,21 @@ class HomeViewModel(
                         }
                     }
                 }
-                val snapshot = current.countries.mapNotNull { snapshots.get(it) }
-                    .maxByOrNull { it.officialUpdatedAt ?: it.fetchedAt }
+                val verifiedAtByCountry = current.countries.associateWith { country ->
+                    snapshots.get(country)?.verifiedAt?.toEpochMilliseconds()
+                }
                 LoadedList(
                     stations = sorted,
                     tiers = tiersByCountry,
-                    timestamp = snapshot?.officialUpdatedAt ?: snapshot?.fetchedAt,
-                    official = snapshot?.officialUpdatedAt != null,
+                    verifiedAtByCountry = verifiedAtByCountry,
                 )
             }
             if (!isActive || generation != loadGeneration) return@launch
-            val ageMinutes = loaded.timestamp?.let { (kotlin.time.Clock.System.now() - it).inWholeMinutes }
             _state.update {
                 it.copy(
                     stations = loaded.stations,
                     priceTiersByCountry = loaded.tiers,
-                    freshnessAgeMinutes = ageMinutes,
-                    freshnessIsOfficial = loaded.official,
+                    verifiedAtMillisByCountry = loaded.verifiedAtByCountry,
                 )
             }
         }
@@ -720,8 +731,7 @@ class HomeViewModel(
     private data class LoadedList(
         val stations: List<Station>,
         val tiers: Map<Country, Map<FuelType, PriceTiers?>>,
-        val timestamp: kotlin.time.Instant?,
-        val official: Boolean,
+        val verifiedAtByCountry: Map<Country, Long?>,
     )
 
     private companion object {

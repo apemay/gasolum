@@ -25,8 +25,10 @@ class CalculateDetoursTest {
 
     private class FakeEngine : RoutingEngine {
         var calls = 0
+        val requests = mutableListOf<RouteRequest>()
         override suspend fun route(request: RouteRequest): RoutingOutcome {
             calls++
+            requests += request
             val points = listOfNotNull(request.origin, request.via, request.destination)
             val distance = points.zipWithNext().sumOf { (a, b) ->
                 GeoMath.distanceMetres(a, b).toInt()
@@ -35,7 +37,7 @@ class CalculateDetoursTest {
                 RouteResult(
                     distanceMetres = distance,
                     timeSeconds = distance / 25,
-                    geometry = listOf(request.origin, request.destination),
+                    geometry = points,
                 ),
             )
         }
@@ -90,6 +92,54 @@ class CalculateDetoursTest {
         assertTrue(outcome.results.all { it.detourTimeSeconds >= 0 })
         assertEquals(1400, outcome.results[0].priceMillesimal)
         assertEquals(1500, outcome.results[1].priceMillesimal)
+        assertTrue(
+            outcome.results.all {
+                it.routeGeometry.first() == madrid && it.routeGeometry.last() == guadalajara
+            },
+        )
+    }
+
+    @Test
+    fun `routing preferences reach the base route and every detour`() = runBlocking {
+        val preferences = RoutingPreferences(
+            avoidTolls = true,
+            avoidMotorways = true,
+            avoidTrunk = true,
+            avoidUnpaved = true,
+            avoidFerries = true,
+        )
+        val engine = FakeEngine()
+        val useCase = CalculateDetoursUseCase(engine, parallelism = 2)
+        val station = station(40.52, -3.43, 1500)
+        val config = DetourConfig(
+            maxRadiusMetres = 20_000,
+            maxDetourMinutes = 30,
+            routingPreferences = preferences,
+        )
+
+        useCase.calculate(madrid, guadalajara, listOf(station), FuelType.DIESEL_A, config)
+
+        assertTrue(engine.requests.size >= 2)
+        assertTrue(engine.requests.all { it.preferences == preferences })
+    }
+
+    @Test
+    fun `changing routing preferences invalidates the session cache`() = runBlocking {
+        val engine = FakeEngine()
+        val useCase = CalculateDetoursUseCase(engine, parallelism = 2)
+        val station = station(40.52, -3.43, 1500)
+
+        useCase.calculate(madrid, guadalajara, listOf(station), FuelType.DIESEL_A)
+        val afterDefault = engine.calls
+        useCase.calculate(
+            madrid,
+            guadalajara,
+            listOf(station),
+            FuelType.DIESEL_A,
+            DetourConfig(routingPreferences = RoutingPreferences(avoidTolls = true)),
+        )
+
+        assertTrue(engine.calls > afterDefault)
     }
 
     @Test

@@ -1,6 +1,6 @@
 # GitHub Actions release setup
 
-The release workflow runs when a tag like `v1.1.0` is pushed. It builds,
+The release workflow runs when a tag like `v1.2.0` is pushed. It builds,
 tests, lints, signs and attaches the APK to a GitHub Release. Before publishing,
 it verifies that the APK contains the dynamic
 `Gasolum/<versionName> (+https://github.com/apemay/gasolum)` User-Agent. The
@@ -23,15 +23,15 @@ Never commit the keystore or `keystore.properties`.
 Manual release alternative: build locally, create the tag/release in GitHub and
 upload `gasolum-<version>.apk` plus its `.sha256` file.
 
-For 1.1.0 the release notes are in
-`fastlane/metadata/android/en-US/changelogs/5.txt`. The F-Droid and
-IzzyOnDroid inclusion texts and metadata are maintainer-private material kept
-outside this public repository.
+For 1.2.0 the release notes are in
+`fastlane/metadata/android/en-US/changelogs/6.txt`. The F-Droid inclusion texts
+and metadata are maintainer-private material kept outside this public
+repository.
 
 
 ## Price archive workflow
 
-`price-archive.yml` updates the public **price-archive** branch once a day and
+`price-archive.yml` updates the public **price-archive** branch every 12 hours and
 can be run manually. It mirrors only sources with clear redistribution terms
 (Spain, France and Italy), writes a per-country latest snapshot plus rolling
 30-day per-fuel history files, and validates that the official feeds contain a
@@ -51,3 +51,18 @@ that their payloads are non-empty and recent, and fails only after a source has
 failed on two consecutive UTC days. A failed run triggers GitHub's normal
 failed-workflow email if email notifications are enabled; no SMTP secret is
 needed. Details and limitations are in `docs/healthcheck.md`.
+
+## Why the archive and healthcheck are separate
+
+`price-archive` writes the optional fallback for Spain, France and Italy using
+the app's Kotlin parsers. It has to fail fast rather than publish an incomplete
+snapshot. `source-healthcheck` is read-only, checks all six official sources
+with an independent Python implementation, validates the official dates and
+only raises a workflow failure after two consecutive UTC days.
+
+They intentionally remain separate. There is some duplicate HTTP traffic for
+Spain, France and Italy, but that independent check is useful: a parser or API
+change that the archive tool accepts should still be noticed. Merging the
+workflows would not remove the duplicate downloads unless the healthcheck logic
+were moved into the archive tool, and it would mix two different failure
+policies.

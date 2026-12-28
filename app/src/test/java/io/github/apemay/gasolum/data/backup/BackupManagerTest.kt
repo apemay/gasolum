@@ -21,6 +21,7 @@ import io.github.apemay.gasolum.core.domain.RefuelEntry
 import io.github.apemay.gasolum.core.domain.SettingsRepository
 import io.github.apemay.gasolum.core.domain.ThemeMode
 import io.github.apemay.gasolum.core.domain.VehicleProfile
+import io.github.apemay.gasolum.core.domain.routing.RoutingPreferences
 import io.github.apemay.gasolum.data.navigation.MapViewMode
 import io.github.apemay.gasolum.data.navigation.MapViewport
 import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
@@ -90,12 +91,22 @@ class BackupManagerTest {
             routeRadiusKm = 10,
             routeMaxDetourMinutes = 15,
             routeDetourCount = 25,
+            routingPreferences = RoutingPreferences(
+                avoidTolls = true,
+                avoidMotorways = true,
+                avoidTrunk = true,
+                avoidUnpaved = true,
+                avoidFerries = true,
+            ),
             hideUnreachableStations = false,
             hideOverLimitStations = true,
             mapTheme = MapTheme.NIGHT,
             priceRankingAllCountries = true,
             showMapPrices = true,
+            mapPriceFilterFraction = 0.42f,
+            routePriceFilterFraction = 0.73f,
             showBrandLogos = false,
+            showLongRouteWarning = false,
             vehicles = listOf(
                 VehicleProfile(
                     id = "vehicle-1",
@@ -193,6 +204,41 @@ class BackupManagerTest {
         assertEquals(12.0, restoredNavigation.mapViews[MapViewMode.NEARBY]?.zoom)
         assertEquals(GeoPoint(42.24, -8.72), restoredNavigation.mapViews[MapViewMode.ROUTE]?.center)
         assertEquals(9.0, restoredNavigation.mapViews[MapViewMode.ROUTE]?.zoom)
+    }
+
+
+    @Test
+    fun onboardingRestoreCanKeepOnboardingOpen() = runBlocking {
+        val sourceSettingsRepository = FakeSettingsRepository(
+            AppSettings(
+                countries = setOf(Country.ES),
+                fuels = listOf(FuelType.DIESEL_A),
+                onboardingDone = true,
+            ),
+        )
+        val sourceManager = BackupManager(
+            context,
+            sourceSettingsRepository,
+            navigation,
+            FakeRefuelRepository(emptyList()),
+        )
+        val file = File(context.cacheDir, "gasolum-onboarding-backup.json")
+        val uri = Uri.fromFile(file)
+        sourceManager.export(uri).getOrThrow()
+
+        val targetSettingsRepository = FakeSettingsRepository(AppSettings())
+        val targetManager = BackupManager(
+            context,
+            targetSettingsRepository,
+            navigation,
+            FakeRefuelRepository(emptyList()),
+        )
+        val restored = targetManager.restore(uri, onboardingDoneOverride = false).getOrThrow()
+
+        assertFalse(restored.onboardingDone)
+        assertFalse(targetSettingsRepository.current().onboardingDone)
+        assertEquals(setOf(Country.ES), restored.countries)
+        assertEquals(listOf(FuelType.DIESEL_A), restored.fuels)
     }
 
     @Test

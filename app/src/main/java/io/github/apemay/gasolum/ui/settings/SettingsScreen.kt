@@ -29,7 +29,10 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -42,7 +45,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -65,7 +68,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.window.Dialog
@@ -77,10 +82,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.apemay.gasolum.BuildConfig
 import io.github.apemay.gasolum.R
 import io.github.apemay.gasolum.core.parsers.PriceEndpoints
+import io.github.apemay.gasolum.ui.components.AnimatedGasolumLogo
 import io.github.apemay.gasolum.ui.components.SupportLinkCard
 import io.github.apemay.gasolum.core.domain.AppSettings
 import io.github.apemay.gasolum.core.domain.Country
+import io.github.apemay.gasolum.core.domain.FetchOrigin
 import io.github.apemay.gasolum.core.domain.FuelType
+import io.github.apemay.gasolum.core.domain.SourceAttemptResult
 import io.github.apemay.gasolum.core.domain.MapTheme
 import io.github.apemay.gasolum.core.domain.ThemeMode
 import io.github.apemay.gasolum.ui.components.BackButton
@@ -90,6 +98,8 @@ import io.github.apemay.gasolum.ui.formatDate
 import io.github.apemay.gasolum.ui.formatDateTime
 
 private data class LanguageOption(val tag: String?, val label: String)
+
+private val SettingsCardItemPadding = 12.dp
 
 @Composable
 fun SettingsScreen(
@@ -107,6 +117,7 @@ fun SettingsScreen(
     val state by viewModel.state.collectAsState()
     var showLanguage by remember { mutableStateOf(false) }
     var showAdvanced by remember { mutableStateOf(false) }
+    var showSourceStatus by remember { mutableStateOf(false) }
     val createBackupLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
     ) { uri -> uri?.let(viewModel::createBackup) }
@@ -161,19 +172,21 @@ fun SettingsScreen(
                 onClick = { showLanguage = true },
             )
             SettingDivider()
-            RowLabel(stringResource(R.string.settings_theme))
-            SegmentedRow(
-                options = listOf(
-                    ThemeMode.SYSTEM.name to stringResource(R.string.theme_system),
-                    ThemeMode.LIGHT.name to stringResource(R.string.theme_light),
-                    ThemeMode.DARK.name to stringResource(R.string.theme_dark),
-                ),
-                selected = state.settings.themeMode.name,
-                onSelect = { mode -> ThemeMode.entries.firstOrNull { it.name == mode }?.let(viewModel::setTheme) },
-            )
+            SettingGroup {
+                SettingsRowLabel(stringResource(R.string.settings_theme))
+                SettingsSegmentedRow(
+                    options = listOf(
+                        ThemeMode.SYSTEM.name to stringResource(R.string.theme_system),
+                        ThemeMode.LIGHT.name to stringResource(R.string.theme_light),
+                        ThemeMode.DARK.name to stringResource(R.string.theme_dark),
+                    ),
+                    selected = state.settings.themeMode.name,
+                    onSelect = { mode -> ThemeMode.entries.firstOrNull { it.name == mode }?.let(viewModel::setTheme) },
+                )
+            }
             SettingDivider()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                SwitchRow(
+                SettingsSwitchRow(
                     title = stringResource(R.string.settings_dynamic_colors),
                     summary = stringResource(R.string.settings_dynamic_colors_summary),
                     checked = state.settings.useDynamicColor,
@@ -183,50 +196,54 @@ fun SettingsScreen(
         }
 
         Section(stringResource(R.string.settings_section_maps)) {
-            RowLabel(stringResource(R.string.settings_map_theme))
-            SegmentedRow(
-                options = listOf(
-                    MapTheme.AUTO.name to stringResource(R.string.map_theme_auto),
-                    MapTheme.SYSTEM.name to stringResource(R.string.map_theme_system),
-                    MapTheme.DAY.name to stringResource(R.string.map_theme_light),
-                    MapTheme.NIGHT.name to stringResource(R.string.map_theme_dark),
-                ),
-                selected = state.settings.mapTheme.name,
-                onSelect = { value ->
-                    MapTheme.entries.firstOrNull { it.name == value }?.let(viewModel::setMapTheme)
-                },
-            )
-            Text(
-                text = stringResource(R.string.settings_map_theme_hint),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
+            SettingGroup {
+                SettingsRowLabel(stringResource(R.string.settings_map_theme))
+                SettingsSegmentedRow(
+                    options = listOf(
+                        MapTheme.AUTO.name to stringResource(R.string.map_theme_auto),
+                        MapTheme.SYSTEM.name to stringResource(R.string.map_theme_system),
+                        MapTheme.DAY.name to stringResource(R.string.map_theme_light),
+                        MapTheme.NIGHT.name to stringResource(R.string.map_theme_dark),
+                    ),
+                    selected = state.settings.mapTheme.name,
+                    onSelect = { value ->
+                        MapTheme.entries.firstOrNull { it.name == value }?.let(viewModel::setMapTheme)
+                    },
+                )
+                Text(
+                    text = stringResource(R.string.settings_map_theme_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
             SettingDivider()
-            RowLabel(stringResource(R.string.settings_price_ranking_all))
-            SegmentedRow(
-                options = listOf(
-                    "COUNTRY" to stringResource(R.string.settings_price_ranking_per_country),
-                    "ALL" to stringResource(R.string.settings_price_ranking_all_countries),
-                ),
-                selected = if (state.settings.priceRankingAllCountries) "ALL" else "COUNTRY",
-                onSelect = { value ->
-                    viewModel.setPriceRankingAllCountries(value == "ALL")
-                },
-            )
-            Text(
-                text = stringResource(R.string.settings_price_ranking_all_summary),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
+            SettingGroup {
+                SettingsRowLabel(stringResource(R.string.settings_price_ranking_all))
+                SettingsSegmentedRow(
+                    options = listOf(
+                        "COUNTRY" to stringResource(R.string.settings_price_ranking_per_country),
+                        "ALL" to stringResource(R.string.settings_price_ranking_all_countries),
+                    ),
+                    selected = if (state.settings.priceRankingAllCountries) "ALL" else "COUNTRY",
+                    onSelect = { value ->
+                        viewModel.setPriceRankingAllCountries(value == "ALL")
+                    },
+                )
+                Text(
+                    text = stringResource(R.string.settings_price_ranking_all_summary),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
             SettingDivider()
-            SwitchRow(
+            SettingsSwitchRow(
                 title = stringResource(R.string.settings_show_map_prices),
                 summary = stringResource(R.string.settings_show_map_prices_summary),
                 checked = state.settings.showMapPrices,
                 onCheckedChange = viewModel::setShowMapPrices,
             )
             SettingDivider()
-            SwitchRow(
+            SettingsSwitchRow(
                 title = stringResource(R.string.settings_show_brand_logos),
                 summary = stringResource(R.string.settings_show_brand_logos_summary),
                 checked = state.settings.showBrandLogos,
@@ -274,22 +291,24 @@ fun SettingsScreen(
                 text = stringResource(R.string.settings_data_prices_summary),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = SettingsCardItemPadding),
             )
-            RowLabel(stringResource(R.string.settings_interval_min))
-            Text(
-                text = stringResource(R.string.settings_interval_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
-            SegmentedRow(
-                options = AppSettings.INTERVAL_OPTIONS.map { it.toString() to it.toString() },
-                selected = state.settings.refreshIntervalMinutes.toString(),
-                onSelect = { viewModel.setInterval(it.toInt()) },
-            )
+            SettingGroup {
+                SettingsRowLabel(stringResource(R.string.settings_interval_min))
+                Text(
+                    text = stringResource(R.string.settings_interval_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+                SettingsSegmentedRow(
+                    options = AppSettings.INTERVAL_OPTIONS.map { it.toString() to it.toString() },
+                    selected = state.settings.refreshIntervalMinutes.toString(),
+                    onSelect = { viewModel.setInterval(it.toInt()) },
+                )
+            }
             SettingDivider()
-            SwitchRow(
+            SettingsSwitchRow(
                 title = stringResource(R.string.settings_wifi_only),
                 summary = "",
                 checked = state.settings.wifiOnlyUpdates,
@@ -306,10 +325,10 @@ fun SettingsScreen(
                     ?.toIntOrNull()
                     ?.let { stringResource(R.string.settings_update_done, it) }
             }
-            FilledTonalButton(
+            Button(
                 onClick = viewModel::updateNow,
                 enabled = !state.updating,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = SettingsCardItemPadding),
                 contentPadding = PaddingValues(horizontal = 8.dp),
             ) {
                 Text(
@@ -318,18 +337,28 @@ fun SettingsScreen(
                     maxLines = 1,
                 )
             }
-            updateStatus?.let { message ->
+            if (updateStatus != null) {
                 Text(
-                    text = message,
+                    text = updateStatus,
                     style = MaterialTheme.typography.bodySmall,
                     color = if (state.updateMessage == "FAILED") {
                         MaterialTheme.colorScheme.error
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
+            SettingDivider()
+            RowItem(
+                title = stringResource(R.string.settings_source_status),
+                onClick = {
+                    viewModel.loadSourceStatuses()
+                    showSourceStatus = true
+                },
+            )
         }
 
         Section(
@@ -340,15 +369,15 @@ fun SettingsScreen(
                 text = stringResource(R.string.settings_data_search_summary),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = SettingsCardItemPadding),
             )
-            SwitchRow(
+            SettingsSwitchRow(
                 title = stringResource(R.string.settings_online_search),
                 summary = stringResource(R.string.settings_online_search_summary),
                 checked = state.settings.onlineSearch,
                 onCheckedChange = viewModel::setOnlineSearch,
             )
-            SwitchRow(
+            SettingsSwitchRow(
                 title = stringResource(R.string.settings_search_only_countries),
                 summary = stringResource(R.string.settings_search_only_countries_summary),
                 checked = state.settings.searchOnlySelectedCountries,
@@ -370,9 +399,9 @@ fun SettingsScreen(
                 text = stringResource(R.string.settings_data_osm_summary),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = SettingsCardItemPadding),
             )
-            SwitchRow(
+            SettingsSwitchRow(
                 title = stringResource(R.string.settings_osm_facilities),
                 summary = stringResource(R.string.settings_osm_facilities_summary),
                 checked = state.settings.osmFacilitiesEnabled,
@@ -388,7 +417,7 @@ fun SettingsScreen(
                 text = stringResource(R.string.settings_data_maps_summary),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = SettingsCardItemPadding),
             )
         }
 
@@ -411,7 +440,7 @@ fun SettingsScreen(
                 onClick = { restoreBackupLauncher.launch(arrayOf("application/json", "text/plain")) },
             )
             SettingDivider()
-            SwitchRow(
+            SettingsSwitchRow(
                 title = stringResource(R.string.settings_backup_auto),
                 summary = stringResource(R.string.settings_backup_auto_summary),
                 checked = state.settings.autoBackupEnabled,
@@ -438,7 +467,7 @@ fun SettingsScreen(
                                 .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")),
                         ),
                         style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = SettingsCardItemPadding),
                     )
                 }
             }
@@ -458,7 +487,7 @@ fun SettingsScreen(
                     } else {
                         MaterialTheme.colorScheme.primary
                     },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = SettingsCardItemPadding),
                 )
             }
         }
@@ -469,11 +498,18 @@ fun SettingsScreen(
                 summary = stringResource(R.string.settings_advanced_warning),
                 onClick = { showAdvanced = true },
             )
+            SettingDivider()
+            SettingsSwitchRow(
+                title = stringResource(R.string.settings_long_route_warning),
+                summary = stringResource(R.string.settings_long_route_warning_summary),
+                checked = state.settings.showLongRouteWarning,
+                onCheckedChange = viewModel::setShowLongRouteWarning,
+            )
         }
 
         Section(stringResource(R.string.settings_section_about)) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = SettingsCardItemPadding),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(
@@ -481,10 +517,17 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = stringResource(R.string.about_created_by),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        AnimatedGasolumLogo(
+                            modifier = Modifier.size(38.dp),
+                            cornerRadius = 10.dp,
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            text = stringResource(R.string.about_created_by),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
                     Surface(
                         shape = MaterialTheme.shapes.small,
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -555,6 +598,258 @@ fun SettingsScreen(
             },
         )
     }
+
+    if (showSourceStatus) {
+        SourceStatusDialog(
+            statuses = state.sourceStatuses,
+            onDismiss = { showSourceStatus = false },
+        )
+    }
+}
+
+@Composable
+private fun SourceStatusDialog(
+    statuses: List<SourceStatusUi>,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_source_status_title)) },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = stringResource(R.string.settings_source_status_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 6.dp),
+                )
+                if (statuses.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.settings_source_status_loading),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 440.dp),
+                    ) {
+                        itemsIndexed(
+                            items = statuses,
+                            key = { _, status -> status.country.name },
+                        ) { index, status ->
+                            SourceStatusRow(status)
+                            if (index != statuses.lastIndex) {
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+                            }
+                        }
+                    }
+                }
+                // Stays above the Close footer so the list clearly continues below.
+                HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_close))
+            }
+        },
+    )
+}
+
+@Composable
+private fun SourceStatusRow(status: SourceStatusUi) {
+    if (!status.selected && !status.hasHistory) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = countryLabel(status.country),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = stringResource(R.string.source_status_not_selected) +
+                    " · " +
+                    stringResource(R.string.source_status_no_data),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End,
+            )
+        }
+        return
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = countryLabel(status.country),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+            )
+            SourceStatusBadge(status)
+        }
+        SourceStatusField(
+            label = stringResource(R.string.source_status_last_download),
+            value = status.lastDownloadAt?.let(::formatDateTime) ?: "—",
+        )
+        SourceStatusField(
+            label = stringResource(R.string.source_status_last_verified),
+            value = status.lastVerifiedAt?.let(::formatDateTime)
+                ?: stringResource(R.string.source_status_unverified),
+        )
+        SourceStatusField(
+            label = stringResource(R.string.source_status_last_attempt),
+            value = status.lastAttemptAt?.let(::formatDateTime)
+                ?: stringResource(R.string.source_status_no_attempt),
+            singleLine = true,
+        )
+        SourceStatusField(
+            label = stringResource(R.string.source_status_result),
+            value = status.lastAttemptResult?.let { attemptResultLabel(it) } ?: "—",
+            positive = status.lastAttemptResult != null &&
+                status.lastAttemptResult != SourceAttemptResult.FAILED,
+            error = status.lastAttemptResult == SourceAttemptResult.FAILED,
+        )
+        SourceStatusField(
+            label = stringResource(R.string.source_status_origin),
+            value = status.origin?.let { originLabel(it) } ?: "—",
+        )
+        SourceStatusField(
+            label = stringResource(R.string.source_status_stations),
+            value = status.stationCount.toString(),
+        )
+        if (status.lastAttemptResult == SourceAttemptResult.FAILED &&
+            !status.lastAttemptMessage.isNullOrBlank()
+        ) {
+            SourceStatusErrorDetail(status.lastAttemptMessage)
+        }
+    }
+}
+
+@Composable
+private fun SourceStatusBadge(status: SourceStatusUi) {
+    val selected = status.selected
+    val label = if (selected) {
+        stringResource(R.string.source_status_active)
+    } else {
+        stringResource(R.string.source_status_not_selected)
+    }
+    val container = if (selected) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant
+    }
+    val content = if (selected) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Surface(
+        color = container,
+        shape = RoundedCornerShape(50),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = content,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+        )
+    }
+}
+
+@Composable
+private fun SourceStatusField(
+    label: String,
+    value: String,
+    error: Boolean = false,
+    positive: Boolean = false,
+    singleLine: Boolean = false,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            color = when {
+                error -> MaterialTheme.colorScheme.error
+                positive -> MaterialTheme.colorScheme.primary
+                else -> MaterialTheme.colorScheme.onSurface
+            },
+            textAlign = TextAlign.End,
+            maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+            overflow = if (singleLine) TextOverflow.Ellipsis else TextOverflow.Clip,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun SourceStatusErrorDetail(message: String) {
+    Surface(
+        color = MaterialTheme.colorScheme.errorContainer,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.source_status_error_detail),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+        }
+    }
+}
+
+private val SourceStatusUi.hasHistory: Boolean
+    get() = selected ||
+        stationCount > 0 ||
+        lastDownloadAt != null ||
+        lastVerifiedAt != null ||
+        lastAttemptAt != null ||
+        lastAttemptResult != null ||
+        origin != null ||
+        !lastAttemptMessage.isNullOrBlank()
+
+@Composable
+private fun attemptResultLabel(result: SourceAttemptResult): String = when (result) {
+    SourceAttemptResult.UPDATED -> stringResource(R.string.source_status_result_updated)
+    SourceAttemptResult.NOT_MODIFIED -> stringResource(R.string.source_status_result_not_modified)
+    SourceAttemptResult.FALLBACK -> stringResource(R.string.source_status_result_fallback)
+    SourceAttemptResult.FAILED -> stringResource(R.string.source_status_result_failed)
+}
+
+@Composable
+private fun originLabel(origin: FetchOrigin): String = when (origin) {
+    FetchOrigin.OFFICIAL -> stringResource(R.string.source_status_origin_official)
+    FetchOrigin.OFFICIAL_HISTORY -> stringResource(R.string.source_status_origin_history)
+    FetchOrigin.ARCHIVE -> stringResource(R.string.source_status_origin_archive)
 }
 
 @Composable
@@ -763,7 +1058,7 @@ private fun Section(
             color = MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         ) {
-            Column(modifier = Modifier.padding(vertical = 4.dp), content = content)
+            Column(content = content)
         }
     }
 }
@@ -777,11 +1072,15 @@ private fun SettingDivider() {
 }
 
 @Composable
-internal fun RowLabel(text: String) {
+internal fun RowLabel(text: String, verticalPadding: Dp? = null) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodyLarge,
-        modifier = Modifier.padding(start = 16.dp, top = 6.dp),
+        modifier = Modifier.padding(
+            start = 16.dp,
+            top = verticalPadding ?: 6.dp,
+            bottom = verticalPadding ?: 0.dp,
+        ),
     )
 }
 
@@ -807,9 +1106,11 @@ internal fun SwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     enabled: Boolean = true,
     horizontalPadding: Dp = 16.dp,
+    verticalPadding: Dp = 8.dp,
+    switchSpacing: Dp = 0.dp,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding, vertical = verticalPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -822,6 +1123,7 @@ internal fun SwitchRow(
                 Text(text = summary, style = MaterialTheme.typography.bodySmall)
             }
         }
+        Spacer(modifier = Modifier.width(switchSpacing))
         Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
     }
 }
@@ -832,9 +1134,10 @@ internal fun SegmentedRow(
     options: List<Pair<String, String>>,
     selected: String,
     onSelect: (String) -> Unit,
+    verticalPadding: Dp = 4.dp,
 ) {
     SingleChoiceSegmentedButtonRow(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = verticalPadding),
     ) {
         options.forEachIndexed { index, (id, label) ->
             SegmentedButton(
@@ -849,10 +1152,56 @@ internal fun SegmentedRow(
 }
 
 @Composable
+private fun SettingsRowLabel(text: String) {
+    RowLabel(text, verticalPadding = 0.dp)
+}
+
+@Composable
+private fun SettingsSwitchRow(
+    title: String,
+    summary: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
+) {
+    SwitchRow(
+        title = title,
+        summary = summary,
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        enabled = enabled,
+        verticalPadding = SettingsCardItemPadding,
+        switchSpacing = 16.dp,
+    )
+}
+
+@Composable
+private fun SettingsSegmentedRow(
+    options: List<Pair<String, String>>,
+    selected: String,
+    onSelect: (String) -> Unit,
+) {
+    SegmentedRow(
+        options = options,
+        selected = selected,
+        onSelect = onSelect,
+        verticalPadding = 4.dp,
+    )
+}
+
+@Composable
+private fun SettingGroup(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = SettingsCardItemPadding),
+        content = content,
+    )
+}
+
+@Composable
 private fun BackupIntervalSelector(days: Int, onSelect: (Int) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = SettingsCardItemPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

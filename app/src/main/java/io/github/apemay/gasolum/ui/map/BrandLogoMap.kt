@@ -43,13 +43,20 @@ internal fun addBrandLogoLayer(
 ) {
     if (BrandLogos.all.isEmpty() || style.getLayer(layerId) != null) return
     val imageExpression = brandLogoImageExpression() ?: return
+    val visible = Expression.not(
+        Expression.eq(Expression.get(SELECTED_STATION_PROPERTY), Expression.literal(1)),
+    )
     val filter = if (excludeClusters) {
         Expression.all(
             Expression.not(Expression.has(CLUSTER_COUNT_PROPERTY)),
             Expression.has(BRAND_LOGO_PROPERTY),
+            visible,
         )
     } else {
-        Expression.has(BRAND_LOGO_PROPERTY)
+        Expression.all(
+            Expression.has(BRAND_LOGO_PROPERTY),
+            visible,
+        )
     }
     style.addLayer(
         SymbolLayer(layerId, sourceId)
@@ -59,7 +66,7 @@ internal fun addBrandLogoLayer(
                 PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
                 PropertyFactory.iconAllowOverlap(true),
                 PropertyFactory.iconIgnorePlacement(true),
-                PropertyFactory.iconSize(0.72f),
+                PropertyFactory.iconSize(COMPACT_PIN_SCALE),
             ),
     )
 }
@@ -85,11 +92,11 @@ private fun brandLogoOverlayBitmap(context: Context, logo: BrandLogo): Bitmap {
     val canvas = Canvas(bitmap)
     val cx = size * 0.5f
     val cy = size * 0.40f
-    val r = size * 0.30f
+    val r = size * COMPACT_PIN_RADIUS_FRACTION
     val white = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = android.graphics.Color.WHITE
     }
-    canvas.drawCircle(cx, cy, r * 0.72f, white)
+    canvas.drawCircle(cx, cy, r * COMPACT_PIN_INNER_RADIUS_FRACTION, white)
     val drawable = ContextCompat.getDrawable(context, logo.pinDrawableRes)?.mutate() ?: return bitmap
     val box = r * 1.15f
     val intrinsicWidth = drawable.intrinsicWidth.toFloat()

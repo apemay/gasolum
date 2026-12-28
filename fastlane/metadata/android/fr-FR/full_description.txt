@@ -11,7 +11,7 @@ Gasolum affiche les prix officiels des carburants d’Espagne (MITECO), de Franc
 • Services OpenStreetMap optionnels dans les stations : toilettes, boutique, lavage, air, eau et accès camping-cars.
 • Itinéraires hors ligne avec BRouter une fois les segments nécessaires mis en cache. La recherche de communes et de stations fonctionne hors ligne ; celle de rues nécessite l’index de rues hors ligne facultatif. Les tuiles de carte et les prix officiels actualisés nécessitent toujours une connexion.
 • Échelles de couleurs par pays ou entre les pays sélectionnés, avec légende de la carte et carburant de repli.
-• Prix finaux facultatifs sous forme de bulles compactes colorées attachées aux marqueurs, marqueur permanent de la position actuelle et logos des enseignes reconnues (masquables dans les réglages).
+• Prix finaux facultatifs dans les marqueurs, filtre rapide de prix maximal, marqueur permanent de la position actuelle et logos des enseignes reconnues (masquables dans les réglages).
 • Compatible avec votre application de navigation : OsmAnd, Organic Maps, Google Maps, Waze…, y compris les itinéraires avec arrêt.
 • Carte MapLibre avec des styles libres basés sur OpenStreetMap et imagerie satellite facultative.
 • Interface en anglais, espagnol, français, croate, italien, portugais et slovène.

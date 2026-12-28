@@ -4,11 +4,11 @@
 
 # Gasolum
 
-**Official fuel prices and real on-device detours across Southern Europe.**
+**Official fuel prices and real road detours across Southern Europe — calculated right on your device.**
 
-The official Gasolum app is and will remain free, with no ads, payments or donation requests.
+The official Gasolum app is and will remain free: no ads, no paywalls.
 
-Native Android · open-source (GPLv3) · no ads, no trackers, no backend servers.
+Native Android · Open-source (GPLv3) · No ads, no trackers, no backend servers.
 
 **English** · [**Español**](README.es.md)
 
@@ -25,19 +25,21 @@ Native Android · open-source (GPLv3) · no ads, no trackers, no backend servers
 
 ## Why Gasolum? *(Yes, yet another fuel price app)*
 
-There are dozens of fuel price apps on Android. Most of them share the same problems: **full-screen ads when you are in a hurry**, **tracking SDKs**, and **"straight-line" distances** that send you on a 15-minute detour just to save two cents per litre.
+There are dozens of fuel price apps on Android, and most share the same problems: full-screen ads when you are in a hurry, hidden trackers, and “straight-line” distances that send you on a 15-minute detour just to save two cents per litre.
 
-**Gasolum was built to fix that:**
+Gasolum was built to fix that:
 
-- **Real detours, not straight-line lies.** A station 300 metres away across a highway median can cost you 10 minutes. Gasolum calculates the *actual* extra driving time and distance to leave your route, refuel, and get back on track directly on your phone. Routes are calculated locally with BRouter, so once the necessary road segments are cached, route and detour calculations work offline.
-- **No ads, no accounts, no tracking.** Open the app, check the price, and drive. Zero telemetry, zero analytics, and no backend servers collecting your routes or location.
-- **Built for cross-border road trips.** One unified map with official government prices across **Spain, France, Portugal, Italy, Slovenia, and Croatia** — no need to install a different local app every time you cross a border.
-- **Offline routing, with local calculation.** Routes and detours are calculated locally with BRouter once the necessary road segments are cached on the device. Town and station searches work offline; street search needs the optional offline street index. Map tiles and fresh official prices still require a connection.
-- **Native, fast, and open source.** Written from scratch in Kotlin & Jetpack Compose (Material 3) with MapLibre. Licensed under **GPLv3**.
+- **Real detours, not straight-line tricks.** A station 300 metres away on the other side of a motorway can cost you 10 minutes. Gasolum calculates the real extra time and distance to leave your route, refuel and rejoin it.
+- **100% local, offline calculation.** Both routes and detours are calculated on your phone with BRouter. Once the road segments for your area are downloaded, it works without internet. Town and station searches work offline too; street search requires the optional index. Map tiles and up-to-date official prices still need a connection.
+- **No ads, accounts or tracking.** Open the app, check the price and drive. Zero telemetry, zero analytics and no backend server collecting your journeys or location.
+- **Built for crossing borders.** One map with official prices from Spain, France, Portugal, Italy, Slovenia and Croatia, with no need to switch apps when you travel.
+- **Routes on your terms.** Avoid tolls, motorways, expressways, unpaved roads or ferries according to your preferences (they apply to the base route and every detour).
+- **Smart route caching.** Your last route and its detours are stored locally so they can be restored instantly when you reopen the app, recalculating only when you change a setting, the cached segments or the price data.
+- **Native, lightweight and open.** Built from scratch in Kotlin and Jetpack Compose (Material 3) with MapLibre under GPLv3.
 
 ## Supported countries
 
-Live fuel prices downloaded directly from official government sources — no middleman servers:
+Prices downloaded directly from open government portals, with no intermediary:
 
 <div align="center">
   <img src="docs/assets/countries-map.png" alt="Map of Europe highlighting Spain, France, Portugal, Italy, Slovenia and Croatia" width="680" /><br/>
@@ -56,20 +58,28 @@ Live fuel prices downloaded directly from official government sources — no mid
 
 </div>
 
-**Why these 6 countries?** Gasolum has no backend server of its own and never asks you for personal API keys, so it only integrates official government portals with direct, open access from your phone. Countries like Germany (which requires a personal TankerKönig API key) or the United Kingdom (which requires OAuth credentials and a UK IP) are left out to keep the app serverless and private, while most other countries simply lack an official open-data feed. The additional European sources reviewed in 2026 are documented in [`docs/country-expansion.md`](docs/country-expansion.md). Source uptime is monitored by a daily [source healthcheck](docs/healthcheck.md) workflow that emails the maintainer after two consecutive days of failure.
+**Why these 6 countries?** Gasolum has no backend servers of its own and never asks for personal API keys, so it only integrates official sources with direct public access. Countries such as Germany (which requires a personal TankerKönig key) or the United Kingdom (which requires OAuth credentials and a UK IP) are left out to keep the app private and free of technical configuration, while other European countries do not yet publish open data. Additional European sources reviewed in 2026 are documented in [`docs/country-expansion.md`](docs/country-expansion.md). Source status is checked automatically every day to catch outages; see the [healthcheck](docs/healthcheck.md).
 
+## Key features
 
-## More built in
+### Savings, vehicles and discounts
 
-- **Vehicles & refuelling:** Manage multiple vehicles (with custom consumption, tank size, and usual fill), log refuellings, and see your estimated savings against local prices.
-- **Custom fuel discounts:** Create local rules by brand or by a specific station. Use fixed €/L or percentage discounts, all fuels or a selection, and a per-station override or exclusion. Final prices are used across the map, list, route and refuelling calculations.
-- **Guided first-run tour:** A short four-step tour explains the main controls on first launch; replay it from **Settings → About → Quick tour**.
-- **Data and privacy in one place:** Settings brings together permissions, online and offline data controls, OpenStreetMap lookups, map and route downloads, backups and cache management.
-- **Smart price colours:** Highlight cheap and expensive stations using either each country's local price scale or one unified scale across borders.
-- **Optional prices on the map:** Show the primary fuel's final price as a compact bubble attached to each pin, including discounts. Off by default.
-- **Route swap and navigation choice:** Reverse origin and destination with one tap, and choose which installed navigation app opens a station.
-- **Price history:** A 30-day chart for Spanish stations, plus an optional public price-archive fallback for Spain, France and Italy when an official feed fails.
-- **Optional OpenStreetMap facilities:** Check if a station has toilets, a shop, car wash, air, water, or motorhome access (disabled by default; details in [Privacy](#privacy)).
+- **Vehicles and refuelling:** Set up multiple vehicles, log your refuels, and track your real savings against your local area, route, or national median.
+- **Custom discounts:** Create brand or station-specific rules (€/L or %) that apply directly across the map, lists, and route calculations.
+- **Price history:** 30-day price trend charts for stations in Spain.
+
+### Map and navigation
+
+- **Clear detour view:** Instantly tell apart the shared route (green), bypassed road (grey), and detour (blue) with directional fork and merge markers.
+- **Smart prices and colours:** Optionally display net prices alongside brand logos inside pins, and switch between per-country or cross-border colour scales.
+- **Quick maximum-price filter:** Instantly hide stations above your chosen price cap using a vertical slider.
+- **Flexible navigation:** Swap origin and destination with one tap and launch turn-by-turn directions in your preferred GPS app.
+
+### Data, backups and privacy
+
+- **Verifiable price freshness:** Check when each station's snapshot was last updated and inspect detailed feed logs in *Settings → Source status*.
+- **Local backups:** Export and restore vehicles, favourites, refuelling history, discounts, and settings as local JSON files — even during initial setup.
+- **Optional OpenStreetMap facilities:** Check whether a station offers toilets, a shop, car wash, air, water, or motorhome access.
 
 ## Screenshots
 
@@ -84,78 +94,51 @@ Live fuel prices downloaded directly from official government sources — no mid
 </table>
 </div>
 
-## Price archive fallback
+## Public price archive and brand logos
 
-Gasolum normally downloads prices directly from the official government feeds.
-As an optional safety net, the app can fall back to a public, data-only branch
-of this repository when an official feed fails or returns an empty response.
+### Price archive fallback
 
-The archive contains only price/station snapshots for sources whose terms allow
-redistribution: MITECO (Spain, CC BY 4.0), Roulez-Éco (France, Licence Ouverte
-2.0) and MIMIT (Italy, IODL 2.0). It does not replace the official feeds. The
-data branch has its own README with sources, licences and attribution.
+By default, Gasolum downloads prices directly from official sources. As an optional safety net, it can query a public data-only branch of this repository when an official portal fails or returns an empty response.
 
-Portugal, Slovenia and Croatia are **not** included in the public archive yet:
-their terms do not clearly allow redistribution, so the app continues to fetch
-them directly from their official portals. They can be added after confirmation
-of the relevant terms. This affects only the optional archive, not the live
-official connections.
+This fallback is updated every 12 hours through GitHub Actions and contains only snapshots from sources whose licence permits redistribution: **MITECO** (Spain, CC BY 4.0), **Roulez-Éco** (France, Licence Ouverte 2.0) and **MIMIT** (Italy, IODL 2.0). It does not replace official sources. Portugal, Slovenia and Croatia are not included yet because their terms do not clearly allow redistribution, so they are always downloaded directly from their official websites.
 
+### Brand logos
 
+Map pins and station cards can show each chain’s logo instead of the generic pump icon. All logos are bundled inside the app (they are not downloaded from the internet and generate no network requests) and have a verified public-domain, CC0, CC BY 3.0 or CC BY-SA 4.0 licence, detailed in [BRAND_LOGOS.md](BRAND_LOGOS.md) and in the app’s About screen. You can disable them in **Settings → Map → Show brand logos**.
 
-Station pins and the station detail sheet can show the brand logo instead of
-the generic pump icon. Brand logos are bundled in the app; Gasolum does not
-download logos or call a logo service at runtime. Only logos with a documented
-public-domain, CC0, CC BY 3.0 or CC BY-SA 4.0 licence are included. Attribution
-and licence links are shown in the app's About screen and in BRAND_LOGOS.md.
-Unknown brands keep the generic icon. You can switch all brand logos off in
-**Settings → Map → Show brand logos** to use only the generic pump icon.
-
-Brand names and logos are trademarks of their owners and are shown only to
-identify the station brand; their use does not imply endorsement. Sources,
-licences and the removal procedure are in [BRAND_LOGOS.md](BRAND_LOGOS.md).
-
+Brand names and logos belong to their respective owners and are used only to identify each station, with no implied affiliation or sponsorship.
 
 ## Privacy
 
-Gasolum has no accounts, ads, trackers, or backend servers. Everything stays on your device:
+Gasolum has no accounts, ads, trackers or backend servers. Everything stays on your device:
 
-- **Location:** Used only to centre the map and find nearby stations; never sent anywhere.
-- **Routes & detours:** Calculated 100% locally via **BRouter** once routing segments are downloaded. Your routes never leave the phone.
-- **Network:** Used strictly to fetch official fuel prices, map tiles (OpenFreeMap using the OpenMapTiles schema / Esri satellite), optional address searches via Photon, the optional price-archive fallback on GitHub, and — only if enabled — OpenStreetMap facility lookups via Overpass. These services receive your IP and, for Overpass, the station coordinates; the optional lookups can be disabled in Settings. Brand logos are bundled; they do not cause network requests.
-- **Backups:** Plain JSON files exported and imported locally through Android's file picker. They include settings, favourites, navigation state, vehicles, refuelling history and discount rules.
+- **Location:** Used solely to centre the map and find nearby stations; it never leaves your device.
+- **Routes and detours:** Calculated entirely on-device with BRouter once routing segments are downloaded.
+- **Network connections:** Limited to downloading official prices, map tiles (OpenFreeMap with the OpenMapTiles schema / Esri satellite), optional address searches (Photon), the optional GitHub price archive and, only if enabled, OpenStreetMap services via Overpass.
+- **Backups:** Saved and restored as local JSON files through Android’s native file picker.
 
-
-## Installation
+## Installation and contributing
 
 ### Download
-Get the signed APK from **[GitHub Releases](https://github.com/apemay/gasolum/releases/latest)** (with `SHA-256` checksums) or track updates via **[Obtainium](https://obtainium.imranr.dev)**. The IzzyOnDroid submission is prepared for 1.1.0. F-Droid requires six months of public development; see [`docs/publishing.md`](docs/publishing.md) for the current timing and inclusion checklist.
+
+Get the signed APK from [GitHub Releases](https://github.com/apemay/gasolum/releases/latest) (with SHA-256 checksums) or follow updates with [Obtainium](https://obtainium.imranr.dev). F-Droid and other stores may arrive in the future; see [`docs/publishing.md`](docs/publishing.md).
 
 ### Build from source
-Requires **JDK 21** and **Android SDK 36**.
 
-```sh
-./gradlew :app:assembleDebug
-```
+Requires JDK 21 and Android SDK 36 (`./gradlew :app:assembleDebug`). See [`docs/publishing.md`](docs/publishing.md) for signed builds, and [`AGENTS.md`](AGENTS.md) or [`docs/`](docs/) for the project architecture.
 
-See [`docs/publishing.md`](docs/publishing.md) for signed release builds, and [`AGENTS.md`](AGENTS.md) or [`docs/`](docs/) for project architecture.
+### Contributing
 
+Contributions and suggestions are welcome!
 
-## Contributing
-
-Contributions and feedback are welcome!
-
-- **Bug reports & feature requests:** Open an issue on **[GitHub Issues](https://github.com/apemay/gasolum/issues)**.
-- **Official data sources:** Report broken feeds or suggest open government portals for new countries via an issue.
-- **Translations:** The interface is already available in 7 languages: English, Español, Français, Hrvatski, Italiano, Português and Slovenščina. Help improve existing translations or add new ones by opening an issue.
-
-
+- **Bugs and improvements:** Open an issue on [GitHub Issues](https://github.com/apemay/gasolum/issues).
+- **Official sources:** Report broken portals or suggest new open government sources by opening an issue.
+- **Translations:** The interface is available in 7 languages (English, Español, Français, Hrvatski, Italiano, Português and Slovenščina). Help improve them or add more through an issue.
 
 ## License
 
-Gasolum is free software licensed under **[GNU GPL v3.0](LICENSE)**. The name and logo are covered by the [trademark policy](TRADEMARK.md). Third-party brand logos are documented in [BRAND_LOGOS.md](BRAND_LOGOS.md).
+Gasolum is free software released under the **GNU GPL v3.0** licence. The name and logo are covered by the [trademark policy](TRADEMARK.md), and third-party brand logos are documented in [BRAND_LOGOS.md](BRAND_LOGOS.md).
 
 ---
 
-<sub>Gasolum is an independent open-source project and is not affiliated with any government agency, fuel brand, fuel data provider, or third-party mapping and routing service mentioned.</sub>
-
+<sub>Gasolum is an independent open-source project and is not affiliated with any government agency, fuel brand, fuel data provider, or third-party mapping or routing service mentioned.</sub>

@@ -296,9 +296,8 @@ Rules:
   mode (opens the OSM copyright). MapLibre's own logo/attribution widget is
   disabled to avoid duplication.
 - **Size:** only `arm64-v8a` and `armeabi-v7a` are packaged (`ndk.abiFilters`).
-  The release APK comes out at **25 MB** (previously 50 MB with 4 ABIs) and fits
-  IzzyOnDroid's 30 MB limit. x86/x86_64 are only used by emulators: if needed,
-  they are added locally.
+  The release APK comes out at **25 MB** (previously 50 MB with 4 ABIs).
+  x86/x86_64 are only used by emulators: if needed, they are added locally.
 
 ## 9. Routes and detours
 
@@ -352,13 +351,13 @@ is stable.
   must fail before the app does.
 - New parsers: at least one test per country, including the "no data" cases.
 
-## 12. F-Droid and IzzyOnDroid
+## 12. F-Droid
 
 - Complete `fastlane/metadata/android/<locale>/` (title, short description
   <80, long description, screenshots, changelogs).
 - No `usesCleartextTraffic`, no GMS, no blobs in the repo.
 - MapLibre may come from Maven Central with its `.so` files (allowed by F-Droid).
-- Consider `abiFilters`/splits: IzzyOnDroid rejects APKs >30 MB.
+- Keep ABI filters lean: x86/x86_64 are emulator-only and add a lot of APK size.
 - Declare the third-party URLs and their justification in the F-Droid MR.
 - The repository became public on 2026-12-13; F-Droid normally requires six
   months of public development (2027-06-13) unless an exception applies.

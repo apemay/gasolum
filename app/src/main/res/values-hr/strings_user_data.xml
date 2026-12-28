@@ -11,7 +11,6 @@
     <string name="vehicle_cancel">Odustani</string>
     <string name="vehicle_save">Spremi</string>
     <string name="vehicle_active">Aktivan</string>
-    <string name="vehicle_activate">Koristi ovo vozilo</string>
     <string name="vehicle_name">Naziv</string>
     <string name="vehicle_default_name">Moje vozilo</string>
     <string name="vehicle_fuel">Gorivo</string>
@@ -24,7 +23,7 @@
     <string name="vehicle_tank_summary">Spremnik %1$s %2$s</string>
     <string name="vehicle_usual_fill">Količina po tankanju (%1$s)</string>
     <string name="vehicle_reference">Referentna cijena (€/%1$s)</string>
-    <string name="vehicle_reference_hint">Neobavezno. Ako je prazno, koristi se lokalni medijan.</string>
+    <string name="vehicle_reference_hint">Neobavezno. Ako je prazno, koristi se medijan rute, radijusa ili države ovisno o kontekstu.</string>
     <string name="vehicle_error_name">Unesi naziv vozila.</string>
     <string name="vehicle_error_number">Provjeri brojčane vrijednosti.</string>
     <string name="fuel_vehicle_locked">Ovo je gorivo dodijeljeno vozilu. Najprije promijeni ili izbriši vozilo.</string>
@@ -40,7 +39,6 @@
     <string name="refuel_price_invalid">Unesi ispravnu cijenu.</string>
     <string name="refuel_cancel">Odustani</string>
     <string name="refuel_save">Spremi tankanje</string>
-    <string name="refuel_all_vehicles">Svi</string>
     <string name="refuel_empty">Još nisi zabilježio nijedno tankanje.</string>
     <string name="refuel_empty_hint">Dodaj ga iz pojedinosti postaje.</string>
     <string name="refuel_total_spent">Ukupno potrošeno</string>
@@ -82,8 +80,16 @@
     <string name="vehicles_title">Moja vozila</string>
     <string name="vehicles_hint">Aktivno vozilo određuje glavno gorivo aplikacije i koristi se za izračun ruta i ušteda.</string>
     <string name="vehicles_manage">Upravljaj</string>
+    <plurals name="vehicles_more">
+        <item quantity="one">+%1$d više</item>
+        <item quantity="other">+%1$d više</item>
+        <item quantity="few">+%1$d više</item>
+    </plurals>
     <string name="vehicle_add">Dodaj vozilo</string>
-    <string name="savings_vs_median">%1$s €/%2$s u odnosu na lokalnu medijanu (%3$s)</string>
+    <string name="savings_vs_median">%1$s €/%2$s u odnosu na medijanu %3$s (%4$s)</string>
+    <string name="savings_median_country">(u državi)</string>
+    <string name="savings_median_route">(na ruti)</string>
+    <string name="savings_median_within">(u %1$d km)</string>
     <string name="savings_vs_reference">%1$s €/%2$s u odnosu na vašu referentnu cijenu (%3$s)</string>
     <string name="savings_positive">%1$s € procijenjene uštede (%2$s)</string>
     <string name="savings_negative">%1$s € procijenjenog dodatnog troška (%2$s)</string>

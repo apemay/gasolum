@@ -11,7 +11,7 @@ Gasolum shows the official fuel prices of Spain (MITECO), France (Roulez-Éco), 
 • Optional OpenStreetMap station services: toilets, shop, car wash, air, water and motorhome access.
 • Offline routing with BRouter once the required road segments are cached. Town and station searches work offline; street search needs the optional offline street index. Map tiles and fresh official prices still require a connection.
 • Price colour scales per country or across selected countries, with a map legend and fallback fuel data.
-• Optional final prices as compact coloured bubbles attached to map pins, a permanent current-location marker and recognised brand logos (which can be hidden in Settings).
+• Optional final prices inside map pins, a quick maximum-price filter, a permanent current-location marker and recognised brand logos (which can be hidden in Settings).
 • Compatible with the navigation app you already use: OsmAnd, Organic Maps, Google Maps, Waze…, including routes with a stop.
 • MapLibre map with free OpenStreetMap-based styles and optional satellite imagery.
 • Interface in English, Spanish, French, Croatian, Italian, Portuguese and Slovenian.

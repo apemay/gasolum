@@ -2,8 +2,7 @@
 
 Thanks for your interest in Gasolum. The project is a native Android app for
 official fuel prices and real on-device detours. It is free software under
-**GPL-3.0-only**. The official app is and will remain free, with no ads, payments
-or donation requests.
+**GPL-3.0-only**. The official app is and will remain free, with no ads or payments.
 
 ## Before you start
 
@@ -29,7 +28,7 @@ These are not arbitrary style preferences; they define the product:
 
 - **No proprietary dependencies.** No Google Play Services, Firebase, Google
   Maps SDK, Play Services Location, Crashlytics, ads or tracking SDKs.
-- **No ad, payment, donation or account features.** The official app stays free.
+- **No ad, payment or account features.** The official app stays free.
 - **No project servers or backend.** Prices, maps and search requests go from the
   phone to public third-party or official services; routes and detours are
   calculated on the device. Do not add a server or a service that would require

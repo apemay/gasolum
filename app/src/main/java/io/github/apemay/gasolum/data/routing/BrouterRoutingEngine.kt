@@ -14,6 +14,7 @@ import btools.router.RoutingEngine
 import io.github.apemay.gasolum.core.domain.GeoPoint
 import io.github.apemay.gasolum.core.domain.routing.RouteRequest
 import io.github.apemay.gasolum.core.domain.routing.RouteResult
+import io.github.apemay.gasolum.core.domain.routing.RoutingPreferences
 import io.github.apemay.gasolum.core.domain.routing.RoutingEngine as DomainRoutingEngine
 import io.github.apemay.gasolum.core.domain.routing.RoutingError
 import io.github.apemay.gasolum.core.domain.routing.RoutingOutcome
@@ -44,8 +45,13 @@ class BrouterRoutingEngine(
     }
 
     private val profilesMutex = Mutex()
-    private val workerCount = minOf(MAX_WORKERS, Runtime.getRuntime().availableProcessors().coerceAtLeast(1))
+    @Volatile
+    private var profilesPrepared = false
+    private val workerCount = RoutingWorkerPolicy.workerCountForDevice(context)
     private val workers = Channel<Worker>(capacity = workerCount)
+
+    override val maxParallelRoutes: Int
+        get() = workerCount
 
     init {
         ProfileCache.setSize(workerCount)
@@ -56,15 +62,17 @@ class BrouterRoutingEngine(
         get() = File(context.filesDir, "profiles").apply { mkdirs() }
 
     private suspend fun ensureProfiles() = withContext(Dispatchers.IO) {
+        if (profilesPrepared) return@withContext
         profilesMutex.withLock {
+            if (profilesPrepared) return@withLock
             listOf("$profile.brf", "lookups.dat").forEach { name ->
                 val target = File(profilesDir, name)
-                if (!target.exists()) {
-                    context.assets.open("profiles/$name").use { input ->
-                        target.outputStream().use { output -> input.copyTo(output) }
-                    }
+                val source = context.assets.open("profiles/$name").use { it.readBytes() }
+                if (!target.exists() || !target.readBytes().contentEquals(source)) {
+                    target.writeBytes(source)
                 }
             }
+            profilesPrepared = true
         }
     }
 
@@ -89,7 +97,9 @@ class BrouterRoutingEngine(
                     val rc = RoutingContext().apply {
                         localFunction = File(profilesDir, "$profile.brf").absolutePath
                         rawTrackPath = null
-                        keyValues = HashMap()
+                        keyValues = HashMap<String, String>().apply {
+                            putAll(request.preferences.brouterKeyValues())
+                        }
                     }
                     val engine = RoutingEngine(null, null, segments.segmentsDir, waypoints, rc)
                     // BRouter's default route profile does two passes. Plain
@@ -133,6 +143,14 @@ class BrouterRoutingEngine(
         }
     }
 
+    private fun RoutingPreferences.brouterKeyValues(): Map<String, String> = buildMap {
+        if (avoidTolls) put("avoid_toll", "1")
+        if (avoidMotorways) put("avoid_motorways", "1")
+        if (avoidTrunk) put("avoid_trunk", "1")
+        if (avoidUnpaved) put("avoid_unpaved", "1")
+        if (avoidFerries) put("avoid_ferries", "1")
+    }
+
     private fun node(point: GeoPoint, name: String): OsmNodeNamed = OsmNodeNamed().apply {
         ilon = ((point.longitude + 180.0) * 1_000_000.0 + 0.5).toInt()
         ilat = ((point.latitude + 90.0) * 1_000_000.0 + 0.5).toInt()
@@ -141,6 +159,5 @@ class BrouterRoutingEngine(
 
     companion object {
         const val DEFAULT_PROFILE = "car-fast"
-        private const val MAX_WORKERS = 2
     }
 }

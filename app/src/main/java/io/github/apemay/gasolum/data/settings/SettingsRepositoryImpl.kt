@@ -9,6 +9,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -25,6 +26,7 @@ import io.github.apemay.gasolum.core.domain.OpenFilter
 import io.github.apemay.gasolum.core.domain.ThemeMode
 import io.github.apemay.gasolum.core.domain.VehicleProfile
 import io.github.apemay.gasolum.core.domain.SettingsRepository
+import io.github.apemay.gasolum.core.domain.routing.RoutingPreferences
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -78,11 +80,15 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
             preferences[ROUTE_RADIUS] = updated.routeRadiusKm
             preferences[ROUTE_DETOUR] = updated.routeMaxDetourMinutes
             preferences[ROUTE_DETOUR_COUNT] = updated.routeDetourCount
+            preferences[SHOW_LONG_ROUTE_WARNING] = updated.showLongRouteWarning
+            preferences[ROUTE_PREFERENCES] = Json.encodeToString(updated.routingPreferences)
             preferences[HIDE_UNREACHABLE] = updated.hideUnreachableStations
             preferences[HIDE_OVER_LIMIT] = updated.hideOverLimitStations
             preferences[OSM_FACILITIES] = updated.osmFacilitiesEnabled
             preferences[PRICE_RANKING_ALL_COUNTRIES] = updated.priceRankingAllCountries
             preferences[SHOW_MAP_PRICES] = updated.showMapPrices
+            preferences[MAP_PRICE_FILTER] = updated.mapPriceFilterFraction
+            preferences[ROUTE_PRICE_FILTER] = updated.routePriceFilterFraction
             preferences[SHOW_BRAND_LOGOS] = updated.showBrandLogos
             preferences[VEHICLES] = Json.encodeToString(updated.vehicles)
             preferences[ACTIVE_VEHICLE_ID] = updated.activeVehicleId.orEmpty()
@@ -151,6 +157,8 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         osmFacilitiesEnabled = this[OSM_FACILITIES] ?: false,
         priceRankingAllCountries = this[PRICE_RANKING_ALL_COUNTRIES] ?: false,
         showMapPrices = this[SHOW_MAP_PRICES] ?: false,
+        mapPriceFilterFraction = (this[MAP_PRICE_FILTER] ?: 1f).coerceIn(0f, 1f),
+        routePriceFilterFraction = (this[ROUTE_PRICE_FILTER] ?: 1f).coerceIn(0f, 1f),
         showBrandLogos = this[SHOW_BRAND_LOGOS] ?: true,
         onboardingDone = this[ONBOARDING] ?: false,
         appTourCompleted = this[APP_TOUR_COMPLETED] ?: false,
@@ -160,6 +168,10 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         routeDetourCount = this[ROUTE_DETOUR_COUNT]
             ?.takeIf { it in AppSettings.ROUTE_DETOUR_COUNT_OPTIONS }
             ?: 25,
+        showLongRouteWarning = this[SHOW_LONG_ROUTE_WARNING] ?: true,
+        routingPreferences = this[ROUTE_PREFERENCES]?.let { raw ->
+            runCatching { Json.decodeFromString<RoutingPreferences>(raw) }.getOrNull()
+        } ?: RoutingPreferences(),
         hideUnreachableStations = this[HIDE_UNREACHABLE] ?: true,
         hideOverLimitStations = this[HIDE_OVER_LIMIT] ?: false,
         mapTheme = when (this[MAP_THEME]) {
@@ -212,11 +224,15 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         val ROUTE_RADIUS = intPreferencesKey("route_radius_km")
         val ROUTE_DETOUR = intPreferencesKey("route_max_detour")
         val ROUTE_DETOUR_COUNT = intPreferencesKey("route_detour_count")
+        val SHOW_LONG_ROUTE_WARNING = booleanPreferencesKey("show_long_route_warning")
+        val ROUTE_PREFERENCES = stringPreferencesKey("routing_preferences")
         val HIDE_UNREACHABLE = booleanPreferencesKey("hide_unreachable_stations")
         val HIDE_OVER_LIMIT = booleanPreferencesKey("hide_over_limit_stations")
         val OSM_FACILITIES = booleanPreferencesKey("osm_facilities_enabled")
         val PRICE_RANKING_ALL_COUNTRIES = booleanPreferencesKey("price_ranking_all_countries")
         val SHOW_MAP_PRICES = booleanPreferencesKey("show_map_prices")
+        val MAP_PRICE_FILTER = floatPreferencesKey("map_price_filter_fraction")
+        val ROUTE_PRICE_FILTER = floatPreferencesKey("route_price_filter_fraction")
         val SHOW_BRAND_LOGOS = booleanPreferencesKey("show_brand_logos")
         val VEHICLES = stringPreferencesKey("vehicles")
         val ACTIVE_VEHICLE_ID = stringPreferencesKey("active_vehicle_id")

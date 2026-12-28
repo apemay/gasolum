@@ -26,6 +26,7 @@ import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
 import java.util.zip.GZIPOutputStream
+import kotlin.time.Instant
 
 class PriceArchiveClientTest {
 
@@ -66,6 +67,7 @@ class PriceArchiveClientTest {
                     latest = "countries/es/latest.json.gz",
                     latestSha256 = sha256(snapshotBytes),
                     generatedAt = "2026-12-20T10:00:00Z",
+                    verifiedAt = "2026-12-19T00:00:00Z",
                     stationCount = 1,
                     history = mapOf("gasoline_95_e5" to "countries/es/history/gasoline_95_e5.json.gz"),
                 ),
@@ -90,14 +92,54 @@ class PriceArchiveClientTest {
         val outcome = client.latest(Country.ES)
 
         assertTrue(outcome is FetchOutcome.Fetched)
+        val fetched = outcome as FetchOutcome.Fetched
         assertEquals(
             1299,
-            (outcome as FetchOutcome.Fetched).stations.single()
+            fetched.stations.single()
                 .priceOf(FuelType.GASOLINE_95_E5)?.price?.value,
         )
+        assertEquals(Instant.parse("2026-12-19T00:00:00Z"), fetched.freshness.verifiedAt)
         val stored = client.history(Country.ES, FuelType.GASOLINE_95_E5)
         assertNotNull(stored)
         assertEquals(2, stored?.days?.size)
+    }
+
+    @Test
+    fun `uses the official source date for fallback freshness`() = runBlocking {
+        val manifest = PriceArchiveManifest(
+            generatedAt = "2026-12-20T10:00:00Z",
+            countries = mapOf(
+                "ES" to PriceArchiveCountry(
+                    source = "MITECO (Spain)",
+                    licence = "CC BY 4.0",
+                    latest = "countries/es/latest.json.gz",
+                    latestSha256 = sha256(snapshotBytes),
+                    generatedAt = "2026-12-20T10:00:00Z",
+                    sourceUpdatedAt = "2026-12-18T00:00:00Z",
+                    verifiedAt = "2026-12-20T10:00:00Z",
+                    stationCount = 1,
+                ),
+            ),
+        )
+        val client = PriceArchiveClient(
+            client = HttpClient(MockEngine { request ->
+                if (request.url.encodedPath.endsWith("/manifest.json")) {
+                    respond(PriceArchiveCodec.encodeManifest(manifest))
+                } else {
+                    respond(snapshotBytes)
+                }
+            }),
+            userAgent = "Gasolum/test",
+            baseUrl = "https://archive.test/",
+        )
+
+        val outcome = client.latest(Country.ES)
+
+        assertTrue(outcome is FetchOutcome.Fetched)
+        val fetched = outcome as FetchOutcome.Fetched
+        assertEquals(Instant.parse("2026-12-18T00:00:00Z"), fetched.freshness.verifiedAt)
+        assertEquals(Instant.parse("2026-12-18T00:00:00Z"), fetched.freshness.officialUpdatedAt)
+        assertEquals(Instant.parse("2026-12-20T10:00:00Z"), fetched.freshness.fetchedAt)
     }
 
     @Test

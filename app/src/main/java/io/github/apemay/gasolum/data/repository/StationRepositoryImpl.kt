@@ -8,6 +8,7 @@ import io.github.apemay.gasolum.core.domain.Country
 import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.core.domain.GeoMath
 import io.github.apemay.gasolum.core.domain.GeoPoint
+import io.github.apemay.gasolum.core.domain.PriceReferenceSource
 import io.github.apemay.gasolum.core.domain.PriceTiers
 import io.github.apemay.gasolum.core.domain.Station
 import io.github.apemay.gasolum.core.domain.StationId
@@ -106,19 +107,35 @@ class StationRepositoryImpl(
     override suspend fun referencePrice(
         station: Station,
         fuel: FuelType,
-        radiusMetres: Int,
+        source: PriceReferenceSource,
         minStations: Int,
     ): Int? {
-        val prices = nearby(station.location, radiusMetres, fuel)
-            .filter { it.id.country == station.id.country && it.id != station.id }
-            .mapNotNull { it.priceOf(fuel)?.price?.value }
-            .sorted()
-        if (prices.size < minStations.coerceAtLeast(1)) return null
-        val middle = prices.size / 2
-        return if (prices.size % 2 == 0) {
-            (prices[middle - 1] + prices[middle]) / 2
+        val prices = when (source) {
+            is PriceReferenceSource.Radius -> nearby(station.location, source.radiusMetres, fuel)
+                .filter { it.id.country == station.id.country && it.id != station.id }
+                .mapNotNull { it.priceOf(fuel)?.price?.value }
+
+            is PriceReferenceSource.Route -> byIds(source.stationIds)
+                .filter { it.id.country == station.id.country && it.id != station.id }
+                .mapNotNull { it.priceOf(fuel)?.price?.value }
+
+            PriceReferenceSource.Country -> dao.pricesForFuelExcludingStation(
+                country = station.id.country.isoCode,
+                fuel = fuel.id,
+                stationKey = station.stationKey(),
+            )
+        }
+        return medianPrice(prices, minStations)
+    }
+
+    private fun medianPrice(prices: List<Int>, minStations: Int): Int? {
+        val sorted = prices.sorted()
+        if (sorted.size < minStations.coerceAtLeast(1)) return null
+        val middle = sorted.size / 2
+        return if (sorted.size % 2 == 0) {
+            (sorted[middle - 1] + sorted[middle]) / 2
         } else {
-            prices[middle]
+            sorted[middle]
         }
     }
 }

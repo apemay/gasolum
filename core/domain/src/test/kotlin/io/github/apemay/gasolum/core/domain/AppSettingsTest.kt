@@ -18,5 +18,6 @@ class AppSettingsTest {
         assertTrue(settings.searchOnlySelectedCountries)
         assertFalse(settings.showMapPrices)
         assertTrue(settings.showBrandLogos)
+        assertTrue(settings.showLongRouteWarning)
     }
 }

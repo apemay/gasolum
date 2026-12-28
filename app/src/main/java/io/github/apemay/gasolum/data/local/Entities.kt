@@ -43,6 +43,11 @@ data class SourceSnapshotEntity(
     val etag: String?,
     @ColumnInfo(name = "last_modified") val lastModified: String?,
     @ColumnInfo(name = "station_count") val stationCount: Int,
+    @ColumnInfo(name = "verified_at") val verifiedAt: Long? = null,
+    @ColumnInfo(name = "last_attempt_at") val lastAttemptAt: Long? = null,
+    @ColumnInfo(name = "last_attempt_result") val lastAttemptResult: String? = null,
+    @ColumnInfo(name = "last_attempt_message") val lastAttemptMessage: String? = null,
+    val origin: String? = null,
 )
 
 

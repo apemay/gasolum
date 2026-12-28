@@ -1,0 +1,7 @@
+Version 1.2.0
+
+• Route previews with base route and detour, local caching and avoidance options.
+• Optional prices inside map pins, quick max-price filter and selected pins above clusters.
+• Faster compact station sheet, refined settings and automatic price-age refresh.
+• Long-route warning and detour calculations adapted to the device.
+• Smoother map/list switching and price slider.

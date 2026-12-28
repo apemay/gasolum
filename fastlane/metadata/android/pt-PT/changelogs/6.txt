@@ -1,0 +1,7 @@
+Versão 1.2.0
+
+• Pré-visualização da rota com rota base e desvio, cache local e opções de evitamento.
+• Preços opcionais nos pinos, filtro rápido de preço máximo e pinos selecionados acima dos grupos.
+• Ficha de posto mais rápida e compacta, definições refinadas e idades dos preços automáticas.
+• Aviso para viagens longas e cálculo de desvios adaptado ao dispositivo.
+• Alternância mapa/lista e controlo de preço mais fluidos.

@@ -8,6 +8,7 @@ package io.github.apemay.gasolum.core.parsers
 
 import io.github.apemay.gasolum.core.domain.Country
 import io.github.apemay.gasolum.core.domain.DataFreshness
+import io.github.apemay.gasolum.core.domain.FetchOrigin
 import io.github.apemay.gasolum.core.domain.FetchOutcome
 import io.github.apemay.gasolum.core.domain.PriceRequest
 import io.github.apemay.gasolum.core.domain.PriceProgress
@@ -71,6 +72,8 @@ class HttpPriceSource(
         val fetchedAt = clock()
         val provinces = request.regions.ifEmpty { listOf(null) }
         val stations = mutableListOf<Station>()
+        var oldestVerifiedAt = fetchedAt
+        var usedHistory = false
         for (province in provinces) {
             val url = if (province == null) {
                 SPAIN_NATIONAL
@@ -95,13 +98,23 @@ class HttpPriceSource(
             // ListaEESSPrecio. Fall back to the official yesterday dump instead
             // of treating that as a successful, empty country download.
             if (parsed.stations.isEmpty() && overrides.spain == null) {
-                parsed = fetchSpainHistory(province, request, fetchedAt) ?: parsed
+                val history = fetchSpainHistory(province, request, fetchedAt)
+                if (history != null) {
+                    parsed = history
+                    usedHistory = true
+                }
             }
+            oldestVerifiedAt = minOf(oldestVerifiedAt, parsed.freshness.verifiedAt)
             stations += parsed.stations
         }
         return FetchOutcome.Fetched(
             stations = stations,
-            freshness = DataFreshness(fetchedAt = fetchedAt, officialUpdatedAt = null),
+            freshness = DataFreshness(
+                fetchedAt = fetchedAt,
+                officialUpdatedAt = null,
+                verifiedAt = oldestVerifiedAt,
+            ),
+            origin = if (usedHistory) FetchOrigin.OFFICIAL_HISTORY else FetchOrigin.OFFICIAL,
         )
     }
 
@@ -131,7 +144,21 @@ class HttpPriceSource(
                     ),
                 )
             }
-            if (parsed.stations.isNotEmpty()) return parsed
+            if (parsed.stations.isNotEmpty()) {
+                val historyDate = today.minusDays(daysBack.toLong())
+                val historyMidnight = historyDate
+                    .atStartOfDay(java.time.ZoneId.systemDefault())
+                    .toInstant()
+                    .toEpochMilli()
+                val historyInstant = Instant.fromEpochMilliseconds(historyMidnight)
+                return parsed.copy(
+                    freshness = DataFreshness(
+                        fetchedAt = historyInstant,
+                        officialUpdatedAt = null,
+                        verifiedAt = historyInstant,
+                    ),
+                )
+            }
         }
         return null
     }

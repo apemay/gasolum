@@ -18,7 +18,10 @@ import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.core.domain.MapTheme
 import io.github.apemay.gasolum.core.domain.ThemeMode
 import io.github.apemay.gasolum.core.domain.VehicleProfile
+import io.github.apemay.gasolum.core.domain.routing.RoutingPreferences
+import io.github.apemay.gasolum.core.domain.FetchOrigin
 import io.github.apemay.gasolum.core.domain.RefreshReport
+import io.github.apemay.gasolum.core.domain.SourceAttemptResult
 import io.github.apemay.gasolum.core.domain.SettingsRepository
 import io.github.apemay.gasolum.core.domain.SnapshotStore
 import io.github.apemay.gasolum.core.domain.StationRepository
@@ -30,6 +33,7 @@ import io.github.apemay.gasolum.data.history.PriceHistoryRepository
 import io.github.apemay.gasolum.data.refresh.PriceRefreshManager
 import io.github.apemay.gasolum.data.local.MapsDatabase
 import io.github.apemay.gasolum.data.local.StationsDatabase
+import io.github.apemay.gasolum.data.routing.RouteCacheStore
 import io.github.apemay.gasolum.data.routing.SegmentManager
 import io.github.apemay.gasolum.data.osm.OsmFacilitiesRepository
 import io.github.apemay.gasolum.core.domain.OpenFilter
@@ -44,6 +48,18 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import java.io.File
+
+data class SourceStatusUi(
+    val country: Country,
+    val selected: Boolean = true,
+    val stationCount: Int = 0,
+    val lastDownloadAt: Long? = null,
+    val lastVerifiedAt: Long? = null,
+    val lastAttemptAt: Long? = null,
+    val lastAttemptResult: SourceAttemptResult? = null,
+    val lastAttemptMessage: String? = null,
+    val origin: FetchOrigin? = null,
+)
 
 data class SettingsUiState(
     val settings: AppSettings = AppSettings(),
@@ -60,6 +76,7 @@ data class SettingsUiState(
     val backupBusy: Boolean = false,
     val favoriteStationDetails: List<Station> = emptyList(),
     val lastPriceUpdateAt: Long? = null,
+    val sourceStatuses: List<SourceStatusUi> = emptyList(),
     val priceBytes: Long = 0,
     val searchIndexBytes: Long = 0,
     val servicesBytes: Long = 0,
@@ -81,6 +98,7 @@ class SettingsViewModel(
     private val geocoding: GeocodingRepository,
     private val stationsDatabase: StationsDatabase,
     private val mapsDatabase: MapsDatabase,
+    private val routeCache: RouteCacheStore,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SettingsUiState())
@@ -93,7 +111,7 @@ class SettingsViewModel(
                 .map { it.running }
                 .distinctUntilChanged()
                 .collect { running ->
-                    if (!running) refreshLastPriceUpdate(repository.current())
+                    if (!running) refreshSourceStatuses(repository.current())
                 }
         }
         viewModelScope.launch {
@@ -119,7 +137,7 @@ class SettingsViewModel(
                         favoriteStationDetails = details,
                     )
                 }
-                refreshLastPriceUpdate(settings)
+                refreshSourceStatuses(settings)
             }
         }
     }
@@ -153,11 +171,32 @@ class SettingsViewModel(
         ).sumOf { file -> if (file.exists()) file.length() else 0L }
     }
 
-    private suspend fun refreshLastPriceUpdate(settings: AppSettings) {
-        val latest = settings.countries.mapNotNull { country ->
-            runCatching { snapshots.get(country) }.getOrNull()
-        }.maxOfOrNull { (it.officialUpdatedAt ?: it.fetchedAt).toEpochMilliseconds() }
-        _state.update { it.copy(lastPriceUpdateAt = latest) }
+    private suspend fun refreshSourceStatuses(settings: AppSettings) {
+        val statuses = Country.entries
+            .map { country ->
+                val snapshot = runCatching { snapshots.get(country) }.getOrNull()
+                SourceStatusUi(
+                    country = country,
+                    selected = country in settings.countries,
+                    stationCount = snapshot?.stationCount ?: 0,
+                    lastDownloadAt = snapshot
+                        ?.takeIf { it.stationCount > 0 }
+                        ?.fetchedAt
+                        ?.toEpochMilliseconds(),
+                    lastVerifiedAt = snapshot?.verifiedAt?.toEpochMilliseconds(),
+                    lastAttemptAt = snapshot?.lastAttemptAt?.toEpochMilliseconds(),
+                    lastAttemptResult = snapshot?.lastAttemptResult,
+                    lastAttemptMessage = snapshot?.lastAttemptMessage,
+                    origin = snapshot?.origin,
+                )
+            }
+        val latest = statuses.filter { it.selected }.mapNotNull { it.lastVerifiedAt }.maxOrNull()
+        _state.update { it.copy(lastPriceUpdateAt = latest, sourceStatuses = statuses) }
+    }
+
+    /** Called when the per-country status dialog is opened. */
+    fun loadSourceStatuses() {
+        viewModelScope.launch { refreshSourceStatuses(repository.current()) }
     }
 
     fun setDiscountsEnabled(enabled: Boolean) {
@@ -242,6 +281,11 @@ class SettingsViewModel(
 
     fun setRouteDetourCount(count: Int) = save { it.copy(routeDetourCount = count) }
 
+    fun setShowLongRouteWarning(enabled: Boolean) = save { it.copy(showLongRouteWarning = enabled) }
+
+    fun setRoutingPreferences(preferences: RoutingPreferences) =
+        save { it.copy(routingPreferences = preferences) }
+
     fun setHideUnreachable(enabled: Boolean) = save { it.copy(hideUnreachableStations = enabled) }
 
     fun setHideOverLimit(enabled: Boolean) = save { it.copy(hideOverLimitStations = enabled) }
@@ -313,6 +357,12 @@ class SettingsViewModel(
         save { it.copy(priceRankingAllCountries = enabled) }
 
     fun setShowMapPrices(enabled: Boolean) = save { it.copy(showMapPrices = enabled) }
+
+    fun setMapPriceFilter(fraction: Float) =
+        save { it.copy(mapPriceFilterFraction = fraction.coerceIn(0f, 1f)) }
+
+    fun setRoutePriceFilter(fraction: Float) =
+        save { it.copy(routePriceFilterFraction = fraction.coerceIn(0f, 1f)) }
 
     fun setShowBrandLogos(enabled: Boolean) = save { it.copy(showBrandLogos = enabled) }
 
@@ -461,7 +511,7 @@ class SettingsViewModel(
                 else -> "CURRENT"
             }
             _state.update { it.copy(updating = false, updateMessage = message) }
-            refreshLastPriceUpdate(settings)
+            refreshSourceStatuses(settings)
         }
     }
 
@@ -470,8 +520,11 @@ class SettingsViewModel(
             stations.deleteAll()
             snapshots.clear()
             priceHistory.clear()
+            routeCache.clear()
             vacuum(stationsDatabase)
-            _state.update { it.copy(updateMessage = null, lastPriceUpdateAt = null) }
+            _state.update {
+                it.copy(updateMessage = null, lastPriceUpdateAt = null, sourceStatuses = emptyList())
+            }
             refreshDownloadedDataInfo()
         }
     }
@@ -495,6 +548,7 @@ class SettingsViewModel(
     fun clearRouteSegments() {
         viewModelScope.launch {
             routeSegments.clearInstalled()
+            routeCache.clear()
             refreshDownloadedDataInfo()
         }
     }

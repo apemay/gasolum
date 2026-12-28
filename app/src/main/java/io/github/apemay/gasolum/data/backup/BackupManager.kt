@@ -24,6 +24,7 @@ import io.github.apemay.gasolum.data.refuel.RefuelRepository
 import io.github.apemay.gasolum.core.domain.PriceUnit
 import io.github.apemay.gasolum.core.domain.RefuelEntry
 import io.github.apemay.gasolum.core.domain.VehicleProfile
+import io.github.apemay.gasolum.core.domain.routing.RoutingPreferences
 import io.github.apemay.gasolum.data.navigation.NavigationStateRepository
 import io.github.apemay.gasolum.core.domain.GeoPoint
 import java.time.ZonedDateTime
@@ -39,7 +40,7 @@ import androidx.core.net.toUri
 @Serializable
 data class SettingsBackup(
     val app: String = "gasolum",
-    val version: Int = 6,
+    val version: Int = 8,
     val createdAt: String,
     val settings: SettingsBackupData,
     val navigation: NavigationBackupData? = null,
@@ -116,6 +117,8 @@ data class SettingsBackupData(
     val osmFacilitiesEnabled: Boolean = false,
     val priceRankingAllCountries: Boolean = false,
     val showMapPrices: Boolean = false,
+    val mapPriceFilterFraction: Float = 1f,
+    val routePriceFilterFraction: Float = 1f,
     val showBrandLogos: Boolean = true,
     val spainUrl: String? = null,
     val franceUrl: String? = null,
@@ -137,6 +140,8 @@ data class SettingsBackupData(
     val routeRadiusKm: Int = 5,
     val routeMaxDetourMinutes: Int = 5,
     val routeDetourCount: Int = 25,
+    val showLongRouteWarning: Boolean = true,
+    val routingPreferences: RoutingPreferences? = null,
     val hideUnreachableStations: Boolean = true,
     val hideOverLimitStations: Boolean = false,
     val autoBackupEnabled: Boolean = false,
@@ -195,7 +200,10 @@ class BackupManager(
         }
     }
 
-    suspend fun restore(uri: Uri): Result<AppSettings> = withContext(Dispatchers.IO) {
+    suspend fun restore(
+        uri: Uri,
+        onboardingDoneOverride: Boolean? = null,
+    ): Result<AppSettings> = withContext(Dispatchers.IO) {
         runCatching {
             val raw = context.contentResolver.openInputStream(uri)?.use { input ->
                 input.readBytes().toString(Charsets.UTF_8)
@@ -243,7 +251,22 @@ class BackupManager(
                     osmFacilitiesEnabled = presentSettings.backupValue("osmFacilitiesEnabled", data.osmFacilitiesEnabled, current.osmFacilitiesEnabled),
                     priceRankingAllCountries = presentSettings.backupValue("priceRankingAllCountries", data.priceRankingAllCountries, current.priceRankingAllCountries),
                     showMapPrices = presentSettings.backupValue("showMapPrices", data.showMapPrices, current.showMapPrices),
+                    mapPriceFilterFraction = if ("mapPriceFilterFraction" in presentSettings) {
+                        data.mapPriceFilterFraction.coerceIn(0f, 1f)
+                    } else {
+                        current.mapPriceFilterFraction
+                    },
+                    routePriceFilterFraction = if ("routePriceFilterFraction" in presentSettings) {
+                        data.routePriceFilterFraction.coerceIn(0f, 1f)
+                    } else {
+                        current.routePriceFilterFraction
+                    },
                     showBrandLogos = presentSettings.backupValue("showBrandLogos", data.showBrandLogos, current.showBrandLogos),
+                    showLongRouteWarning = presentSettings.backupValue(
+                        "showLongRouteWarning",
+                        data.showLongRouteWarning,
+                        current.showLongRouteWarning,
+                    ),
                     spainUrl = presentSettings.backupValue("spainUrl", data.spainUrl, current.spainUrl),
                     franceUrl = presentSettings.backupValue("franceUrl", data.franceUrl, current.franceUrl),
                     portugalUrl = presentSettings.backupValue("portugalUrl", data.portugalUrl, current.portugalUrl),
@@ -298,6 +321,11 @@ class BackupManager(
                     } else {
                         current.routeDetourCount
                     },
+                    routingPreferences = if ("routingPreferences" in presentSettings) {
+                        data.routingPreferences ?: current.routingPreferences
+                    } else {
+                        current.routingPreferences
+                    },
                     hideUnreachableStations = presentSettings.backupValue("hideUnreachableStations", data.hideUnreachableStations, current.hideUnreachableStations),
                     hideOverLimitStations = presentSettings.backupValue("hideOverLimitStations", data.hideOverLimitStations, current.hideOverLimitStations),
                     autoBackupEnabled = presentSettings.backupValue("autoBackupEnabled", data.autoBackupEnabled, current.autoBackupEnabled),
@@ -332,7 +360,12 @@ class BackupManager(
                         current.vehicles
                     },
                     activeVehicleId = presentSettings.backupValue("activeVehicleId", data.activeVehicleId, current.activeVehicleId),
-                    onboardingDone = presentSettings.backupNullableValue("onboardingDone", data.onboardingDone, current.onboardingDone),
+                    onboardingDone = onboardingDoneOverride
+                        ?: presentSettings.backupNullableValue(
+                            "onboardingDone",
+                            data.onboardingDone,
+                            current.onboardingDone,
+                        ),
                     appTourCompleted = presentSettings.backupNullableValue("appTourCompleted", data.appTourCompleted, current.appTourCompleted),
                     discountsEnabled = presentSettings.backupNullableValue("discountsEnabled", data.discountsEnabled, current.discountsEnabled),
                     discountRules = presentSettings.backupNullableValue("discountRules", data.discountRules, current.discountRules),
@@ -451,6 +484,8 @@ class BackupManager(
         osmFacilitiesEnabled = osmFacilitiesEnabled,
         priceRankingAllCountries = priceRankingAllCountries,
         showMapPrices = showMapPrices,
+        mapPriceFilterFraction = mapPriceFilterFraction,
+        routePriceFilterFraction = routePriceFilterFraction,
         showBrandLogos = showBrandLogos,
         spainUrl = spainUrl,
         franceUrl = franceUrl,
@@ -472,6 +507,8 @@ class BackupManager(
         routeRadiusKm = routeRadiusKm,
         routeMaxDetourMinutes = routeMaxDetourMinutes,
         routeDetourCount = routeDetourCount,
+        showLongRouteWarning = showLongRouteWarning,
+        routingPreferences = routingPreferences,
         hideUnreachableStations = hideUnreachableStations,
         hideOverLimitStations = hideOverLimitStations,
         autoBackupEnabled = autoBackupEnabled,

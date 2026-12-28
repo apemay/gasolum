@@ -42,8 +42,9 @@ class PriceRefreshWorker(
             // Periodic work can be delayed or run early; do not fetch sooner
             // than the configured interval for this device. An empty snapshot
             // is always retried: it can only come from a bad upstream response.
-            if (snapshot.stationCount == 0 ||
-                (now - snapshot.fetchedAt).inWholeMinutes >= current.refreshIntervalMinutes
+            val lastAttempt = snapshot.lastAttemptAt
+            if (snapshot.stationCount == 0 || lastAttempt == null ||
+                (now - lastAttempt).inWholeMinutes >= current.refreshIntervalMinutes
             ) {
                 dueCountries += country
             }

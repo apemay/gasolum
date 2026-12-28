@@ -86,6 +86,19 @@ interface StationDao {
     )
     suspend fun pricesForFuelCountries(countries: List<String>, fuel: String): List<Int>
 
+    @Query(
+        """
+        SELECT p.price_millesimal FROM prices p JOIN stations s ON s.station_key = p.station_key
+        WHERE s.country = :country AND p.fuel = :fuel AND p.station_key != :stationKey
+        ORDER BY p.price_millesimal
+        """,
+    )
+    suspend fun pricesForFuelExcludingStation(
+        country: String,
+        fuel: String,
+        stationKey: String,
+    ): List<Int>
+
     @Query("SELECT * FROM stations WHERE country IN (:countries)")
     suspend fun forCountries(countries: List<String>): List<StationEntity>
 

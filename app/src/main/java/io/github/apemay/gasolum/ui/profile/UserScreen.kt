@@ -27,7 +27,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -35,7 +34,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -59,6 +57,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.apemay.gasolum.R
 import io.github.apemay.gasolum.core.domain.FuelPrice
 import io.github.apemay.gasolum.core.domain.FuelType
+import io.github.apemay.gasolum.core.domain.PriceReferenceSource
 import io.github.apemay.gasolum.core.domain.PriceUnit
 import io.github.apemay.gasolum.core.domain.FavoriteLocation
 import io.github.apemay.gasolum.core.domain.FavoriteRoute
@@ -78,12 +77,12 @@ import io.github.apemay.gasolum.ui.components.FavoriteKind
 import io.github.apemay.gasolum.ui.components.FavoriteRemovalDialog
 import io.github.apemay.gasolum.ui.components.FavoriteRenameDialog
 import io.github.apemay.gasolum.ui.components.FavoriteRenameTarget
+import io.github.apemay.gasolum.ui.components.StationDetailsModal
 import io.github.apemay.gasolum.ui.components.StationDetailsSheet
 import io.github.apemay.gasolum.ui.components.rememberFavoriteRemovalController
 import io.github.apemay.gasolum.ui.settings.SettingsViewModel
 import io.github.apemay.gasolum.ui.fuelLabel
 import io.github.apemay.gasolum.ui.settings.settingsViewModelFactory
-import io.github.apemay.gasolum.ui.settings.VehicleDialog
 import java.util.Locale
 import kotlinx.coroutines.launch
 import org.koin.core.context.GlobalContext
@@ -129,7 +128,6 @@ fun UserScreen(
     var refuelEditing by remember { mutableStateOf<RefuelEntry?>(null) }
     var refuelDeleting by remember { mutableStateOf<RefuelEntry?>(null) }
     var refuelDuplicate by remember { mutableStateOf<RefuelEntry?>(null) }
-    var addingVehicle by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<FavoriteRenameTarget?>(null) }
     val section = runCatching { ProfileSection.valueOf(sectionName) }.getOrDefault(ProfileSection.Favorites)
     val favoriteSection = runCatching { FavoriteSection.valueOf(favoriteSectionName) }
@@ -237,7 +235,8 @@ fun UserScreen(
             RefuelHistoryTab(
                 entries = refuelEntries,
                 vehicles = state.settings.vehicles,
-                onAddVehicle = { addingVehicle = true },
+                activeVehicleId = state.settings.activeVehicle?.id,
+                onSelectVehicle = viewModel::setActiveVehicle,
                 onManageVehicles = onOpenVehicles,
                 onDuplicate = { refuelDuplicate = it },
                 onEdit = { refuelEditing = it },
@@ -472,11 +471,9 @@ fun UserScreen(
 
     freshSelectedStation?.let { station ->
         val key = "${station.id.country.isoCode}:${station.id.sourceId}"
-        ModalBottomSheet(
+        StationDetailsModal(
             onDismissRequest = { selectedStation = null },
-            sheetState = rememberModalBottomSheetState(),
-            dragHandle = null,
-        ) {
+        ) { showDetails ->
             val customName = state.settings.favoriteStationNames[key]
             StationDetailsSheet(
                 station = station,
@@ -492,6 +489,9 @@ fun UserScreen(
                     )
                 },
                 activeVehicle = state.settings.activeVehicle,
+                verifiedAtMillis = state.sourceStatuses
+                    .firstOrNull { it.country == station.id.country }
+                    ?.lastVerifiedAt,
                 osmDetailsEnabled = state.settings.osmFacilitiesEnabled,
                 showBrandLogos = state.settings.showBrandLogos,
                 onConfigureDiscount = {
@@ -502,6 +502,7 @@ fun UserScreen(
                     selectedStation = null
                     favoriteRemoval.removeFavoriteStation(key)
                 },
+                referenceSource = PriceReferenceSource.Country,
                 onNavigate = {
                     navigator.openStation(
                         station.location,
@@ -509,6 +510,7 @@ fun UserScreen(
                     )
                 },
                 onAddRefuel = { refuelStation = station },
+                showDetails = showDetails,
                 onDismiss = { selectedStation = null },
             )
         }
@@ -589,17 +591,6 @@ fun UserScreen(
                 TextButton(onClick = { refuelDeleting = null }) {
                     Text(stringResource(R.string.refuel_cancel))
                 }
-            },
-        )
-    }
-    if (addingVehicle) {
-        VehicleDialog(
-            initial = null,
-            settings = state.settings,
-            onDismiss = { addingVehicle = false },
-            onSave = { vehicle, makeActive ->
-                viewModel.saveVehicle(vehicle, makeActive)
-                addingVehicle = false
             },
         )
     }

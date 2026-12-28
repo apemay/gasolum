@@ -1,0 +1,7 @@
+Version 1.2.0
+
+• Aperçu de l’itinéraire avec trajet de base et détour, cache local et options d’évitement.
+• Prix facultatifs dans les marqueurs, filtre rapide de prix maximal et marqueurs sélectionnés au-dessus des groupes.
+• Fiche de station plus rapide et compacte, réglages affinés et âges des prix automatiques.
+• Avertissement pour trajets longs et calcul des détours adapté à l’appareil.
+• Passage carte/liste et curseur de prix plus fluides.

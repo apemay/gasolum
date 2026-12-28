@@ -11,7 +11,7 @@ Gasolum prikazuje uradne cene goriva v Španiji (MITECO), Franciji (Roulez-Éco)
 • Izbirne storitve OpenStreetMap na črpalkah: stranišča, trgovina, pranje, zrak, voda in dostop za avtodome.
 • Načrtovanje poti brez povezave z BRouterjem, ko so potrebni cestni odseki shranjeni v predpomnilniku. Iskanje občin in črpalk deluje brez povezave; iskanje ulic potrebuje izbirni indeks ulic brez povezave. Ploščice zemljevida in sveže uradne cene še vedno potrebujejo povezavo.
 • Barvne lestvice po državah ali med izbranimi državami, z legendo zemljevida in nadomestnim gorivom.
-• Izbirne končne cene kot kompaktni barvni oblački, povezani z oznakami na zemljevidu, trajna oznaka trenutne lokacije in logotipi prepoznanih blagovnih znamk (lahko jih skriješ v nastavitvah).
+• Izbirne končne cene v oznakah, hitri filter najvišje cene, trajna oznaka trenutne lokacije in logotipi prepoznanih blagovnih znamk (lahko jih skriješ v nastavitvah).
 • Združljivo z navigacijsko aplikacijo, ki jo že uporabljaš: OsmAnd, Organic Maps, Google Maps, Waze …, tudi poti z vmesno postajo.
 • Zemljevid MapLibre s prostimi slogi OpenStreetMap in izbirnimi satelitskimi posnetki.
 • Vmesnik v angleščini, španščini, francoščini, hrvaščini, italijanščini, portugalščini in slovenščini.

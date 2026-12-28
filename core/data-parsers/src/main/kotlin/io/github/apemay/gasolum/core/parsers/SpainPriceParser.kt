@@ -30,19 +30,24 @@ import kotlin.time.Instant
  * Notes verified against the real API:
  * - prices and coordinates come as text with a **decimal comma**;
  * - an empty price means "not sold";
- * - there is no per-station date: the JSON's `Fecha` is the dump generation time,
- *   so freshness is marked as "downloaded", not "updated".
+ * - there is no per-station price date: the JSON's `Fecha` is the dump
+ *   generation time. It is kept as [DataFreshness.officialUpdatedAt] so the
+ *   fallback archive can record the real data date, while the app's displayed
+ *   verification time remains the download time.
  */
 object SpainPriceParser {
 
     private val json = Json { ignoreUnknownKeys = true }
+    private val dumpDateFormat = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")
+    private val spainZone = java.time.ZoneId.of("Europe/Madrid")
 
     fun parse(
         payload: ByteArray,
         fetchedAt: Instant,
         onProgress: (processed: Int, total: Int) -> Unit = { _, _ -> },
     ): ParsedPrices {
-        val entries = json.decodeFromString<SpainDump>(payload.decodeToString()).stations
+        val dump = json.decodeFromString<SpainDump>(payload.decodeToString())
+        val entries = dump.stations
         val total = entries.size
         val stations = entries.mapIndexedNotNull { index, entry ->
             val station = runCatching { entry.toStation() }.getOrNull()
@@ -51,12 +56,26 @@ object SpainPriceParser {
             }
             station
         }
-        return ParsedPrices(stations, DataFreshness(fetchedAt = fetchedAt, officialUpdatedAt = null))
+        val officialUpdatedAt = dump.generatedAt?.let { value ->
+            runCatching {
+                Instant.fromEpochMilliseconds(
+                    java.time.LocalDateTime.parse(value, dumpDateFormat)
+                        .atZone(spainZone)
+                        .toInstant()
+                        .toEpochMilli(),
+                )
+            }.getOrNull()
+        }
+        return ParsedPrices(
+            stations,
+            DataFreshness(fetchedAt = fetchedAt, officialUpdatedAt = officialUpdatedAt),
+        )
     }
 
     @Serializable
     private data class SpainDump(
         @SerialName("ListaEESSPrecio") val stations: List<SpainStationDto> = emptyList(),
+        @SerialName("Fecha") val generatedAt: String? = null,
     )
 
     @Serializable

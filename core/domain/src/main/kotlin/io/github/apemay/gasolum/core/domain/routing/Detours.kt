@@ -25,6 +25,8 @@ data class DetourConfig(
     val priorityCandidates: Int = 15,
     /** Length of the route segments used to spread the candidates. */
     val segmentLengthMetres: Int = 50_000,
+    /** BRouter characteristics applied to the base route and every detour. */
+    val routingPreferences: RoutingPreferences = RoutingPreferences(),
 )
 
 /** UI-facing lifecycle of a single station detour. */
@@ -57,6 +59,8 @@ data class DetourResult(
     val detourTimeSeconds: Int,
     val totalTimeSeconds: Int,
     val priceMillesimal: Int?,
+    /** The full origin → station → destination route, used for map previews. */
+    val routeGeometry: List<GeoPoint> = emptyList(),
 )
 
 /**
@@ -72,7 +76,8 @@ data class DetourResult(
  */
 class CalculateDetoursUseCase(
     private val routing: RoutingEngine,
-    @Suppress("UNUSED_PARAMETER") parallelism: Int = 2,
+    /** Independent route searches the backing engine can run at the same time. */
+    val parallelism: Int = routing.maxParallelRoutes,
 ) {
     private data class Candidate(
         val station: Station,
@@ -85,6 +90,7 @@ class CalculateDetoursUseCase(
         val detourDistanceMetres: Int,
         val detourTimeSeconds: Int,
         val totalTimeSeconds: Int,
+        val routeGeometry: List<GeoPoint>,
     )
 
     private var cacheKey: String? = null
@@ -102,14 +108,18 @@ class CalculateDetoursUseCase(
         onCandidates: (List<Station>) -> Unit = {},
         onCandidate: (DetourResult) -> Unit = {},
     ): DetourOutcome {
-        val key = keyOf(origin, destination)
+        val key = keyOf(origin, destination, config.routingPreferences)
         if (key != cacheKey) {
             cacheKey = key
             cachedBase = null
             cachedDetours.clear()
         }
 
-        val base = cachedBase ?: when (val outcome = routing.route(RouteRequest(origin, destination))) {
+        val base = cachedBase ?: when (
+            val outcome = routing.route(
+                RouteRequest(origin, destination, preferences = config.routingPreferences),
+            )
+        ) {
             is RoutingOutcome.Success -> outcome.route.also { cachedBase = it }
             is RoutingOutcome.Error -> return DetourOutcome.Failure(outcome.error)
         }
@@ -125,7 +135,12 @@ class CalculateDetoursUseCase(
             val stationKey = "${candidate.id.country.isoCode}:${candidate.id.sourceId}"
             val raw = cachedDetours[stationKey] ?: run {
                 val outcome = routing.route(
-                    RouteRequest(origin, destination, candidate.location),
+                    RouteRequest(
+                        origin,
+                        destination,
+                        candidate.location,
+                        config.routingPreferences,
+                    ),
                 )
                 val route = (outcome as? RoutingOutcome.Success)?.route
                 if (route == null) {
@@ -137,6 +152,7 @@ class CalculateDetoursUseCase(
                         detourDistanceMetres = (route.distanceMetres - base.distanceMetres).coerceAtLeast(0),
                         detourTimeSeconds = detourSeconds,
                         totalTimeSeconds = route.timeSeconds,
+                        routeGeometry = route.geometry,
                     ).also { cachedDetours[stationKey] = it }
                 }
             }
@@ -166,7 +182,11 @@ class CalculateDetoursUseCase(
         onBaseRoute: (RouteResult) -> Unit = {},
         onCandidates: (List<Station>) -> Unit = {},
     ): PreparedDetours? {
-        val base = when (val outcome = routing.route(RouteRequest(origin, destination))) {
+        val base = when (
+            val outcome = routing.route(
+                RouteRequest(origin, destination, preferences = config.routingPreferences),
+            )
+        ) {
             is RoutingOutcome.Success -> outcome.route
             is RoutingOutcome.Error -> return null
         }
@@ -176,12 +196,39 @@ class CalculateDetoursUseCase(
         return PreparedDetours(origin, destination, base, candidates, fuel, config)
     }
 
+    /**
+     * Rebuilds a prepared route from a persisted snapshot. The route and the
+     * already computed detours are reused unchanged; missing stations are
+     * calculated through [detourFor] as usual.
+     */
+    fun restorePrepared(
+        origin: GeoPoint,
+        destination: GeoPoint,
+        base: RouteResult,
+        candidates: List<Station>,
+        fuel: FuelType,
+        config: DetourConfig,
+        cached: Map<String, DetourComputation>,
+    ): PreparedDetours = PreparedDetours(
+        origin = origin,
+        destination = destination,
+        base = base,
+        candidates = candidates,
+        fuel = fuel,
+        config = config,
+    ).also { prepared -> prepared.cache.putAll(cached) }
+
     /** Computes (and caches) one station's real detour. Null means no usable route. */
     suspend fun detourFor(prepared: PreparedDetours, station: Station): DetourComputation {
         val key = "${station.id.country.isoCode}:${station.id.sourceId}"
         prepared.cache[key]?.let { return it }
         val outcome = routing.route(
-            RouteRequest(prepared.origin, prepared.destination, station.location),
+            RouteRequest(
+                prepared.origin,
+                prepared.destination,
+                station.location,
+                prepared.config.routingPreferences,
+            ),
         )
         val route = (outcome as? RoutingOutcome.Success)?.route
         if (route == null) {
@@ -194,6 +241,7 @@ class CalculateDetoursUseCase(
             detourDistanceMetres = (route.distanceMetres - prepared.base.distanceMetres).coerceAtLeast(0),
             detourTimeSeconds = detourSeconds,
             totalTimeSeconds = route.timeSeconds,
+            routeGeometry = route.geometry,
         )
         val detour = raw.toResult(prepared.fuel)
         val result = if (raw.detourTimeSeconds <= maxDetourSeconds(prepared.config)) {
@@ -253,6 +301,7 @@ class CalculateDetoursUseCase(
         detourTimeSeconds = detourTimeSeconds,
         totalTimeSeconds = totalTimeSeconds,
         priceMillesimal = station.priceOf(fuel)?.price?.value,
+        routeGeometry = routeGeometry,
     )
 
     private fun maxDetourSeconds(config: DetourConfig): Int =
@@ -329,8 +378,19 @@ class CalculateDetoursUseCase(
         const val MAX_SCAN_POINTS = 600
     }
 
-    private fun keyOf(origin: GeoPoint, destination: GeoPoint): String =
-        "${origin.latitude},${origin.longitude}|${destination.latitude},${destination.longitude}"
+    private fun keyOf(
+        origin: GeoPoint,
+        destination: GeoPoint,
+        preferences: RoutingPreferences,
+    ): String = buildString {
+        append(origin.latitude).append(',').append(origin.longitude).append('|')
+        append(destination.latitude).append(',').append(destination.longitude).append('|')
+        append(preferences.avoidTolls).append(',')
+        append(preferences.avoidMotorways).append(',')
+        append(preferences.avoidTrunk).append(',')
+        append(preferences.avoidUnpaved).append(',')
+        append(preferences.avoidFerries)
+    }
 
     private class Box(
         val minLat: Double,

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.apemay.gasolum.core.domain
 
+import io.github.apemay.gasolum.core.domain.routing.RoutingPreferences
 import kotlinx.coroutines.flow.Flow
 
 /** Light / dark / follow the system. */
@@ -94,6 +95,10 @@ data class AppSettings(
     val routeMaxDetourMinutes: Int = 5,
     /** Number of station detours calculated automatically while the route is shown. */
     val routeDetourCount: Int = 25,
+    /** Show the local-calculation notice when a long route is launched. */
+    val showLongRouteWarning: Boolean = true,
+    /** Road types and tolls BRouter should avoid for routes and detours. */
+    val routingPreferences: RoutingPreferences = RoutingPreferences(),
     /** Hide stations for which no road route exists (e.g. another island). */
     val hideUnreachableStations: Boolean = true,
     /** Hide stations whose detour exceeds the configured maximum. */
@@ -104,6 +109,10 @@ data class AppSettings(
     val priceRankingAllCountries: Boolean = false,
     /** Show the primary fuel final price above each station pin. Off by default. */
     val showMapPrices: Boolean = false,
+    /** Fraction of the local price range kept on the home map. 1 means all. */
+    val mapPriceFilterFraction: Float = 1f,
+    /** Fraction of the local price range kept on the route map. 1 means all. */
+    val routePriceFilterFraction: Float = 1f,
     /** Show curated brand logos on pins and station sheets. On by default. */
     val showBrandLogos: Boolean = true,
     /** User vehicles. The active one determines the global primary fuel. */

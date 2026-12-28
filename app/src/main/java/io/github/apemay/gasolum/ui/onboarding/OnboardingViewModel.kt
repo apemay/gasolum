@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.apemay.gasolum.ui.onboarding
 
+import android.net.Uri
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.apemay.gasolum.core.domain.AppSettings
@@ -10,6 +13,7 @@ import io.github.apemay.gasolum.core.domain.PriceProgress
 import io.github.apemay.gasolum.core.domain.RefreshPricesUseCase
 import io.github.apemay.gasolum.core.domain.RefreshReport
 import io.github.apemay.gasolum.core.domain.SettingsRepository
+import io.github.apemay.gasolum.data.backup.BackupManager
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,11 +44,16 @@ data class OnboardingUiState(
     val downloadCountryCount: Int = 0,
     val downloadProcessedItems: Int? = null,
     val downloadProcessedTotal: Int? = null,
+    val restoringBackup: Boolean = false,
+    val restoreError: Boolean = false,
+    val restoredFromBackup: Boolean = false,
+    val restoredLanguageTag: String? = null,
 )
 
 class OnboardingViewModel(
     private val settingsRepository: SettingsRepository,
     private val refreshPrices: RefreshPricesUseCase,
+    private val backupManager: BackupManager,
 ) : ViewModel() {
 
     private var downloadJob: Job? = null
@@ -61,6 +70,41 @@ class OnboardingViewModel(
                     fuels = stored.fuels,
                 )
             }
+        }
+    }
+
+    fun restoreBackup(uri: Uri) {
+        if (_state.value.restoringBackup) return
+        viewModelScope.launch {
+            _state.update { it.copy(restoringBackup = true, restoreError = false) }
+            val restored = backupManager.restore(uri, onboardingDoneOverride = false).getOrNull()
+            if (restored == null || restored.countries.isEmpty() || restored.fuels.isEmpty()) {
+                _state.update { it.copy(restoringBackup = false, restoreError = true) }
+                return@launch
+            }
+            _state.update {
+                it.copy(
+                    countries = restored.countries,
+                    fuels = restored.fuels,
+                    step = OnboardingStep.Download,
+                    restoringBackup = false,
+                    restoreError = false,
+                    restoredFromBackup = true,
+                    restoredLanguageTag = restored.languageTag,
+                    downloading = false,
+                    downloaded = false,
+                    downloadError = false,
+                    downloadingCountry = null,
+                    downloadBytes = null,
+                    downloadTotal = null,
+                    downloadProcessing = false,
+                    downloadCountryIndex = 0,
+                    downloadCountryCount = 0,
+                    downloadProcessedItems = null,
+                    downloadProcessedTotal = null,
+                )
+            }
+            startDownload()
         }
     }
 
@@ -103,7 +147,7 @@ class OnboardingViewModel(
     }
 
     fun back() {
-        if (_state.value.downloading) return
+        if (_state.value.downloading || _state.value.restoredFromBackup) return
         val step = _state.value.step
         val previous = OnboardingStep.entries.getOrNull(step.ordinal - 1) ?: return
         _state.update { it.copy(step = previous) }
@@ -235,12 +279,23 @@ class OnboardingViewModel(
     }
 
     fun finish() {
-        val countries = _state.value.countries
-        val fuels = _state.value.fuels
+        val current = _state.value
+        val countries = current.countries
+        val fuels = current.fuels
         if (countries.isEmpty() || fuels.isEmpty()) return
         viewModelScope.launch {
             settingsRepository.update {
                 it.copy(countries = countries, fuels = fuels, onboardingDone = true)
+            }
+            if (current.restoredFromBackup) {
+                val languageTag = current.restoredLanguageTag
+                AppCompatDelegate.setApplicationLocales(
+                    if (languageTag == null) {
+                        LocaleListCompat.getEmptyLocaleList()
+                    } else {
+                        LocaleListCompat.forLanguageTags(languageTag)
+                    },
+                )
             }
         }
     }

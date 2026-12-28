@@ -5,7 +5,6 @@
 package io.github.apemay.gasolum.ui.map
 
 import android.content.Context
-import io.github.apemay.gasolum.R
 import io.github.apemay.gasolum.core.domain.GeoPoint
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.Property
@@ -22,7 +21,8 @@ private const val CURRENT_LOCATION_ICON = "current-location-icon"
 
 /**
  * Draws the user's own position with the app's "my location" crosshair, using
- * the same white-on-dark-halo marker style as the origin and destination.
+ * the same white marker style, dark halo and shaded interior as the origin and
+ * destination.
  * A null location keeps the layer empty; the source and layer are only created
  * once so subsequent position updates are cheap.
  */
@@ -34,7 +34,7 @@ internal fun updateCurrentLocationMarker(
     if (style.getImage(CURRENT_LOCATION_ICON) == null) {
         style.addImage(
             CURRENT_LOCATION_ICON,
-            markerBitmap(context, R.drawable.ic_my_location, sizeDp = 30),
+            currentLocationMarkerBitmap(context, sizeDp = 30),
         )
     }
     val collection = if (location != null) {

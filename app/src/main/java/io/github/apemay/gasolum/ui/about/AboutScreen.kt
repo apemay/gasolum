@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.apemay.gasolum.BuildConfig
 import io.github.apemay.gasolum.R
+import io.github.apemay.gasolum.ui.components.AnimatedGasolumLogo
 import io.github.apemay.gasolum.ui.components.BackButton
 import io.github.apemay.gasolum.ui.components.AppCard
 
@@ -58,11 +59,21 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             )
         }
 
-        Text(
-            text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            AnimatedGasolumLogo(
+                modifier = Modifier.size(76.dp),
+                cornerRadius = 18.dp,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Gasolum · " + stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
         LicenseCard(
             source = { uriHandler.openUri(SOURCE_URL) },

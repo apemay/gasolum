@@ -11,7 +11,7 @@ O Gasolum mostra os preços oficiais de combustível de Espanha (MITECO), Franç
 • Serviços OpenStreetMap opcionais nos postos: casa de banho, loja, lavagem, ar, água e acesso para autocaravanas.
 • Rotas offline com BRouter depois de os segmentos necessários estarem em cache. A pesquisa de municípios e postos funciona offline; a de ruas precisa do índice de ruas offline opcional. Os mosaicos do mapa e os preços oficiais atualizados continuam a precisar de ligação.
 • Escalas de cor por país ou entre os países selecionados, com legenda do mapa e combustível alternativo.
-• Preços finais opcionais como balões compactos coloridos ligados aos pinos do mapa, marcador permanente da localização atual e logótipos de marcas reconhecidas (podem ser ocultados nas definições).
+• Preços finais opcionais dentro dos pinos, filtro rápido de preço máximo, marcador permanente da localização atual e logótipos de marcas reconhecidas (podem ser ocultados nas definições).
 • Compatível com a app de navegação que já usa: OsmAnd, Organic Maps, Google Maps, Waze…, incluindo rotas com paragem.
 • Mapa MapLibre com estilos livres baseados em OpenStreetMap e imagens de satélite opcionais.
 • Interface em inglês, espanhol, francês, croata, italiano, português e esloveno.

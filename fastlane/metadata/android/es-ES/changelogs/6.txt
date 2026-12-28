@@ -1,0 +1,7 @@
+Versión 1.2.0
+
+• Vista previa de ruta con ruta base y desvío, caché local y opciones de evitación.
+• Precios opcionales en los pines, filtro rápido de precio máximo y pines seleccionados sobre los grupos.
+• Ficha de estación más rápida y compacta, ajustes refinados y edades de precio automáticas.
+• Aviso de rutas largas y cálculo de desvíos adaptado al dispositivo.
+• Cambio mapa/lista y deslizador de precio más fluidos.

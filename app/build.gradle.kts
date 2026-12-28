@@ -24,11 +24,11 @@ android {
         applicationId = "io.github.apemay.gasolum"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.1.0"
+        versionCode = 6
+        versionName = "1.2.0"
 
-        // ARM only: x86/x86_64 are emulators. With 4 ABIs the APK grew to 50 MB
-        // and exceeded IzzyOnDroid's 30 MB limit.
+        // ARM only: x86/x86_64 are emulators. Shipping all four ABIs took the
+        // APK to 50 MB, so they are deliberately excluded.
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }

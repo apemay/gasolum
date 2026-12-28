@@ -36,11 +36,13 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -58,10 +60,13 @@ import io.github.apemay.gasolum.core.domain.AppSettings
 import io.github.apemay.gasolum.core.domain.Country
 import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.ui.fuelLabel
+import io.github.apemay.gasolum.ui.PrimaryFuelBadge
+import io.github.apemay.gasolum.ui.components.AnimatedGasolumLogo
 import io.github.apemay.gasolum.ui.components.SupportLinkCard
 import io.github.apemay.gasolum.core.domain.SettingsRepository
 import java.util.Locale
 import org.koin.core.context.GlobalContext
+import io.github.apemay.gasolum.ui.CountryFlag
 import io.github.apemay.gasolum.ui.countryLabel
 import androidx.core.net.toUri
 
@@ -76,6 +81,9 @@ fun OnboardingScreen() {
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { viewModel.onPermissionResult() }
+    val restoreBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> uri?.let(viewModel::restoreBackup) }
 
     Column(
         modifier = Modifier
@@ -96,12 +104,17 @@ fun OnboardingScreen() {
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 72.dp),
+                .padding(bottom = 8.dp),
         ) {
             when (state.step) {
                 OnboardingStep.Welcome -> WelcomeStep(
                     countries = state.countries,
                     onCountry = viewModel::toggleCountry,
+                    restoringBackup = state.restoringBackup,
+                    restoreError = state.restoreError,
+                    onRestoreBackup = {
+                        restoreBackupLauncher.launch(arrayOf("application/json", "text/plain"))
+                    },
                 )
                 OnboardingStep.Fuel -> FuelStep(
                     fuels = state.fuels,
@@ -114,12 +127,13 @@ fun OnboardingScreen() {
             }
         }
 
+        HorizontalDivider()
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (state.step.ordinal > 0 && !state.downloading) {
+            if (state.step.ordinal > 0 && !state.downloading && !state.restoredFromBackup) {
                 TextButton(onClick = viewModel::back) {
                     Text(stringResource(R.string.common_back))
                 }
@@ -174,7 +188,23 @@ fun OnboardingScreen() {
 }
 
 @Composable
-private fun WelcomeStep(countries: Set<Country>, onCountry: (Country) -> Unit) {
+private fun WelcomeStep(
+    countries: Set<Country>,
+    onCountry: (Country) -> Unit,
+    restoringBackup: Boolean,
+    restoreError: Boolean,
+    onRestoreBackup: () -> Unit,
+) {
+    Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center,
+    ) {
+        AnimatedGasolumLogo(
+            modifier = Modifier.size(84.dp),
+            cornerRadius = 20.dp,
+        )
+    }
+    Spacer(modifier = Modifier.height(16.dp))
     Text(
         text = stringResource(R.string.onboarding_welcome_title),
         style = MaterialTheme.typography.headlineMedium,
@@ -186,6 +216,44 @@ private fun WelcomeStep(countries: Set<Country>, onCountry: (Country) -> Unit) {
         style = MaterialTheme.typography.bodyLarge,
     )
     Spacer(modifier = Modifier.height(24.dp))
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.onboarding_restore_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = stringResource(R.string.onboarding_restore_body),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            OutlinedButton(
+                onClick = onRestoreBackup,
+                enabled = !restoringBackup,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = stringResource(
+                        if (restoringBackup) {
+                            R.string.onboarding_restore_busy
+                        } else {
+                            R.string.onboarding_restore_action
+                        },
+                    ),
+                )
+            }
+            if (restoreError) {
+                Text(
+                    text = stringResource(R.string.onboarding_restore_error),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+    }
+    Spacer(modifier = Modifier.height(24.dp))
     Text(
         text = stringResource(R.string.onboarding_country_title),
         style = MaterialTheme.typography.titleMedium,
@@ -196,13 +264,16 @@ private fun WelcomeStep(countries: Set<Country>, onCountry: (Country) -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onCountry(option) }
-                    .padding(vertical = 6.dp),
+                    .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Checkbox(
-                    checked = option in countries,
-                    onCheckedChange = { onCountry(option) },
-                )
+                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 44.dp) {
+                    Checkbox(
+                        checked = option in countries,
+                        onCheckedChange = { onCountry(option) },
+                    )
+                }
+                CountryFlag(option)
                 Text(
                     text = countryLabel(option),
                     style = MaterialTheme.typography.bodyLarge,
@@ -281,12 +352,12 @@ private fun FuelStep(
         style = MaterialTheme.typography.bodySmall,
     )
     Spacer(modifier = Modifier.height(8.dp))
-    FUEL_CATEGORIES.forEach { category ->
+    FUEL_CATEGORIES.forEachIndexed { categoryIndex, category ->
         Text(
             text = stringResource(category.titleRes).uppercase(),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(top = 10.dp, bottom = 2.dp),
+            modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
         )
         category.fuels.forEach { fuel ->
             Row(
@@ -296,24 +367,23 @@ private fun FuelStep(
                     .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Checkbox(
-                    checked = fuel in fuels,
-                    onCheckedChange = { onToggle(fuel) },
-                )
+                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 44.dp) {
+                    Checkbox(
+                        checked = fuel in fuels,
+                        onCheckedChange = { onToggle(fuel) },
+                    )
+                }
                 Text(
                     text = fuelLabel(fuel),
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.weight(1f).padding(start = 8.dp),
                 )
                 if (fuel == fuels.firstOrNull()) {
-                    Text(
-                        text = stringResource(R.string.fuel_primary),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
+                    PrimaryFuelBadge(modifier = Modifier.padding(start = 8.dp))
                 }
             }
+        }
+        if (categoryIndex < FUEL_CATEGORIES.lastIndex) {
             HorizontalDivider()
         }
     }
@@ -564,6 +634,6 @@ private fun onboardingFactory(): ViewModelProvider.Factory = object : ViewModelP
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         val koin = GlobalContext.get()
-        return OnboardingViewModel(koin.get(), koin.get()) as T
+        return OnboardingViewModel(koin.get(), koin.get(), koin.get()) as T
     }
 }

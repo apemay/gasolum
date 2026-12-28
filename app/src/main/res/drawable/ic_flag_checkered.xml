@@ -12,6 +12,9 @@
         android:pathData="M5,21 V3" />
     <path
         android:fillColor="#000000"
+        android:pathData="M5,21 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+    <path
+        android:fillColor="#000000"
         android:pathData="M7,4 H12 V9 H7 Z" />
     <path
         android:fillColor="#000000"
