@@ -11,7 +11,6 @@
     <string name="vehicle_cancel">Odustani</string>
     <string name="vehicle_save">Spremi</string>
     <string name="vehicle_active">Aktivan</string>
-    <string name="vehicle_activate">Koristi ovo vozilo</string>
     <string name="vehicle_name">Naziv</string>
     <string name="vehicle_default_name">Moje vozilo</string>
     <string name="vehicle_fuel">Gorivo</string>
@@ -40,7 +39,6 @@
     <string name="refuel_price_invalid">Unesi ispravnu cijenu.</string>
     <string name="refuel_cancel">Odustani</string>
     <string name="refuel_save">Spremi tankanje</string>
-    <string name="refuel_all_vehicles">Svi</string>
     <string name="refuel_empty">Još nisi zabilježio nijedno tankanje.</string>
     <string name="refuel_empty_hint">Dodaj ga iz pojedinosti postaje.</string>
     <string name="refuel_total_spent">Ukupno potrošeno</string>

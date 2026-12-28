@@ -117,7 +117,7 @@
     <string name="wifi_warning_confirm">Vseeno posodobi</string>
     <string name="wifi_warning_cancel">Ne zdaj</string>
     <string name="onboarding_welcome_title">Dobrodošli v Gasolum</string>
-    <string name="onboarding_welcome_body">Gasolum združuje uradne cene goriv iz šestih držav na enem zemljevidu in na tvojem telefonu izračuna dejanski obvoz, ne le zračne razdalje. Brez oglasov, računov in lastnih strežnikov: poti in obvozi se izračunajo na napravi, cene in zemljevidi pa se prenesejo le, ko jih potrebuješ.</string>
+    <string name="onboarding_welcome_body">Poišči najcenejše bencinske črpalke z uradnimi cenami in izračunaj dejanski obvoz na svoji poti. Brez oglasov, brez računov in s popolno zasebnostjo.</string>
     <string name="onboarding_country_title">Kje običajno točiš gorivo?</string>
     <string name="onboarding_country_hint">Izberi države, ki jih želiš imeti pri roki. Kasneje jih lahko dodaš ali odstraniš v Nastavitvah; prenesejo in prikažejo se samo izbrane.</string>
     <string name="onboarding_restore_title">Gasolum že uporabljaš?</string>
@@ -180,6 +180,7 @@
     <string name="price_filter_all">Vse</string>
     <string name="price_filter_max">≤ %1$s €/%2$s</string>
     <string name="station_verified_ago">Cene pred %1$s</string>
+    <string name="station_verified_now">Cene pravkar</string>
     <string name="station_price_unverified">Cene niso preverjene</string>
     <string name="settings_source_status">Stanje virov</string>
     <string name="settings_source_status_title">Stanje virov</string>
@@ -204,7 +205,6 @@
     <string name="source_status_origin_archive">Rezervni arhiv</string>
     <string name="source_status_stations">Število črpalk</string>
     <string name="source_status_error_detail">Podrobnosti napake</string>
-    <string name="relative_less_than_minute">manj kot 1 min</string>
     <string name="relative_minutes">%1$d min</string>
     <string name="relative_hours">%1$d h</string>
     <string name="relative_days">%1$d d</string>
@@ -432,4 +432,12 @@
     <string name="settings_show_map_prices_summary">Prikaže ceno glavnega goriva znotraj vsakega pina, ob logotipu, vključno s popusti.</string>
     <string name="settings_show_brand_logos">Prikaži logotipe blagovnih znamk</string>
     <string name="settings_show_brand_logos_summary">Prikaže logotip postaje na oznakah in karticah namesto splošne ikone</string>
+    <string name="route_long_warning">Dolga pot: lokalni izračun lahko traja dlje kot običajno.</string>
+    <string name="route_long_more_info">Več informacij</string>
+    <string name="route_long_info_title">Lokalni izračun na dolgih poteh</string>
+    <string name="route_long_info_body">Gasolum je namenjen predvsem kratkim in srednjim potovanjem. Za zaščito vaše zasebnosti in delovanje brez zunanjih strežnikov ali povezave se vse poti in obvozi izračunajo neposredno na vašem telefonu.\n\nTa pristop ima tehnično ceno: z večanjem razdalje se čas izračuna povečuje eksponentno, zato lahko dolge poti trajajo precej dolgo.\n\nKaj lahko storite?\n• Potovanje razdelite na etape: izračunajte samo etapo do naslednjega postanka, da takoj dobite rezultate.\n• Omejite izračun obvozov: v nastavitvah poti lahko zmanjšate največje število samodejno izračunanih obvozov. Obvoz katere koli postaje lahko vedno izračunate z dotikom nanjo.\n• Počakajte, da se konča: če želite videti celotno potovanje, pustite, da se konča, medtem ko analizira celotno pot.</string>
+    <string name="route_long_info_never">Ne prikaži več tega opozorila</string>
+    <string name="route_long_info_got_it">Razumem</string>
+    <string name="settings_long_route_warning">Opozorilo za dolge poti</string>
+    <string name="settings_long_route_warning_summary">Prikaže se nad 150 km.</string>
 </resources>

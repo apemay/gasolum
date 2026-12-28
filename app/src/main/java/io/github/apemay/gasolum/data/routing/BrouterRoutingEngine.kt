@@ -47,8 +47,11 @@ class BrouterRoutingEngine(
     private val profilesMutex = Mutex()
     @Volatile
     private var profilesPrepared = false
-    private val workerCount = minOf(MAX_WORKERS, Runtime.getRuntime().availableProcessors().coerceAtLeast(1))
+    private val workerCount = RoutingWorkerPolicy.workerCountForDevice(context)
     private val workers = Channel<Worker>(capacity = workerCount)
+
+    override val maxParallelRoutes: Int
+        get() = workerCount
 
     init {
         ProfileCache.setSize(workerCount)
@@ -156,6 +159,5 @@ class BrouterRoutingEngine(
 
     companion object {
         const val DEFAULT_PROFILE = "car-fast"
-        private const val MAX_WORKERS = 2
     }
 }

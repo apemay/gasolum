@@ -106,6 +106,7 @@ class BackupManagerTest {
             mapPriceFilterFraction = 0.42f,
             routePriceFilterFraction = 0.73f,
             showBrandLogos = false,
+            showLongRouteWarning = false,
             vehicles = listOf(
                 VehicleProfile(
                     id = "vehicle-1",

@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import io.github.apemay.gasolum.core.domain.AppSettings
 import io.github.apemay.gasolum.core.domain.SettingsRepository
 import io.github.apemay.gasolum.ui.AppRoot
+import io.github.apemay.gasolum.ui.components.ProvidePriceAgeClock
 import io.github.apemay.gasolum.ui.theme.GasolumTheme
 import org.koin.core.context.GlobalContext
 
@@ -28,8 +29,10 @@ class MainActivity : AppCompatActivity() {
                     themeMode = settings.themeMode,
                     dynamicColor = settings.useDynamicColor,
                 ) {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    AppRoot()
+                ProvidePriceAgeClock {
+                    Surface(modifier = Modifier.fillMaxSize()) {
+                        AppRoot()
+                    }
                 }
             }
         }

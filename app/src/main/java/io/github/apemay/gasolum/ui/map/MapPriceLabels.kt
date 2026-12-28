@@ -22,10 +22,12 @@ internal fun addPriceText(feature: Feature, priceText: String) {
  * shares symbol ordering with its pin instead of being drawn in a separate
  * layer above every other pin.
  */
-internal fun priceTextProperties(): Array<PropertyValue<*>> = arrayOf(
+internal fun priceTextProperties(
+    textSize: Expression = Expression.literal(PricePin.TEXT_SIZE),
+): Array<PropertyValue<*>> = arrayOf(
     PropertyFactory.textField(Expression.get(PRICE_LABEL_PROPERTY)),
     PropertyFactory.textFont(arrayOf("Noto Sans Bold")),
-    PropertyFactory.textSize(PricePin.TEXT_SIZE),
+    PropertyFactory.textSize(textSize),
     PropertyFactory.textColor(priceTextColorExpression()),
     PropertyFactory.textAnchor(Property.TEXT_ANCHOR_CENTER),
     PropertyFactory.textOffset(
@@ -33,6 +35,20 @@ internal fun priceTextProperties(): Array<PropertyValue<*>> = arrayOf(
     ),
     PropertyFactory.textAllowOverlap(true),
     PropertyFactory.textIgnorePlacement(true),
+)
+
+internal fun selectedIconSizeExpression(standardSize: Float): Expression = Expression.match(
+    Expression.get(SELECTED_STATION_PROPERTY),
+    Expression.literal(1), Expression.literal(standardSize * SELECTED_PIN_SCALE),
+    Expression.literal(standardSize),
+)
+
+internal fun selectedTextSizeExpression(
+    standardSize: Float = PricePin.TEXT_SIZE,
+): Expression = Expression.match(
+    Expression.get(SELECTED_STATION_PROPERTY),
+    Expression.literal(1), Expression.literal(standardSize * SELECTED_PIN_SCALE),
+    Expression.literal(standardSize),
 )
 
 private fun priceTextColorExpression(): Expression {

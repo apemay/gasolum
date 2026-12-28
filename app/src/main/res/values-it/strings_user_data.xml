@@ -11,7 +11,6 @@
     <string name="vehicle_cancel">Annulla</string>
     <string name="vehicle_save">Salva</string>
     <string name="vehicle_active">Attiva</string>
-    <string name="vehicle_activate">Usa questo veicolo</string>
     <string name="vehicle_name">Nome</string>
     <string name="vehicle_default_name">Il mio veicolo</string>
     <string name="vehicle_fuel">Carburante</string>
@@ -40,7 +39,6 @@
     <string name="refuel_price_invalid">Inserisci un prezzo valido.</string>
     <string name="refuel_cancel">Annulla</string>
     <string name="refuel_save">Salva rifornimento</string>
-    <string name="refuel_all_vehicles">Tutte</string>
     <string name="refuel_empty">Non hai ancora registrato nessun rifornimento.</string>
     <string name="refuel_empty_hint">Aggiungine uno dalla scheda di un distributore.</string>
     <string name="refuel_total_spent">Totale speso</string>

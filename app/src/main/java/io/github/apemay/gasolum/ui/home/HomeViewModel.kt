@@ -68,7 +68,7 @@ data class HomeUiState(
     val priceRefresh: PriceRefreshUiState = PriceRefreshUiState(),
     val updatedStations: Int = 0,
     val updatedPrices: Int = 0,
-    val verifiedAgeMinutesByCountry: Map<Country, Long?> = emptyMap(),
+    val verifiedAtMillisByCountry: Map<Country, Long?> = emptyMap(),
     val searchQuery: String = "",
     val searchResults: List<PlaceResult> = emptyList(),
     val searching: Boolean = false,
@@ -708,14 +708,13 @@ class HomeViewModel(
                         }
                     }
                 }
-                val now = kotlin.time.Clock.System.now()
-                val verifiedAgeByCountry = current.countries.associateWith { country ->
-                    snapshots.get(country)?.verifiedAt?.let { (now - it).inWholeMinutes }
+                val verifiedAtByCountry = current.countries.associateWith { country ->
+                    snapshots.get(country)?.verifiedAt?.toEpochMilliseconds()
                 }
                 LoadedList(
                     stations = sorted,
                     tiers = tiersByCountry,
-                    verifiedAgeByCountry = verifiedAgeByCountry,
+                    verifiedAtByCountry = verifiedAtByCountry,
                 )
             }
             if (!isActive || generation != loadGeneration) return@launch
@@ -723,7 +722,7 @@ class HomeViewModel(
                 it.copy(
                     stations = loaded.stations,
                     priceTiersByCountry = loaded.tiers,
-                    verifiedAgeMinutesByCountry = loaded.verifiedAgeByCountry,
+                    verifiedAtMillisByCountry = loaded.verifiedAtByCountry,
                 )
             }
         }
@@ -732,7 +731,7 @@ class HomeViewModel(
     private data class LoadedList(
         val stations: List<Station>,
         val tiers: Map<Country, Map<FuelType, PriceTiers?>>,
-        val verifiedAgeByCountry: Map<Country, Long?>,
+        val verifiedAtByCountry: Map<Country, Long?>,
     )
 
     private companion object {

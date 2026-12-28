@@ -18,7 +18,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -45,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.apemay.gasolum.R
 import io.github.apemay.gasolum.ui.formatFuelPrice
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 /** Local price interval used by the map price filter. Prices are in millesimal euro. */
@@ -98,6 +101,20 @@ private val THUMB_HEIGHT = 6.dp
 private val THUMB_GAP = 2.dp
 private val TOOLTIP_GAP = 8.dp
 
+/**
+ * Apply the map filter after the user pauses or releases the slider. Moving the
+ * thumb itself stays local to this composable, so updating thousands of map
+ * markers never runs on every pointer event.
+ */
+private const val FILTER_SETTLE_DELAY_MS = 180L
+
+/**
+ * The top-right map stack is 23.5dp taller than the bottom stack, so the
+ * midpoint of the gap between them sits 11.75dp below the centre of the
+ * usable map area after the bottom inset is taken out.
+ */
+internal val PRICE_SLIDER_VERTICAL_OFFSET = 11.75.dp
+
 @Composable
 internal fun PriceFilterSlider(
     range: PriceFilterRange,
@@ -108,7 +125,12 @@ internal fun PriceFilterSlider(
     modifier: Modifier = Modifier,
     tooltipOnLeft: Boolean = true,
 ) {
-    val value = fraction.coerceIn(0f, 1f)
+    var localFraction by remember { mutableFloatStateOf(fraction.coerceIn(0f, 1f)) }
+    var isDragging by remember { mutableStateOf(false) }
+    LaunchedEffect(fraction) {
+        if (!isDragging) localFraction = fraction.coerceIn(0f, 1f)
+    }
+    val value = localFraction
     val cap = range.cap(value)
     val color = if (cap == null) {
         MaterialTheme.colorScheme.primary
@@ -130,7 +152,6 @@ internal fun PriceFilterSlider(
         )
     }
     val capsuleColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
-    var isDragging by remember { mutableStateOf(false) }
     val currentOnFractionChange = rememberUpdatedState(onFractionChange)
     val currentOnFractionChangeFinished = rememberUpdatedState(onFractionChangeFinished)
     val density = LocalDensity.current
@@ -151,6 +172,12 @@ internal fun PriceFilterSlider(
         return (1f - (y - top) / (bottom - top)).coerceIn(0f, 1f)
     }
 
+    LaunchedEffect(isDragging, localFraction) {
+        if (!isDragging) return@LaunchedEffect
+        delay(FILTER_SETTLE_DELAY_MS)
+        currentOnFractionChange.value(localFraction)
+    }
+
     Box(modifier = modifier.width(CAPSULE_WIDTH)) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -167,14 +194,14 @@ internal fun PriceFilterSlider(
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
                             isDragging = true
-                            currentOnFractionChange.value(fractionForY(down.position.y))
+                            localFraction = fractionForY(down.position.y)
                             down.consume()
                             try {
                                 while (true) {
                                     val event = awaitPointerEvent()
                                     val change = event.changes.firstOrNull { it.id == down.id } ?: break
                                     if (change.pressed) {
-                                        currentOnFractionChange.value(fractionForY(change.position.y))
+                                        localFraction = fractionForY(change.position.y)
                                         change.consume()
                                     } else {
                                         break
@@ -182,6 +209,7 @@ internal fun PriceFilterSlider(
                                 }
                             } finally {
                                 isDragging = false
+                                currentOnFractionChange.value(localFraction)
                                 currentOnFractionChangeFinished.value()
                             }
                         }
@@ -189,7 +217,9 @@ internal fun PriceFilterSlider(
                     .semantics {
                         progressBarRangeInfo = ProgressBarRangeInfo(value, 0f..1f)
                         setProgress { target ->
-                            currentOnFractionChange.value(target.coerceIn(0f, 1f))
+                            val next = target.coerceIn(0f, 1f)
+                            localFraction = next
+                            currentOnFractionChange.value(next)
                             currentOnFractionChangeFinished.value()
                             true
                         }

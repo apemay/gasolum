@@ -140,6 +140,7 @@ data class SettingsBackupData(
     val routeRadiusKm: Int = 5,
     val routeMaxDetourMinutes: Int = 5,
     val routeDetourCount: Int = 25,
+    val showLongRouteWarning: Boolean = true,
     val routingPreferences: RoutingPreferences? = null,
     val hideUnreachableStations: Boolean = true,
     val hideOverLimitStations: Boolean = false,
@@ -261,6 +262,11 @@ class BackupManager(
                         current.routePriceFilterFraction
                     },
                     showBrandLogos = presentSettings.backupValue("showBrandLogos", data.showBrandLogos, current.showBrandLogos),
+                    showLongRouteWarning = presentSettings.backupValue(
+                        "showLongRouteWarning",
+                        data.showLongRouteWarning,
+                        current.showLongRouteWarning,
+                    ),
                     spainUrl = presentSettings.backupValue("spainUrl", data.spainUrl, current.spainUrl),
                     franceUrl = presentSettings.backupValue("franceUrl", data.franceUrl, current.franceUrl),
                     portugalUrl = presentSettings.backupValue("portugalUrl", data.portugalUrl, current.portugalUrl),
@@ -501,6 +507,7 @@ class BackupManager(
         routeRadiusKm = routeRadiusKm,
         routeMaxDetourMinutes = routeMaxDetourMinutes,
         routeDetourCount = routeDetourCount,
+        showLongRouteWarning = showLongRouteWarning,
         routingPreferences = routingPreferences,
         hideUnreachableStations = hideUnreachableStations,
         hideOverLimitStations = hideOverLimitStations,

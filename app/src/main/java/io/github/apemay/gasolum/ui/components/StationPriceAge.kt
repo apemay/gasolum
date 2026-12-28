@@ -16,16 +16,21 @@ import io.github.apemay.gasolum.R
  */
 @Composable
 internal fun StationPriceAge(
-    verifiedAgeMinutes: Long?,
+    verifiedAtMillis: Long?,
     modifier: Modifier = Modifier,
     maxLines: Int = 2,
 ) {
+    val nowMillis = LocalNowMillis.current.value
+    val ageMinutes = verifiedAtMillis?.let {
+        ((nowMillis - it) / 60_000L).coerceAtLeast(0L)
+    }
     val text = when {
-        verifiedAgeMinutes != null -> stringResource(
+        ageMinutes == null -> stringResource(R.string.station_price_unverified)
+        ageMinutes < 2 -> stringResource(R.string.station_verified_now)
+        else -> stringResource(
             R.string.station_verified_ago,
-            relativeAgeLabel(verifiedAgeMinutes),
+            relativeAgeLabel(ageMinutes),
         )
-        else -> stringResource(R.string.station_price_unverified)
     }
     Text(
         text = text,
@@ -41,7 +46,6 @@ internal fun StationPriceAge(
 private fun relativeAgeLabel(ageMinutes: Long): String {
     val minutes = ageMinutes.coerceAtLeast(0)
     return when {
-        minutes < 1 -> stringResource(R.string.relative_less_than_minute)
         minutes < 60 -> stringResource(R.string.relative_minutes, minutes.toInt())
         minutes < 48 * 60 -> stringResource(R.string.relative_hours, (minutes / 60).toInt())
         else -> stringResource(R.string.relative_days, (minutes / (24 * 60)).toInt())

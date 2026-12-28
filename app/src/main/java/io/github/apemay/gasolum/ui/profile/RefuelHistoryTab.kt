@@ -41,7 +41,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -76,30 +75,23 @@ import io.github.apemay.gasolum.ui.fuelUnitSuffix
 fun RefuelHistoryTab(
     entries: List<RefuelEntry>,
     vehicles: List<VehicleProfile>,
+    activeVehicleId: String?,
+    onSelectVehicle: (String) -> Unit,
     onManageVehicles: () -> Unit,
     onDuplicate: (RefuelEntry) -> Unit,
     onEdit: (RefuelEntry) -> Unit,
     onDelete: (RefuelEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val vehicleFilterSaver = listSaver<Set<String>, String>(
-        save = { it.toList() },
-        restore = { it.toSet() },
-    )
-    var selectedVehicleIds by rememberSaveable(stateSaver = vehicleFilterSaver) {
-        mutableStateOf(emptySet())
-    }
     var vehicleMaxLines by rememberSaveable { mutableIntStateOf(3) }
-    val availableVehicleIds = remember(vehicles) { vehicles.map { it.id }.toSet() }
-    val activeVehicleIds = remember(selectedVehicleIds, availableVehicleIds) {
-        selectedVehicleIds.filterTo(mutableSetOf()) { it in availableVehicleIds }
+    val sortedVehicles = remember(vehicles) {
+        vehicles.sortedBy { it.name.lowercase(Locale.getDefault()) }
     }
-    val allVehiclesSelected = activeVehicleIds.isEmpty()
-    val filtered = remember(entries, activeVehicleIds) {
-        if (activeVehicleIds.isEmpty()) {
+    val filtered = remember(entries, activeVehicleId) {
+        if (activeVehicleId == null) {
             entries
         } else {
-            entries.filter { it.vehicleId in activeVehicleIds }
+            entries.filter { it.vehicleId == activeVehicleId }
         }
     }
     val vehicleNames = remember(vehicles) { vehicles.associate { it.id to it.name } }
@@ -146,7 +138,7 @@ fun RefuelHistoryTab(
                         )
                     } else {
                         ContextualFlowRow(
-                            itemCount = vehicles.size + 1,
+                            itemCount = sortedVehicles.size,
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -160,26 +152,13 @@ fun RefuelHistoryTab(
                                 )
                             },
                         ) { index ->
-                            if (index == 0) {
-                                VehicleFilterChip(
-                                    label = stringResource(R.string.refuel_all_vehicles),
-                                    selected = allVehiclesSelected,
-                                    onClick = { selectedVehicleIds = emptySet() },
-                                )
-                            } else {
-                                val vehicle = vehicles[index - 1]
-                                VehicleFilterChip(
-                                    label = vehicle.name,
-                                    selected = vehicle.id in activeVehicleIds,
-                                    onClick = {
-                                        selectedVehicleIds = toggleVehicleFilterSelection(
-                                            activeVehicleIds,
-                                            vehicle.id,
-                                        )
-                                    },
-                                    modifier = Modifier.widthIn(max = 200.dp),
-                                )
-                            }
+                            val vehicle = sortedVehicles[index]
+                            VehicleFilterChip(
+                                label = vehicle.name,
+                                selected = vehicle.id == activeVehicleId,
+                                onClick = { onSelectVehicle(vehicle.id) },
+                                modifier = Modifier.widthIn(max = 200.dp),
+                            )
                         }
                     }
                 }
@@ -402,11 +381,6 @@ private fun RefuelHistoryRow(
         }
     }
 }
-
-internal fun toggleVehicleFilterSelection(
-    selected: Set<String>,
-    vehicleId: String,
-): Set<String> = if (vehicleId in selected) selected - vehicleId else selected + vehicleId
 
 @Composable
 private fun VehicleFilterChip(

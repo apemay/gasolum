@@ -95,6 +95,8 @@ data class AppSettings(
     val routeMaxDetourMinutes: Int = 5,
     /** Number of station detours calculated automatically while the route is shown. */
     val routeDetourCount: Int = 25,
+    /** Show the local-calculation notice when a long route is launched. */
+    val showLongRouteWarning: Boolean = true,
     /** Road types and tolls BRouter should avoid for routes and detours. */
     val routingPreferences: RoutingPreferences = RoutingPreferences(),
     /** Hide stations for which no road route exists (e.g. another island). */

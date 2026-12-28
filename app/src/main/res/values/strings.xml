@@ -117,7 +117,7 @@
     <string name="wifi_warning_confirm">Update anyway</string>
     <string name="wifi_warning_cancel">Not now</string>
     <string name="onboarding_welcome_title">Welcome to Gasolum</string>
-    <string name="onboarding_welcome_body">Gasolum brings official fuel prices from six countries into one map and calculates the real detour on your phone, not just the straight-line distance. No ads, no accounts and no servers of our own: routes and detours are calculated on your device, and prices and maps are downloaded only when needed.</string>
+    <string name="onboarding_welcome_body">Find the cheapest petrol stations with official prices and calculate the real detour on your route. No ads, no accounts and total privacy.</string>
     <string name="onboarding_country_title">Where do you usually refuel?</string>
     <string name="onboarding_country_hint">Pick the countries you want to keep handy. You can add or remove them later in Settings; only the selected countries are downloaded and shown on the map.</string>
     <string name="onboarding_restore_title">Already using Gasolum?</string>
@@ -180,6 +180,7 @@
     <string name="price_filter_all">All</string>
     <string name="price_filter_max">≤ %1$s €/%2$s</string>
     <string name="station_verified_ago">Prices from %1$s ago</string>
+    <string name="station_verified_now">Prices just now</string>
     <string name="station_price_unverified">Prices not verified</string>
     <string name="settings_source_status">Source status</string>
     <string name="settings_source_status_title">Source status</string>
@@ -204,7 +205,6 @@
     <string name="source_status_origin_archive">Backup archive</string>
     <string name="source_status_stations">Number of stations</string>
     <string name="source_status_error_detail">Error detail</string>
-    <string name="relative_less_than_minute">less than 1 min</string>
     <string name="relative_minutes">%1$dm</string>
     <string name="relative_hours">%1$d h</string>
     <string name="relative_days">%1$d d</string>
@@ -430,4 +430,12 @@
     <string name="settings_show_map_prices_summary">Shows the primary fuel price inside each pin, next to the brand logo, including discounts.</string>
     <string name="settings_show_brand_logos">Show brand logos</string>
     <string name="settings_show_brand_logos_summary">Show the station logo on pins and station sheets instead of the generic pump icon</string>
+    <string name="route_long_warning">Long route: local calculation may take longer than usual.</string>
+    <string name="route_long_more_info">More info</string>
+    <string name="route_long_info_title">Local calculation on long routes</string>
+    <string name="route_long_info_body">Gasolum is mainly intended for short and medium journeys. To protect your privacy and work without external servers or a connection, all routes and detours are calculated directly on your phone.\n\nThis approach has a technical cost: as distance increases, calculation time grows exponentially, so long routes can take quite a while.\n\nWhat can you do?\n• Split the trip into stages: Calculate only the leg to your next stop to get results instantly.\n• Limit detour calculation: From the route settings you can reduce the maximum number of detours calculated automatically. You can always calculate the detour for any station by tapping it.\n• Wait for it to finish: If you prefer to see the whole trip, let it finish while it analyses the entire journey.</string>
+    <string name="route_long_info_never">Don’t show this notice again</string>
+    <string name="route_long_info_got_it">Got it</string>
+    <string name="settings_long_route_warning">Long-route warning</string>
+    <string name="settings_long_route_warning_summary">Shown above 150 km.</string>
 </resources>

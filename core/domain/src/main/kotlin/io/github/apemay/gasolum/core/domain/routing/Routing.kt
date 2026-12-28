@@ -118,4 +118,7 @@ interface RoutingEngine {
 
     /** Are there downloaded segments covering the point? */
     suspend fun hasMapData(point: GeoPoint): Boolean
+
+    /** Independent route searches the engine can run at the same time. */
+    val maxParallelRoutes: Int get() = 2
 }

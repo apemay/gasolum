@@ -76,7 +76,8 @@ data class DetourResult(
  */
 class CalculateDetoursUseCase(
     private val routing: RoutingEngine,
-    @Suppress("UNUSED_PARAMETER") parallelism: Int = 2,
+    /** Independent route searches the backing engine can run at the same time. */
+    val parallelism: Int = routing.maxParallelRoutes,
 ) {
     private data class Candidate(
         val station: Station,

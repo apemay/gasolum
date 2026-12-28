@@ -117,7 +117,7 @@
     <string name="wifi_warning_confirm">Aggiorna comunque</string>
     <string name="wifi_warning_cancel">Non ora</string>
     <string name="onboarding_welcome_title">Benvenuto in Gasolum</string>
-    <string name="onboarding_welcome_body">Gasolum riunisce in una sola mappa i prezzi ufficiali di sei paesi e calcola sul tuo telefono la deviazione reale, non solo la distanza in linea d’aria. Senza pubblicità, account né server propri: percorsi e deviazioni vengono calcolati sul dispositivo e prezzi e mappe vengono scaricati solo quando servono.</string>
+    <string name="onboarding_welcome_body">Trova i distributori più economici con prezzi ufficiali e calcola la deviazione reale sul tuo percorso. Senza pubblicità, senza account e con totale privacy.</string>
     <string name="onboarding_country_title">Dove fai rifornimento di solito?</string>
     <string name="onboarding_country_hint">Scegli i paesi che vuoi avere a portata di mano. Potrai aggiungerli o toglierli in seguito dalle Impostazioni; vengono scaricati e mostrati sulla mappa solo quelli selezionati.</string>
     <string name="onboarding_restore_title">Usi già Gasolum?</string>
@@ -180,6 +180,7 @@
     <string name="price_filter_all">Tutti</string>
     <string name="price_filter_max">≤ %1$s €/%2$s</string>
     <string name="station_verified_ago">Prezzi di %1$s fa</string>
+    <string name="station_verified_now">Prezzi di adesso</string>
     <string name="station_price_unverified">Prezzi non verificati</string>
     <string name="settings_source_status">Stato fonti</string>
     <string name="settings_source_status_title">Stato delle fonti</string>
@@ -204,7 +205,6 @@
     <string name="source_status_origin_archive">Archivio di riserva</string>
     <string name="source_status_stations">Numero di stazioni</string>
     <string name="source_status_error_detail">Dettaglio dell’errore</string>
-    <string name="relative_less_than_minute">meno di 1 min</string>
     <string name="relative_minutes">%1$d min</string>
     <string name="relative_hours">%1$d h</string>
     <string name="relative_days">%1$d g</string>
@@ -431,4 +431,12 @@
     <string name="settings_show_map_prices_summary">Mostra il prezzo del carburante principale all\'interno di ogni pin, accanto al logo, sconti inclusi.</string>
     <string name="settings_show_brand_logos">Mostra i loghi delle marche</string>
     <string name="settings_show_brand_logos_summary">Mostra il logo della stazione su pin e schede al posto dell’icona generica</string>
+    <string name="route_long_warning">Percorso lungo: il calcolo locale può richiedere più tempo del solito.</string>
+    <string name="route_long_more_info">Più info</string>
+    <string name="route_long_info_title">Calcolo locale per percorsi lunghi</string>
+    <string name="route_long_info_body">Gasolum è pensata principalmente per tragitti brevi e medi. Per proteggere la tua privacy e funzionare senza server esterni né connessione, tutti i percorsi e le deviazioni vengono calcolati direttamente sul tuo telefono.\n\nQuesto approccio ha un costo tecnico: all’aumentare della distanza, il tempo di calcolo cresce in modo esponenziale, quindi i percorsi lunghi possono richiedere parecchio tempo.\n\nCosa puoi fare?\n• Dividi il viaggio in tappe: calcola solo la tratta fino alla prossima sosta per ottenere risultati immediati.\n• Limita il calcolo delle deviazioni: dalle impostazioni del percorso puoi ridurre il numero massimo di deviazioni calcolate automaticamente. Potrai sempre calcolare la deviazione di qualsiasi distributore toccandolo.\n• Aspetta che finisca: se preferisci vedere il viaggio completo, lascialo terminare mentre analizza tutto il percorso.</string>
+    <string name="route_long_info_never">Non mostrare più questo avviso</string>
+    <string name="route_long_info_got_it">Capito</string>
+    <string name="settings_long_route_warning">Avviso per percorsi lunghi</string>
+    <string name="settings_long_route_warning_summary">Mostrato oltre i 150 km.</string>
 </resources>

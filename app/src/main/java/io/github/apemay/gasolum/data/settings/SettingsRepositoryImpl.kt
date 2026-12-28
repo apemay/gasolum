@@ -80,6 +80,7 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
             preferences[ROUTE_RADIUS] = updated.routeRadiusKm
             preferences[ROUTE_DETOUR] = updated.routeMaxDetourMinutes
             preferences[ROUTE_DETOUR_COUNT] = updated.routeDetourCount
+            preferences[SHOW_LONG_ROUTE_WARNING] = updated.showLongRouteWarning
             preferences[ROUTE_PREFERENCES] = Json.encodeToString(updated.routingPreferences)
             preferences[HIDE_UNREACHABLE] = updated.hideUnreachableStations
             preferences[HIDE_OVER_LIMIT] = updated.hideOverLimitStations
@@ -167,6 +168,7 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         routeDetourCount = this[ROUTE_DETOUR_COUNT]
             ?.takeIf { it in AppSettings.ROUTE_DETOUR_COUNT_OPTIONS }
             ?: 25,
+        showLongRouteWarning = this[SHOW_LONG_ROUTE_WARNING] ?: true,
         routingPreferences = this[ROUTE_PREFERENCES]?.let { raw ->
             runCatching { Json.decodeFromString<RoutingPreferences>(raw) }.getOrNull()
         } ?: RoutingPreferences(),
@@ -222,6 +224,7 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         val ROUTE_RADIUS = intPreferencesKey("route_radius_km")
         val ROUTE_DETOUR = intPreferencesKey("route_max_detour")
         val ROUTE_DETOUR_COUNT = intPreferencesKey("route_detour_count")
+        val SHOW_LONG_ROUTE_WARNING = booleanPreferencesKey("show_long_route_warning")
         val ROUTE_PREFERENCES = stringPreferencesKey("routing_preferences")
         val HIDE_UNREACHABLE = booleanPreferencesKey("hide_unreachable_stations")
         val HIDE_OVER_LIMIT = booleanPreferencesKey("hide_over_limit_stations")

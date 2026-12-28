@@ -103,7 +103,9 @@ fun VehiclesScreen(
             )
         } else {
             val activeId = state.settings.activeVehicle?.id
-            state.settings.vehicles.sortedBy { if (it.id == activeId) 0 else 1 }.forEach { vehicle ->
+            state.settings.vehicles
+                .sortedBy { it.name.lowercase(Locale.getDefault()) }
+                .forEach { vehicle ->
                 VehicleCard(
                     vehicle = vehicle,
                     active = vehicle.id == activeId,
@@ -231,11 +233,6 @@ private fun VehicleCard(
                     }
                     IconButton(onClick = onDelete) {
                         Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.vehicle_delete))
-                    }
-                }
-                if (!active) {
-                    TextButton(onClick = onActivate) {
-                        Text(stringResource(R.string.vehicle_activate))
                     }
                 }
             }

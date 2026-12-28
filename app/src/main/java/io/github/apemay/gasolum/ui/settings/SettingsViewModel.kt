@@ -281,6 +281,8 @@ class SettingsViewModel(
 
     fun setRouteDetourCount(count: Int) = save { it.copy(routeDetourCount = count) }
 
+    fun setShowLongRouteWarning(enabled: Boolean) = save { it.copy(showLongRouteWarning = enabled) }
+
     fun setRoutingPreferences(preferences: RoutingPreferences) =
         save { it.copy(routingPreferences = preferences) }
 

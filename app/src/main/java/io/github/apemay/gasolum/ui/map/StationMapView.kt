@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -16,6 +17,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.PointF
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -46,6 +48,7 @@ import io.github.apemay.gasolum.ui.components.MapAttribution
 import io.github.apemay.gasolum.ui.components.MapControls
 import io.github.apemay.gasolum.ui.components.MapZoomControls
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.viewinterop.AndroidView
 import io.github.apemay.gasolum.core.domain.Country
 import io.github.apemay.gasolum.core.domain.FuelType
@@ -116,13 +119,16 @@ fun StationMapView(
     onPriceFilterChange: (Float) -> Unit = {},
     onPriceFilterChangeFinished: () -> Unit = {},
     priceFilterUnit: String = "l",
+    interactive: Boolean = true,
     bottomContentPadding: androidx.compose.ui.unit.Dp = 0.dp,
+    selectedStationBottomPadding: androidx.compose.ui.unit.Dp = 0.dp,
     onCenterChanged: (GeoPoint) -> Unit = {},
     onCameraChanged: (GeoPoint, Double) -> Unit = { _, _ -> },
     onVisibleRegionChanged: (LatLngBounds?) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val density = LocalDensity.current
     var mapRef by remember { mutableStateOf<MapLibreMap?>(null) }
     var loadedStyle by remember { mutableStateOf<Style?>(null) }
     var satellite by remember { mutableStateOf(false) }
@@ -142,6 +148,7 @@ fun StationMapView(
     val currentOnCameraChanged by rememberUpdatedState(onCameraChanged)
     val currentOnVisibleRegionChanged by rememberUpdatedState(onVisibleRegionChanged)
     val currentOnFocusConsumed by rememberUpdatedState(onFocusConsumed)
+    val currentInteractive by rememberUpdatedState(interactive)
     var lastCenter by remember { mutableStateOf<GeoPoint?>(null) }
     var consumedFocus by remember { mutableStateOf<GeoPoint?>(null) }
 
@@ -175,6 +182,7 @@ fun StationMapView(
                     ?.let(currentOnVisibleRegionChanged)
             }
             map.addOnMapClickListener { latLng ->
+                if (!currentInteractive) return@addOnMapClickListener false
                 val point = map.projection.toScreenLocation(latLng)
                 val feature = map.queryRenderedFeatures(
                     point,
@@ -182,6 +190,8 @@ fun StationMapView(
                     STATION_LAYER,
                     STATION_PRICE_LAYER,
                     BRAND_LOGO_LAYER,
+                    STATION_SELECTED_LAYER,
+                    STATION_PRICE_SELECTED_LAYER,
                 ).firstOrNull()
                 when {
                     feature == null -> {
@@ -218,6 +228,13 @@ fun StationMapView(
     LaunchedEffect(mapRef, styleUrl) {
         val map = mapRef ?: return@LaunchedEffect
         map.setStyle(Style.Builder().fromUri(styleUrl)) { style -> loadedStyle = style }
+    }
+
+    LaunchedEffect(mapRef, interactive) {
+        mapRef?.uiSettings?.let { settings ->
+            settings.isCompassEnabled = interactive
+            settings.setAllGesturesEnabled(interactive)
+        }
     }
 
     LaunchedEffect(
@@ -275,88 +292,119 @@ fun StationMapView(
         lastCenter = center
     }
 
+    LaunchedEffect(
+        mapRef, loadedStyle, selectedStationKey, selectedStationBottomPadding, stationById,
+    ) {
+        val map = mapRef ?: return@LaunchedEffect
+        val station = selectedStationKey?.let(stationById::get) ?: return@LaunchedEffect
+        if (mapView.width <= 0 || mapView.height <= 0) return@LaunchedEffect
+        val bottomInset = with(density) { selectedStationBottomPadding.toPx() }
+        val margin = with(density) { 16.dp.toPx() }
+        val visibleBottom = (mapView.height - bottomInset - margin).coerceAtLeast(0f)
+        val point = map.projection.toScreenLocation(
+            LatLng(station.location.latitude, station.location.longitude),
+        )
+        if (point.x !in 0f..mapView.width.toFloat() ||
+            point.y !in 0f..mapView.height.toFloat()
+        ) {
+            return@LaunchedEffect
+        }
+        if (point.y <= visibleBottom) return@LaunchedEffect
+        val shift = point.y - visibleBottom
+        val target = map.projection.fromScreenLocation(
+            PointF(mapView.width / 2f, mapView.height / 2f + shift),
+        )
+        map.animateCamera(
+            CameraUpdateFactory.newLatLngZoom(target, map.cameraPosition.zoom),
+            250,
+        )
+    }
+
     BoxWithConstraints(modifier = modifier) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
-        MapAttribution(
-            satellite = satellite,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 8.dp + bottomContentPadding),
-        )
-        Column(
-            modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            MapControl(
-                iconRes = if (satellite) R.drawable.ic_satellite else R.drawable.ic_map,
-                description = stringResource(
-                    if (satellite) R.string.map_standard_view
-                    else R.string.map_satellite,
-                ),
-            ) {
-                satellite = !satellite
-            }
-            onToggleFavorites?.let { toggle ->
-                MapControl(
-                    iconRes = if (favoritesOnly) R.drawable.ic_favorite_filled else R.drawable.ic_favorite_border,
-                    description = stringResource(R.string.station_favorites_filter),
-                    active = favoritesOnly,
-                ) {
-                    toggle()
-                }
-            }
-            onOpenLegend?.let { openLegend ->
-                MapControl(
-                    iconRes = R.drawable.ic_palette,
-                    description = stringResource(R.string.legend_title),
-                ) {
-                    openLegend()
-                }
-            }
-        }
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 12.dp + bottomContentPadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            MapZoomControls(
-                onZoomIn = { mapRef?.animateCamera(CameraUpdateFactory.zoomIn()) },
-                onZoomOut = { mapRef?.animateCamera(CameraUpdateFactory.zoomOut()) },
-            )
-            MapControl(R.drawable.ic_my_location, stringResource(R.string.route_use_location)) {
-                val location = myLocation
-                if (location != null) {
-                    mapRef?.animateCamera(
-                        CameraUpdateFactory.newLatLngZoom(
-                            LatLng(location.latitude, location.longitude),
-                            13.0,
-                        ),
-                    )
-                } else {
-                    onRequestLocation()
-                }
-            }
-        }
-        priceFilterRange?.takeIf { it.hasRange }?.let { range ->
-            val compact = maxHeight - bottomContentPadding < 560.dp
-            PriceFilterSlider(
-                range = range,
-                fraction = priceFilterFraction,
-                onFractionChange = onPriceFilterChange,
-                onFractionChangeFinished = onPriceFilterChangeFinished,
-                unit = priceFilterUnit,
+        if (interactive) {
+            MapAttribution(
+                satellite = satellite,
                 modifier = Modifier
-                    .align(if (compact) Alignment.CenterStart else Alignment.CenterEnd)
-                    .padding(
-                        start = if (compact) 8.dp else 12.dp,
-                        end = if (compact) 8.dp else 12.dp,
-                        bottom = bottomContentPadding,
-                    ),
-                tooltipOnLeft = !compact,
+                    .align(Alignment.BottomStart)
+                    .padding(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 8.dp + bottomContentPadding),
             )
+            Column(
+                modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                MapControl(
+                    iconRes = if (satellite) R.drawable.ic_satellite else R.drawable.ic_map,
+                    description = stringResource(
+                        if (satellite) R.string.map_standard_view
+                        else R.string.map_satellite,
+                    ),
+                ) {
+                    satellite = !satellite
+                }
+                onToggleFavorites?.let { toggle ->
+                    MapControl(
+                        iconRes = if (favoritesOnly) R.drawable.ic_favorite_filled else R.drawable.ic_favorite_border,
+                        description = stringResource(R.string.station_favorites_filter),
+                        active = favoritesOnly,
+                    ) {
+                        toggle()
+                    }
+                }
+                onOpenLegend?.let { openLegend ->
+                    MapControl(
+                        iconRes = R.drawable.ic_palette,
+                        description = stringResource(R.string.legend_title),
+                    ) {
+                        openLegend()
+                    }
+                }
+            }
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 12.dp + bottomContentPadding),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                MapZoomControls(
+                    onZoomIn = { mapRef?.animateCamera(CameraUpdateFactory.zoomIn()) },
+                    onZoomOut = { mapRef?.animateCamera(CameraUpdateFactory.zoomOut()) },
+                )
+                MapControl(R.drawable.ic_my_location, stringResource(R.string.route_use_location)) {
+                    val location = myLocation
+                    if (location != null) {
+                        mapRef?.animateCamera(
+                            CameraUpdateFactory.newLatLngZoom(
+                                LatLng(location.latitude, location.longitude),
+                                13.0,
+                            ),
+                        )
+                    } else {
+                        onRequestLocation()
+                    }
+                }
+            }
+            priceFilterRange?.takeIf { it.hasRange }?.let { range ->
+                val compact = maxHeight - bottomContentPadding < 560.dp
+                PriceFilterSlider(
+                    range = range,
+                    fraction = priceFilterFraction,
+                    onFractionChange = onPriceFilterChange,
+                    onFractionChangeFinished = onPriceFilterChangeFinished,
+                    unit = priceFilterUnit,
+                    modifier = Modifier
+                        .align(if (compact) Alignment.CenterStart else Alignment.CenterEnd)
+                        .offset(y = PRICE_SLIDER_VERTICAL_OFFSET)
+                        .padding(
+                            start = if (compact) 8.dp else 12.dp,
+                            end = if (compact) 8.dp else 12.dp,
+                            bottom = bottomContentPadding,
+                        ),
+                    tooltipOnLeft = !compact,
+                )
+            }
         }
     }
 }
@@ -421,8 +469,8 @@ internal fun pinBitmap(
     }
     if (discounted) {
         val badgeRadius = size * 0.19f
-        val badgeX = cx + r * 0.92f
-        val badgeY = cy - r * 0.52f
+        val badgeX = cx + r * COMPACT_PIN_BADGE_X_FACTOR
+        val badgeY = cy - r * COMPACT_PIN_BADGE_Y_FACTOR
         val badgeFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.color = 0xFFF2C46D.toInt()
             style = Paint.Style.FILL
@@ -478,7 +526,7 @@ private fun updateStations(
     updateRadius(style, center, radiusMetres, radiusColor, radiusHaloColor)
     updateCenterMarker(context, style, center)
     val brandPriceSpecs = mutableListOf<PricePinImageSpec>()
-    val features = stations.take(MAX_MARKERS).map { station ->
+    val stationFeature = { station: Station ->
         val priceFuel = fuels.firstOrNull { station.priceOf(it) != null }
         val price = priceFuel?.let { station.priceOf(it)?.price?.value }
         val tiers = priceFuel?.let { priceTiersByCountry[station.id.country]?.get(it) }
@@ -497,23 +545,68 @@ private fun updateStations(
             brand = priceBrand,
         )
         if (priceBrand != null) brandPriceSpecs += priceSpec
-        val feature = Feature.fromGeometry(
+        Feature.fromGeometry(
             Point.fromLngLat(station.location.longitude, station.location.latitude),
-        )
-        feature.addStringProperty(PROPERTY_STATION_ID, stationKey)
-        feature.addStringProperty(PRICE_PIN_IMAGE_PROPERTY, priceSpec.imageId)
-        feature.addNumberProperty(PRICE_PIN_SORT_KEY_PROPERTY, sortKey)
-        feature.addNumberProperty(PROPERTY_TIER, tier)
-        feature.addNumberProperty(PROPERTY_CLUSTER_TIER, if (tier >= 0) tier else 0)
-        feature.addNumberProperty(PROPERTY_CLUSTER_PRICED, if (tier >= 0) 1 else 0)
-        feature.addNumberProperty(PROPERTY_DISCOUNTED, if (discounted) 1 else 0)
-        feature.addNumberProperty(SELECTED_STATION_PROPERTY, if (selected) 1 else 0)
-        brandLogo?.let { feature.addStringProperty(BRAND_LOGO_PROPERTY, it.slug) }
-        price?.let { addPriceText(feature, formatFuelPrice(it)) }
-        feature
+        ).apply {
+            addStringProperty(PROPERTY_STATION_ID, stationKey)
+            addStringProperty(PRICE_PIN_IMAGE_PROPERTY, priceSpec.imageId)
+            addNumberProperty(PRICE_PIN_SORT_KEY_PROPERTY, sortKey)
+            addNumberProperty(PROPERTY_TIER, tier)
+            addNumberProperty(PROPERTY_CLUSTER_TIER, if (tier >= 0) tier else 0)
+            addNumberProperty(PROPERTY_CLUSTER_PRICED, if (tier >= 0) 1 else 0)
+            addNumberProperty(PROPERTY_DISCOUNTED, if (discounted) 1 else 0)
+            addNumberProperty(SELECTED_STATION_PROPERTY, if (selected) 1 else 0)
+            brandLogo?.let { addStringProperty(BRAND_LOGO_PROPERTY, it.slug) }
+            price?.let { addPriceText(this, formatFuelPrice(it)) }
+        }
     }
+    val selectedFeature = selectedStationKey?.let { key ->
+        stations.firstOrNull { "${it.id.country.isoCode}:${it.id.sourceId}" == key }
+            ?.let(stationFeature)
+    }
+    val features = stations.take(MAX_MARKERS)
+        .filterNot { "${it.id.country.isoCode}:${it.id.sourceId}" == selectedStationKey }
+        .map(stationFeature)
     val neededBrandPriceImages = ensureBrandPricePinImages(context, style, brandPriceSpecs)
     val collection = FeatureCollection.fromFeatures(features)
+    val baseIcons = listOf(
+        PIN_VERY_CHEAP, PIN_CHEAP, PIN_MID, PIN_EXPENSIVE, PIN_VERY_EXPENSIVE, PIN_NEUTRAL,
+    )
+    val discountIcons = listOf(
+        PIN_VERY_CHEAP_DISCOUNT,
+        PIN_CHEAP_DISCOUNT,
+        PIN_MID_DISCOUNT,
+        PIN_EXPENSIVE_DISCOUNT,
+        PIN_VERY_EXPENSIVE_DISCOUNT,
+        PIN_NEUTRAL_DISCOUNT,
+    )
+    fun tierIconExpression(ids: List<String>): Expression {
+        val args = buildList {
+            ids.dropLast(1).forEachIndexed { index, id ->
+                add(Expression.literal(index))
+                add(Expression.literal(id))
+            }
+            add(Expression.literal(ids.last()))
+        }
+        return Expression.match(Expression.get(PROPERTY_TIER), *args.toTypedArray())
+    }
+    val baseIconExpression = tierIconExpression(baseIcons)
+    val discountedIconExpression = tierIconExpression(discountIcons)
+    val selectedBaseIconExpression = tierIconExpression(baseIcons.map(::selectedPinImageId))
+    val selectedDiscountedIconExpression = tierIconExpression(discountIcons.map(::selectedPinImageId))
+    val iconExpression = Expression.match(
+        Expression.get(PROPERTY_DISCOUNTED),
+        Expression.literal(1), Expression.match(
+            Expression.get(SELECTED_STATION_PROPERTY),
+            Expression.literal(1), selectedDiscountedIconExpression,
+            discountedIconExpression,
+        ),
+        Expression.match(
+            Expression.get(SELECTED_STATION_PROPERTY),
+            Expression.literal(1), selectedBaseIconExpression,
+            baseIconExpression,
+        ),
+    )
     val existing = style.getSourceAs<GeoJsonSource>(SOURCE_ID)
     if (existing != null) {
         existing.setGeoJson(collection)
@@ -521,6 +614,7 @@ private fun updateStations(
         addPricePinLayers(style, showPrices)
         pruneBrandPricePinImages(style, neededBrandPriceImages)
         updateCurrentLocationMarker(context, style, myLocation)
+        addSelectedPinLayers(style, selectedFeature, iconExpression, showPrices)
         return
     }
     val options = GeoJsonOptions()
@@ -580,44 +674,6 @@ private fun updateStations(
                 PropertyFactory.textIgnorePlacement(true),
             ),
     )
-    val baseIcons = listOf(
-        PIN_VERY_CHEAP, PIN_CHEAP, PIN_MID, PIN_EXPENSIVE, PIN_VERY_EXPENSIVE, PIN_NEUTRAL,
-    )
-    val discountIcons = listOf(
-        PIN_VERY_CHEAP_DISCOUNT,
-        PIN_CHEAP_DISCOUNT,
-        PIN_MID_DISCOUNT,
-        PIN_EXPENSIVE_DISCOUNT,
-        PIN_VERY_EXPENSIVE_DISCOUNT,
-        PIN_NEUTRAL_DISCOUNT,
-    )
-    fun tierIconExpression(ids: List<String>): Expression {
-        val args = buildList {
-            ids.dropLast(1).forEachIndexed { index, id ->
-                add(Expression.literal(index))
-                add(Expression.literal(id))
-            }
-            add(Expression.literal(ids.last()))
-        }
-        return Expression.match(Expression.get(PROPERTY_TIER), *args.toTypedArray())
-    }
-    val baseIconExpression = tierIconExpression(baseIcons)
-    val discountedIconExpression = tierIconExpression(discountIcons)
-    val selectedBaseIconExpression = tierIconExpression(baseIcons.map(::selectedPinImageId))
-    val selectedDiscountedIconExpression = tierIconExpression(discountIcons.map(::selectedPinImageId))
-    val iconExpression = Expression.match(
-        Expression.get(PROPERTY_DISCOUNTED),
-        Expression.literal(1), Expression.match(
-            Expression.get(SELECTED_STATION_PROPERTY),
-            Expression.literal(1), selectedDiscountedIconExpression,
-            discountedIconExpression,
-        ),
-        Expression.match(
-            Expression.get(SELECTED_STATION_PROPERTY),
-            Expression.literal(1), selectedBaseIconExpression,
-            baseIconExpression,
-        ),
-    )
     style.addLayer(
         SymbolLayer(STATION_LAYER, SOURCE_ID)
             .withFilter(Expression.not(Expression.has(PROPERTY_CLUSTER_COUNT)))
@@ -633,6 +689,67 @@ private fun updateStations(
     addPricePinLayers(style, showPrices)
     pruneBrandPricePinImages(style, neededBrandPriceImages)
     updateCurrentLocationMarker(context, style, myLocation)
+    addSelectedPinLayers(style, selectedFeature, iconExpression, showPrices)
+}
+
+/**
+ * The selected station lives in its own unclustered source. These layers render
+ * it above the clusters and other pins, scaled from its bottom anchor so it
+ * never disappears into a cluster when zooming out.
+ */
+private fun addSelectedPinLayers(
+    style: Style,
+    selectedFeature: Feature?,
+    iconExpression: Expression,
+    showPrices: Boolean,
+) {
+    val collection = FeatureCollection.fromFeatures(listOfNotNull(selectedFeature))
+    val source = style.getSourceAs<GeoJsonSource>(SELECTED_SOURCE_ID)
+    if (source != null) {
+        source.setGeoJson(collection)
+    } else {
+        style.addSource(GeoJsonSource(SELECTED_SOURCE_ID, collection))
+    }
+    if (style.getLayer(STATION_SELECTED_LAYER) == null) {
+        style.addLayer(
+            SymbolLayer(STATION_SELECTED_LAYER, SELECTED_SOURCE_ID)
+                .withFilter(
+                    Expression.eq(
+                        Expression.get(SELECTED_STATION_PROPERTY),
+                        Expression.literal(1),
+                    ),
+                )
+                .withProperties(
+                    PropertyFactory.iconImage(iconExpression),
+                    PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+                    PropertyFactory.iconAllowOverlap(true),
+                    PropertyFactory.iconIgnorePlacement(true),
+                    PropertyFactory.iconSize(selectedIconSizeExpression(COMPACT_PIN_SCALE)),
+                ),
+        )
+    }
+    if (style.getLayer(STATION_PRICE_SELECTED_LAYER) == null) {
+        style.addLayer(
+            SymbolLayer(STATION_PRICE_SELECTED_LAYER, SELECTED_SOURCE_ID)
+                .withFilter(
+                    Expression.eq(
+                        Expression.get(SELECTED_STATION_PROPERTY),
+                        Expression.literal(1),
+                    ),
+                )
+                .withProperties(
+                    PropertyFactory.iconImage(Expression.get(PRICE_PIN_IMAGE_PROPERTY)),
+                    PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+                    PropertyFactory.iconAllowOverlap(true),
+                    PropertyFactory.iconIgnorePlacement(true),
+                    PropertyFactory.iconSize(selectedIconSizeExpression(PricePin.ICON_SCALE)),
+                    PropertyFactory.symbolSortKey(Expression.get(PRICE_PIN_SORT_KEY_PROPERTY)),
+                    *priceTextProperties(selectedTextSizeExpression()),
+                ),
+        )
+    }
+    updateLayerVisibility(style, STATION_SELECTED_LAYER, !showPrices)
+    updateLayerVisibility(style, STATION_PRICE_SELECTED_LAYER, showPrices)
 }
 
 private fun updateRadius(
@@ -844,6 +961,9 @@ private const val CLUSTER_COUNT_LAYER = "stations-cluster-count"
 private const val STATION_LAYER = "stations-points"
 private const val BRAND_LOGO_LAYER = "stations-brand-logos"
 private const val STATION_PRICE_LAYER = "stations-price-points"
+private const val SELECTED_SOURCE_ID = "stations-selected-source"
+private const val STATION_SELECTED_LAYER = "stations-selected-points"
+private const val STATION_PRICE_SELECTED_LAYER = "stations-price-selected-points"
 private const val PROPERTY_STATION_ID = "stationId"
 private const val PROPERTY_TIER = "tier"
 private const val PROPERTY_CLUSTER_TIER = "clusterTier"

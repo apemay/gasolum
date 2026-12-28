@@ -60,6 +60,8 @@ import io.github.apemay.gasolum.core.domain.AppSettings
 import io.github.apemay.gasolum.core.domain.Country
 import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.ui.fuelLabel
+import io.github.apemay.gasolum.ui.PrimaryFuelBadge
+import io.github.apemay.gasolum.ui.components.AnimatedGasolumLogo
 import io.github.apemay.gasolum.ui.components.SupportLinkCard
 import io.github.apemay.gasolum.core.domain.SettingsRepository
 import java.util.Locale
@@ -102,7 +104,7 @@ fun OnboardingScreen() {
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 72.dp),
+                .padding(bottom = 8.dp),
         ) {
             when (state.step) {
                 OnboardingStep.Welcome -> WelcomeStep(
@@ -125,6 +127,7 @@ fun OnboardingScreen() {
             }
         }
 
+        HorizontalDivider()
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -192,6 +195,16 @@ private fun WelcomeStep(
     restoreError: Boolean,
     onRestoreBackup: () -> Unit,
 ) {
+    Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center,
+    ) {
+        AnimatedGasolumLogo(
+            modifier = Modifier.size(84.dp),
+            cornerRadius = 20.dp,
+        )
+    }
+    Spacer(modifier = Modifier.height(16.dp))
     Text(
         text = stringResource(R.string.onboarding_welcome_title),
         style = MaterialTheme.typography.headlineMedium,
@@ -339,7 +352,7 @@ private fun FuelStep(
         style = MaterialTheme.typography.bodySmall,
     )
     Spacer(modifier = Modifier.height(8.dp))
-    FUEL_CATEGORIES.forEach { category ->
+    FUEL_CATEGORIES.forEachIndexed { categoryIndex, category ->
         Text(
             text = stringResource(category.titleRes).uppercase(),
             style = MaterialTheme.typography.labelLarge,
@@ -366,14 +379,11 @@ private fun FuelStep(
                     modifier = Modifier.weight(1f).padding(start = 8.dp),
                 )
                 if (fuel == fuels.firstOrNull()) {
-                    Text(
-                        text = stringResource(R.string.fuel_primary),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
+                    PrimaryFuelBadge(modifier = Modifier.padding(start = 8.dp))
                 }
             }
+        }
+        if (categoryIndex < FUEL_CATEGORIES.lastIndex) {
             HorizontalDivider()
         }
     }

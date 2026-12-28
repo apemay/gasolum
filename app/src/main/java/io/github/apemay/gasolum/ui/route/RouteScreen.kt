@@ -26,7 +26,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -35,8 +37,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
+import io.github.apemay.gasolum.ui.components.StationDetailsModal
 import io.github.apemay.gasolum.ui.components.StationDetailsSheet
 import io.github.apemay.gasolum.ui.CompactSortRow
 import io.github.apemay.gasolum.ui.components.StationRow
@@ -46,15 +47,19 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -95,6 +100,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -163,6 +169,7 @@ import io.github.apemay.gasolum.ui.components.PriceLegendSheet
 import io.github.apemay.gasolum.ui.map.CountryMask
 import io.github.apemay.gasolum.ui.map.PriceFilterRange
 import io.github.apemay.gasolum.ui.map.PriceFilterSlider
+import io.github.apemay.gasolum.ui.map.PRICE_SLIDER_VERTICAL_OFFSET
 import io.github.apemay.gasolum.ui.map.priceFilterRange
 import io.github.apemay.gasolum.ui.map.PIN_VERY_CHEAP
 import io.github.apemay.gasolum.ui.map.PIN_CHEAP
@@ -198,6 +205,8 @@ import io.github.apemay.gasolum.ui.map.ensureBrandPricePinImages
 import io.github.apemay.gasolum.ui.map.pricePinImageSpec
 import io.github.apemay.gasolum.ui.map.pricePinSortKey
 import io.github.apemay.gasolum.ui.map.priceTextProperties
+import io.github.apemay.gasolum.ui.map.selectedIconSizeExpression
+import io.github.apemay.gasolum.ui.map.selectedTextSizeExpression
 import io.github.apemay.gasolum.ui.map.pruneBrandPricePinImages
 import io.github.apemay.gasolum.ui.map.SELECTED_STATION_PROPERTY
 import io.github.apemay.gasolum.ui.branding.BrandLogos
@@ -214,7 +223,7 @@ fun RouteScreen(
     listMode: Boolean = false,
     onToggleFavorites: (() -> Unit)? = null,
     onShowRouteMap: (() -> Unit)? = null,
-    verifiedAgeMinutesByCountry: Map<Country, Long?> = emptyMap(),
+    verifiedAtMillisByCountry: Map<Country, Long?> = emptyMap(),
     onDetourBusyChanged: (Boolean) -> Unit = {},
     bar: (@Composable (RouteStatus, Int, Int, Int, Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -229,6 +238,9 @@ fun RouteScreen(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val favoriteRemoval = rememberFavoriteRemovalController(snackbarHostState, scope)
+    var showLongRouteInfo by remember { mutableStateOf(false) }
+    val longRouteWarningMessage = stringResource(R.string.route_long_warning)
+    val longRouteMoreInfo = stringResource(R.string.route_long_more_info)
     val refuelViewModel: RefuelViewModel = viewModel(factory = refuelViewModelFactory())
     var refuelStation by remember { mutableStateOf<Station?>(null) }
     val originFavoriteLocation = state.origin?.let { point ->
@@ -244,6 +256,19 @@ fun RouteScreen(
             state.favoriteRoutes.any { it.id == favoriteRouteId(origin, destination) }
         }
     } == true
+    LaunchedEffect(state.longRouteWarningId) {
+        if (state.longRouteWarningId == 0) return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar(
+            message = longRouteWarningMessage,
+            actionLabel = longRouteMoreInfo,
+            withDismissAction = true,
+            duration = SnackbarDuration.Indefinite,
+        )
+        if (result == SnackbarResult.ActionPerformed) {
+            showLongRouteInfo = true
+        }
+        viewModel.consumeLongRouteWarning()
+    }
     var selectedStation by remember { mutableStateOf<Station?>(null) }
     // Selection and sheet visibility are separate so closing the sheet keeps
     // the detour preview and the outlined pin on the map.
@@ -575,12 +600,23 @@ fun RouteScreen(
             )
         }
         val routePriceCap = routePriceRange?.cap(routePriceFilter)
+        val selectedRow = selectedStation?.let { current ->
+            state.rows.firstOrNull { it.station.id == current.id }
+        }
         val visibleRows = state.visibleRows().filter { row ->
-            if (routePriceCap == null) {
+            if (row.station.id == selectedStation?.id) {
+                true
+            } else if (routePriceCap == null) {
                 true
             } else {
                 val price = row.priceMillesimal ?: row.station.priceOf(state.fuel)?.price?.value
                 price != null && price <= routePriceCap
+            }
+        }.let { rows ->
+            if (selectedRow != null && rows.none { it.station.id == selectedRow.station.id }) {
+                rows + selectedRow
+            } else {
+                rows
             }
         }
         val cameraStationKey = state.rows.map {
@@ -603,21 +639,29 @@ fun RouteScreen(
                 listWasOpen = false
             }
         }
-        if (listMode) {
-            RouteStationList(
-                state = state,
-                rows = visibleRows,
-                onSelect = { openStationDetails(it) },
-                onNavigate = viewModel::openStation,
-                onShowOnMap = { showStationOnMap(it) },
-                onToggleFavorite = { toggleStationFavorite(it) },
-                onSort = viewModel::setSort,
-                onVisibleRows = { viewModel.startListDetours(it) },
-                verifiedAgeMinutesByCountry = verifiedAgeMinutesByCountry,
-                bottomContentPadding = if (stationMiniBarVisible) 80.dp else 0.dp,
-                modifier = Modifier.fillMaxWidth().weight(1f),
-            )
-        } else {
+        // Keep the route map mounted behind the station list; toggling views must not
+        // recreate the MapView and its route/marker layers.
+        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            if (listMode) {
+                Surface(
+                    modifier = Modifier.matchParentSize().zIndex(1f),
+                    color = MaterialTheme.colorScheme.surface,
+                ) {
+                    RouteStationList(
+                        state = state,
+                        rows = visibleRows,
+                        onSelect = { openStationDetails(it) },
+                        onNavigate = viewModel::openStation,
+                        onShowOnMap = { showStationOnMap(it) },
+                        onToggleFavorite = { toggleStationFavorite(it) },
+                        onSort = viewModel::setSort,
+                        onVisibleRows = { viewModel.startListDetours(it) },
+                        verifiedAtMillisByCountry = verifiedAtMillisByCountry,
+                        bottomContentPadding = if (stationMiniBarVisible) 80.dp else 0.dp,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
             PickMap(
                 styleUrl = state.mapStyleUrl,
                 origin = state.origin,
@@ -651,6 +695,7 @@ fun RouteScreen(
                     settingsViewModel.setRoutePriceFilter(routePriceFilter)
                 },
                 priceFilterUnit = fuelUnitSuffix(state.fuel.defaultPriceUnit),
+                interactive = !listMode,
                 bottomContentPadding = if (stationMiniBarVisible) 80.dp else 0.dp,
                 onSelectStation = { openStationDetails(it) },
                 onTap = {
@@ -674,7 +719,7 @@ fun RouteScreen(
                 onConfirm = { mapCenter?.let(viewModel::confirmMapPick) },
                 onCancel = viewModel::cancelMapPick,
                 onOpenLegend = { showLegend = true },
-                modifier = Modifier.fillMaxWidth().weight(1f),
+                modifier = Modifier.fillMaxSize(),
             )
         }
     }
@@ -704,11 +749,9 @@ fun RouteScreen(
     freshSelectedStation
         ?.takeIf { stationSheetVisible }
         ?.let { station ->
-            ModalBottomSheet(
+            StationDetailsModal(
                 onDismissRequest = { stationSheetVisible = false },
-                sheetState = rememberModalBottomSheetState(),
-                dragHandle = null,
-            ) {
+            ) { showDetails ->
                 val key = "${station.id.country.isoCode}:${station.id.sourceId}"
                 StationDetailsSheet(
                     station = station,
@@ -744,7 +787,7 @@ fun RouteScreen(
                     } else {
                         PriceReferenceSource.Country
                     },
-                    verifiedAgeMinutes = verifiedAgeMinutesByCountry[station.id.country],
+                    verifiedAtMillis = verifiedAtMillisByCountry[station.id.country],
                     onShowOnMap = {
                         showStationOnMap(station)
                         stationSheetVisible = false
@@ -758,6 +801,7 @@ fun RouteScreen(
                         stationSheetVisible = false
                         discountStation = station
                     },
+                    showDetails = showDetails,
                     onDismiss = { stationSheetVisible = false },
                 )
             }
@@ -857,6 +901,12 @@ fun RouteScreen(
     )
     }
     FavoriteRemovalDialog(favoriteRemoval)
+    if (showLongRouteInfo) {
+        LongRouteInfoDialog(
+            onDismiss = { showLongRouteInfo = false },
+            onNeverShowAgain = { settingsViewModel.setShowLongRouteWarning(false) },
+        )
+    }
     FavoriteRenameDialog(
         target = renameTarget,
         onDismiss = { renameTarget = null },
@@ -876,6 +926,69 @@ fun RouteScreen(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LongRouteInfoDialog(
+    onDismiss: () -> Unit,
+    onNeverShowAgain: () -> Unit,
+) {
+    var neverShowAgain by remember { mutableStateOf(false) }
+    BasicAlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            shape = AlertDialogDefaults.shape,
+            color = AlertDialogDefaults.containerColor,
+            contentColor = AlertDialogDefaults.textContentColor,
+            tonalElevation = AlertDialogDefaults.TonalElevation,
+        ) {
+            Column(modifier = Modifier.padding(24.dp)) {
+                Text(
+                    text = stringResource(R.string.route_long_info_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = AlertDialogDefaults.titleContentColor,
+                )
+                Spacer(Modifier.height(16.dp))
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 400.dp)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    Text(
+                        text = stringResource(R.string.route_long_info_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = AlertDialogDefaults.textContentColor,
+                    )
+                }
+                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        checked = neverShowAgain,
+                        onCheckedChange = { neverShowAgain = it },
+                    )
+                    Text(
+                        text = stringResource(R.string.route_long_info_never),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                    Button(
+                        onClick = {
+                            if (neverShowAgain) onNeverShowAgain()
+                            onDismiss()
+                        },
+                    ) {
+                        Text(stringResource(R.string.route_long_info_got_it))
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun RouteStationList(
     state: RouteUiState,
@@ -884,7 +997,7 @@ private fun RouteStationList(
     onNavigate: (Station) -> Unit,
     onShowOnMap: (Station) -> Unit,
     onToggleFavorite: (Station) -> Unit,
-    verifiedAgeMinutesByCountry: Map<Country, Long?> = emptyMap(),
+    verifiedAtMillisByCountry: Map<Country, Long?> = emptyMap(),
     onSort: (StationSort) -> Unit,
     onVisibleRows: (Int) -> Unit,
     bottomContentPadding: androidx.compose.ui.unit.Dp = 0.dp,
@@ -984,7 +1097,7 @@ private fun RouteStationList(
                         onNavigate = onNavigate,
                         onShowOnMap = onShowOnMap,
                         onToggleFavorite = onToggleFavorite,
-                        verifiedAgeMinutes = verifiedAgeMinutesByCountry[row.station.id.country],
+                        verifiedAtMillis = verifiedAtMillisByCountry[row.station.id.country],
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
@@ -1007,7 +1120,7 @@ private fun RouteStationRow(
     onNavigate: (Station) -> Unit,
     onShowOnMap: (Station) -> Unit,
     onToggleFavorite: (Station) -> Unit,
-    verifiedAgeMinutes: Long? = null,
+    verifiedAtMillis: Long? = null,
 ) {
     val key = "${row.station.id.country.isoCode}:${row.station.id.sourceId}"
     StationRow(
@@ -1020,7 +1133,7 @@ private fun RouteStationRow(
         onShowOnMap = { onShowOnMap(row.station) },
         isFavorite = key in state.favoriteStations,
         onToggleFavorite = { onToggleFavorite(row.station) },
-        verifiedAgeMinutes = verifiedAgeMinutes,
+        verifiedAtMillis = verifiedAtMillis,
         striped = row.failure == DetourFailure.OVER_LIMIT,
         extraInfo = { RouteDetourLine(row) },
     )
@@ -1147,6 +1260,7 @@ private fun PickMap(
     onPriceFilterChange: (Float) -> Unit = {},
     onPriceFilterChangeFinished: () -> Unit = {},
     priceFilterUnit: String = "l",
+    interactive: Boolean = true,
     bottomContentPadding: androidx.compose.ui.unit.Dp = 0.dp,
     onSelectStation: (Station) -> Unit,
     onTap: (GeoPoint) -> Unit,
@@ -1179,6 +1293,7 @@ private fun PickMap(
     }
     val currentOnTap by rememberUpdatedState(onTap)
     val currentOnSelectStation by rememberUpdatedState(onSelectStation)
+    val currentInteractive by rememberUpdatedState(interactive)
     val stationById = remember(stations, candidates) {
         (candidates + stations.map { it.station })
             .associateBy { "${it.id.country.isoCode}:${it.id.sourceId}" }
@@ -1219,6 +1334,7 @@ private fun PickMap(
             map.uiSettings.isAttributionEnabled = false
             mapRef = map
             map.addOnMapClickListener { latLng ->
+                if (!currentInteractive) return@addOnMapClickListener false
                 val screenPoint = map.projection.toScreenLocation(latLng)
                 val feature = map.queryRenderedFeatures(screenPoint).firstOrNull { candidate ->
                     runCatching { candidate.getStringProperty(PROPERTY_STATION_ID) }.getOrNull() != null
@@ -1266,6 +1382,10 @@ private fun PickMap(
     LaunchedEffect(mapRef, styleUrl) {
         val map = mapRef ?: return@LaunchedEffect
         map.setStyle(Style.Builder().fromUri(styleUrl)) { style -> loadedStyle = style }
+    }
+
+    LaunchedEffect(mapRef, interactive) {
+        mapRef?.uiSettings?.setAllGesturesEnabled(interactive)
     }
 
     LaunchedEffect(
@@ -1339,7 +1459,7 @@ private fun PickMap(
 
     BoxWithConstraints(modifier = modifier) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
-        if (picking) {
+        if (picking && interactive) {
             MapPickOverlay(
                 iconRes = if (pickTarget == PickMode.Origin) {
                     R.drawable.ic_origin
@@ -1355,9 +1475,10 @@ private fun PickMap(
                 ),
                 onConfirm = onConfirm,
                 onCancel = onCancel,
+                bottomPadding = bottomContentPadding,
             )
         }
-        if (showRecenter.value && !picking) {
+        if (showRecenter.value && !picking && interactive) {
             Surface(
                 onClick = {
                     val bounds = routeBounds(origin, destination, candidates) ?: return@Surface
@@ -1393,82 +1514,85 @@ private fun PickMap(
                 }
             }
         }
-        MapAttribution(
-            satellite = satellite,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 8.dp + bottomContentPadding),
-        )
-        Column(
-            modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            MapControl(
-                iconRes = if (satellite) R.drawable.ic_satellite else R.drawable.ic_map,
-                description = stringResource(
-                    if (satellite) R.string.map_standard_view
-                    else R.string.map_satellite,
-                ),
-            ) {
-                satellite = !satellite
-            }
-            onToggleFavorites?.let { toggle ->
-                MapControl(
-                    iconRes = if (favoritesOnly) R.drawable.ic_favorite_filled else R.drawable.ic_favorite_border,
-                    description = stringResource(R.string.station_favorites_filter),
-                    active = favoritesOnly,
-                ) {
-                    toggle()
-                }
-            }
-            MapControl(
-                iconRes = R.drawable.ic_palette,
-                description = stringResource(R.string.legend_title),
-            ) {
-                onOpenLegend()
-            }
-        }
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 12.dp + bottomContentPadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            MapZoomControls(
-                onZoomIn = { mapRef?.animateCamera(CameraUpdateFactory.zoomIn()) },
-                onZoomOut = { mapRef?.animateCamera(CameraUpdateFactory.zoomOut()) },
-            )
-            MapControl(R.drawable.ic_my_location, stringResource(R.string.route_use_location)) {
-                val location = myLocation
-                if (location != null) {
-                    mapRef?.animateCamera(
-                        CameraUpdateFactory.newLatLngZoom(
-                            LatLng(location.latitude, location.longitude),
-                            13.0,
-                        ),
-                    )
-                }
-            }
-        }
-        priceFilterRange?.takeIf { it.hasRange }?.let { range ->
-            val compact = maxHeight - bottomContentPadding < 560.dp
-            PriceFilterSlider(
-                range = range,
-                fraction = priceFilterFraction,
-                onFractionChange = onPriceFilterChange,
-                onFractionChangeFinished = onPriceFilterChangeFinished,
-                unit = priceFilterUnit,
+        if (interactive) {
+            MapAttribution(
+                satellite = satellite,
                 modifier = Modifier
-                    .align(if (compact) Alignment.CenterStart else Alignment.CenterEnd)
-                    .padding(
-                        start = if (compact) 8.dp else 12.dp,
-                        end = if (compact) 8.dp else 12.dp,
-                        bottom = bottomContentPadding,
-                    ),
-                tooltipOnLeft = !compact,
+                    .align(Alignment.BottomStart)
+                    .padding(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 8.dp + bottomContentPadding),
             )
+            Column(
+                modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                MapControl(
+                    iconRes = if (satellite) R.drawable.ic_satellite else R.drawable.ic_map,
+                    description = stringResource(
+                        if (satellite) R.string.map_standard_view
+                        else R.string.map_satellite,
+                    ),
+                ) {
+                    satellite = !satellite
+                }
+                onToggleFavorites?.let { toggle ->
+                    MapControl(
+                        iconRes = if (favoritesOnly) R.drawable.ic_favorite_filled else R.drawable.ic_favorite_border,
+                        description = stringResource(R.string.station_favorites_filter),
+                        active = favoritesOnly,
+                    ) {
+                        toggle()
+                    }
+                }
+                MapControl(
+                    iconRes = R.drawable.ic_palette,
+                    description = stringResource(R.string.legend_title),
+                ) {
+                    onOpenLegend()
+                }
+            }
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 12.dp + bottomContentPadding),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                MapZoomControls(
+                    onZoomIn = { mapRef?.animateCamera(CameraUpdateFactory.zoomIn()) },
+                    onZoomOut = { mapRef?.animateCamera(CameraUpdateFactory.zoomOut()) },
+                )
+                MapControl(R.drawable.ic_my_location, stringResource(R.string.route_use_location)) {
+                    val location = myLocation
+                    if (location != null) {
+                        mapRef?.animateCamera(
+                            CameraUpdateFactory.newLatLngZoom(
+                                LatLng(location.latitude, location.longitude),
+                                13.0,
+                            ),
+                        )
+                    }
+                }
+            }
+            priceFilterRange?.takeIf { it.hasRange }?.let { range ->
+                val compact = maxHeight - bottomContentPadding < 560.dp
+                PriceFilterSlider(
+                    range = range,
+                    fraction = priceFilterFraction,
+                    onFractionChange = onPriceFilterChange,
+                    onFractionChangeFinished = onPriceFilterChangeFinished,
+                    unit = priceFilterUnit,
+                    modifier = Modifier
+                        .align(if (compact) Alignment.CenterStart else Alignment.CenterEnd)
+                        .offset(y = PRICE_SLIDER_VERTICAL_OFFSET)
+                        .padding(
+                            start = if (compact) 8.dp else 12.dp,
+                            end = if (compact) 8.dp else 12.dp,
+                            bottom = bottomContentPadding,
+                        ),
+                    tooltipOnLeft = !compact,
+                )
+            }
         }
     }
 }
@@ -1797,7 +1921,7 @@ private fun updateStationPins(
                 PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
                 PropertyFactory.iconAllowOverlap(true),
                 PropertyFactory.iconIgnorePlacement(true),
-                PropertyFactory.iconSize(COMPACT_PIN_SCALE),
+                PropertyFactory.iconSize(selectedIconSizeExpression(COMPACT_PIN_SCALE)),
             ),
     )
     style.addLayer(
@@ -1808,7 +1932,7 @@ private fun updateStationPins(
                 PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
                 PropertyFactory.iconAllowOverlap(true),
                 PropertyFactory.iconIgnorePlacement(true),
-                PropertyFactory.iconSize(COMPACT_PIN_SCALE),
+                PropertyFactory.iconSize(selectedIconSizeExpression(COMPACT_PIN_SCALE)),
             ),
     )
     style.addLayer(
@@ -1839,9 +1963,9 @@ private fun addRoutePricePinLayers(style: Style, showPrices: Boolean) {
                     PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
                     PropertyFactory.iconAllowOverlap(true),
                     PropertyFactory.iconIgnorePlacement(true),
-                    PropertyFactory.iconSize(PricePin.ICON_SCALE),
+                    PropertyFactory.iconSize(selectedIconSizeExpression(PricePin.ICON_SCALE)),
                     PropertyFactory.symbolSortKey(Expression.get(PRICE_PIN_SORT_KEY_PROPERTY)),
-                    *priceTextProperties(),
+                    *priceTextProperties(selectedTextSizeExpression()),
                 ),
         )
     }

@@ -11,7 +11,6 @@
     <string name="vehicle_cancel">Cancelar</string>
     <string name="vehicle_save">Guardar</string>
     <string name="vehicle_active">Activo</string>
-    <string name="vehicle_activate">Usar este vehículo</string>
     <string name="vehicle_name">Nombre</string>
     <string name="vehicle_default_name">Mi vehículo</string>
     <string name="vehicle_fuel">Carburante</string>
@@ -40,7 +39,6 @@
     <string name="refuel_price_invalid">Introduce un precio válido.</string>
     <string name="refuel_cancel">Cancelar</string>
     <string name="refuel_save">Guardar repostaje</string>
-    <string name="refuel_all_vehicles">Todos</string>
     <string name="refuel_empty">Aún no has registrado ningún repostaje.</string>
     <string name="refuel_empty_hint">Añádelo desde la ficha de una gasolinera.</string>
     <string name="refuel_total_spent">Gasto total</string>

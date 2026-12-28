@@ -117,6 +117,8 @@ data class RouteUiState(
     val baseMinutes: Int? = null,
     val route: List<GeoPoint> = emptyList(),
     val routeDetourCount: Int = 25,
+    /** Increments once per newly launched long route; the UI shows one notice. */
+    val longRouteWarningId: Int = 0,
     val sort: StationSort = StationSort.PRICE,
     val error: RouteError? = null,
     val originQuery: String = "",
@@ -268,7 +270,7 @@ class RouteViewModel(
                 if (cached != null && cached.identity == identity) {
                     restoreCachedRoute(cached, settings)
                 } else {
-                    scheduleRoute()
+                    scheduleRoute(notifyLongRoute = true)
                 }
             }
             _state.update { it.copy(navigationRestored = true) }
@@ -447,7 +449,7 @@ class RouteViewModel(
                 error = null,
             )
         }
-        scheduleRoute()
+        scheduleRoute(notifyLongRoute = true)
     }
 
     fun clearOrigin() {
@@ -483,7 +485,7 @@ class RouteViewModel(
                 pickMode = PickMode.Destination,
             )
         }
-        scheduleRoute()
+        scheduleRoute(notifyLongRoute = true)
     }
 
     fun onDestinationPlaceSelected(place: PlaceResult) {
@@ -495,7 +497,7 @@ class RouteViewModel(
                 pickMode = PickMode.Origin,
             )
         }
-        scheduleRoute()
+        scheduleRoute(notifyLongRoute = true)
     }
 
     fun onMapTap(point: GeoPoint) {
@@ -510,7 +512,7 @@ class RouteViewModel(
                 )
             }
         }
-        scheduleRoute()
+        scheduleRoute(notifyLongRoute = true)
     }
 
     fun cancelCalculation() {
@@ -549,20 +551,22 @@ class RouteViewModel(
             )
         }
         if (saved.origin != null && saved.destination != null) {
-            scheduleRoute()
+            scheduleRoute(notifyLongRoute = true)
         }
     }
 
     fun resumeRouteIfNeeded() {
         val current = _state.value
-        if (current.navigationRestored &&
-            current.origin != null &&
-            current.destination != null &&
-            current.status == RouteStatus.Idle &&
-            routeJob?.isActive != true
+        if (!current.navigationRestored ||
+            current.origin == null ||
+            current.destination == null ||
+            routeJob?.isActive == true
         ) {
-            scheduleRoute()
+            return
         }
+        val needsRoute = current.status == RouteStatus.Idle ||
+            (current.status == RouteStatus.Ready && prepared == null)
+        if (needsRoute) scheduleRoute(notifyLongRoute = true)
     }
 
     fun startMapPick(mode: PickMode) {
@@ -582,7 +586,7 @@ class RouteViewModel(
                 current.copy(destination = point, destinationQuery = label, pickingOnMap = false)
             }
         }
-        scheduleRoute()
+        scheduleRoute(notifyLongRoute = true)
     }
 
     fun useCurrentLocation(forDestination: Boolean = false) {
@@ -599,12 +603,12 @@ class RouteViewModel(
                         it.copy(origin = point, originQuery = label, pickMode = PickMode.Destination, error = null)
                     }
                 }
-                scheduleRoute()
+                scheduleRoute(notifyLongRoute = true)
             }
         }
     }
 
-    private fun scheduleRoute() {
+    private fun scheduleRoute(notifyLongRoute: Boolean = false) {
         routeJob?.cancel()
         detourJob?.cancel()
         routeCacheSaveJob?.cancel()
@@ -639,7 +643,7 @@ class RouteViewModel(
             val from = latest.origin ?: return@launch
             val to = latest.destination ?: return@launch
             try {
-                runRoute(from, to, latest.countries, latest.fuel)
+                runRoute(from, to, latest.countries, latest.fuel, notifyLongRoute)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Throwable) {
@@ -659,13 +663,41 @@ class RouteViewModel(
         }
     }
 
+    /** Marks the current long-route notice as handled by the UI. */
+    fun consumeLongRouteWarning() {
+        if (_state.value.longRouteWarningId != 0) {
+            _state.update { it.copy(longRouteWarningId = 0) }
+        }
+    }
+
+    private fun maybeShowLongRouteWarning(
+        origin: GeoPoint,
+        destination: GeoPoint,
+        warningEnabled: Boolean,
+    ) {
+        if (!warningEnabled) return
+        if (GeoMath.distanceMetres(origin, destination) <= LONG_ROUTE_WARNING_METRES) return
+        _state.update { it.copy(longRouteWarningId = it.longRouteWarningId + 1) }
+    }
+
     private suspend fun runRoute(
         origin: GeoPoint,
         destination: GeoPoint,
         countries: Set<Country>,
         fuel: FuelType,
+        notifyLongRoute: Boolean,
     ) {
         currentCoroutineContext().ensureActive()
+        // The notice must be visible while the base route is still being
+        // calculated, so decide it before downloading segments. Internal
+        // recalculations caused by a settings change do not announce again.
+        if (notifyLongRoute) {
+            maybeShowLongRouteWarning(
+                origin = origin,
+                destination = destination,
+                warningEnabled = settingsRepository.current().showLongRouteWarning,
+            )
+        }
         val missing = segments.tilesFor(origin, destination).filterNot(segments::isInstalled)
         if (missing.isNotEmpty()) {
             _state.update { it.copy(status = RouteStatus.Downloading, progress = 0, error = null) }
@@ -951,7 +983,7 @@ class RouteViewModel(
                 var index = 0
                 while (index < stationsToCompute.size) {
                     if (generation != detourGeneration) return@launch
-                    val batchLimit = DETOUR_PARALLELISM
+                    val batchLimit = detours.parallelism.coerceAtLeast(1)
                     val batch = mutableListOf<RouteStation>()
                     while (index < stationsToCompute.size && batch.size < batchLimit) {
                         val item = stationsToCompute[index++]
@@ -1121,7 +1153,7 @@ class RouteViewModel(
         "${station.id.country.isoCode}:${station.id.sourceId}"
 
     private companion object {
-        const val DETOUR_PARALLELISM = 2
+        const val LONG_ROUTE_WARNING_METRES = 150_000.0
         const val SEARCH_DEBOUNCE_MS = 300L
 
         val routeRowOrder = compareBy<RouteStation>(

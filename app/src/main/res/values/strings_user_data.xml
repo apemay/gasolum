@@ -11,7 +11,6 @@
     <string name="vehicle_cancel">Cancel</string>
     <string name="vehicle_save">Save</string>
     <string name="vehicle_active">Active</string>
-    <string name="vehicle_activate">Use this vehicle</string>
     <string name="vehicle_name">Name</string>
     <string name="vehicle_default_name">My vehicle</string>
     <string name="vehicle_fuel">Fuel</string>
@@ -40,7 +39,6 @@
     <string name="refuel_price_invalid">Enter a valid price.</string>
     <string name="refuel_cancel">Cancel</string>
     <string name="refuel_save">Save refuelling</string>
-    <string name="refuel_all_vehicles">All</string>
     <string name="refuel_empty">You have not logged any refuelling yet.</string>
     <string name="refuel_empty_hint">Add one from a station’s details sheet.</string>
     <string name="refuel_total_spent">Total spent</string>

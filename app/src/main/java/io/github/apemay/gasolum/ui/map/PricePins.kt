@@ -24,8 +24,13 @@ import org.maplibre.android.style.layers.PropertyFactory
 
 /** Scale used by the compact circular price pins when prices are hidden. */
 internal const val COMPACT_PIN_SCALE = 0.72f
+
+/** Linear scale applied to the selected station pin, its price label and badge. */
+internal const val SELECTED_PIN_SCALE = 1.5f
 internal const val COMPACT_PIN_RADIUS_FRACTION = 0.30f
 internal const val COMPACT_PIN_INNER_RADIUS_FRACTION = 0.72f
+internal const val COMPACT_PIN_BADGE_X_FACTOR = 0.92f
+internal const val COMPACT_PIN_BADGE_Y_FACTOR = 0.52f
 internal const val SELECTED_STATION_PROPERTY = "selected"
 internal const val PRICE_PIN_IMAGE_PROPERTY = "pricePinImage"
 internal const val PRICE_PIN_SORT_KEY_PROPERTY = "priceSortKey"
@@ -348,18 +353,23 @@ private fun pricePinBitmap(
 
     if (discounted) {
         val badgeRadius = PricePin.BADGE_RADIUS_FRACTION * PricePin.SIZE_DP * scale
-        val badgeX = cx + (PricePin.OUTER_WIDTH_DP / 2f + 6f) * scale
+        // Mirror the compact badge's overlap relative to the logo circle, using
+        // the right rounded end of the price pill as that reference circle.
+        val badgeX = whiteRight - whiteHalfH +
+            whiteHalfH * (COMPACT_PIN_BADGE_X_FACTOR / COMPACT_PIN_INNER_RADIUS_FRACTION)
+        val badgeY = cy -
+            whiteHalfH * (COMPACT_PIN_BADGE_Y_FACTOR / COMPACT_PIN_INNER_RADIUS_FRACTION)
         val badgeFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.color = 0xFFF2C46D.toInt()
             style = Paint.Style.FILL
         }
-        canvas.drawCircle(badgeX, cy, badgeRadius, badgeFill)
+        canvas.drawCircle(badgeX, badgeY, badgeRadius, badgeFill)
         val badgeBorder = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.color = android.graphics.Color.WHITE
             style = Paint.Style.STROKE
             strokeWidth = height * 0.025f
         }
-        canvas.drawCircle(badgeX, cy, badgeRadius, badgeBorder)
+        canvas.drawCircle(badgeX, badgeY, badgeRadius, badgeBorder)
         val percent = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.color = 0xFF143624.toInt()
             textSize = badgeRadius * 1.25f
@@ -370,7 +380,7 @@ private fun pricePinBitmap(
         canvas.drawText(
             "%",
             badgeX,
-            cy - (metrics.ascent + metrics.descent) / 2,
+            badgeY - (metrics.ascent + metrics.descent) / 2,
             percent,
         )
     }

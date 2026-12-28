@@ -117,7 +117,7 @@
     <string name="wifi_warning_confirm">Mettre à jour quand même</string>
     <string name="wifi_warning_cancel">Plus tard</string>
     <string name="onboarding_welcome_title">Bienvenue dans Gasolum</string>
-    <string name="onboarding_welcome_body">Gasolum rassemble dans une seule carte les prix officiels de six pays et calcule sur votre téléphone le vrai détour, pas seulement la distance à vol d’oiseau. Sans publicité, sans compte et sans serveur propre : les itinéraires et détours sont calculés sur votre appareil, et seuls les prix et les cartes sont téléchargés quand c’est nécessaire.</string>
+    <string name="onboarding_welcome_body">Trouvez les stations-service les moins chères avec des prix officiels et calculez le vrai détour sur votre itinéraire. Sans publicité, sans compte et en toute confidentialité.</string>
     <string name="onboarding_country_title">Où faites-vous le plein habituellement ?</string>
     <string name="onboarding_country_hint">Choisissez les pays que vous voulez garder sous la main. Vous pourrez en ajouter ou en retirer plus tard dans les réglages ; seuls les pays choisis sont téléchargés et affichés sur la carte.</string>
     <string name="onboarding_restore_title">Vous utilisez déjà Gasolum ?</string>
@@ -180,6 +180,7 @@
     <string name="price_filter_all">Tous</string>
     <string name="price_filter_max">≤ %1$s €/%2$s</string>
     <string name="station_verified_ago">Prix d’il y a %1$s</string>
+    <string name="station_verified_now">Prix à l’instant</string>
     <string name="station_price_unverified">Prix non vérifiés</string>
     <string name="settings_source_status">État des sources</string>
     <string name="settings_source_status_title">État des sources</string>
@@ -204,7 +205,6 @@
     <string name="source_status_origin_archive">Archive de secours</string>
     <string name="source_status_stations">Nombre de stations</string>
     <string name="source_status_error_detail">Détail de l’erreur</string>
-    <string name="relative_less_than_minute">moins d’1 min</string>
     <string name="relative_minutes">%1$d min</string>
     <string name="relative_hours">%1$d h</string>
     <string name="relative_days">%1$d j</string>
@@ -431,4 +431,12 @@
     <string name="settings_show_map_prices_summary">Affiche le prix du carburant principal dans chaque pin, à côté du logo, remises comprises.</string>
     <string name="settings_show_brand_logos">Afficher les logos des marques</string>
     <string name="settings_show_brand_logos_summary">Affiche le logo de la station sur les marqueurs et les fiches à la place de l’icône générique</string>
+    <string name="route_long_warning">Trajet long : le calcul local peut prendre plus de temps que d’habitude.</string>
+    <string name="route_long_more_info">Plus d’infos</string>
+    <string name="route_long_info_title">Calcul local pour les trajets longs</string>
+    <string name="route_long_info_body">Gasolum est principalement pensée pour les trajets courts et moyens. Pour protéger votre vie privée et fonctionner sans serveurs externes ni connexion, tous les itinéraires et détours sont calculés directement sur votre téléphone.\n\nCette approche a un coût technique : plus la distance augmente, plus le temps de calcul augmente de façon exponentielle ; les trajets longs peuvent donc prendre pas mal de temps.\n\nQue pouvez-vous faire ?\n• Divisez le trajet en étapes : calculez seulement l’étape jusqu’à votre prochain arrêt pour obtenir des résultats instantanément.\n• Limitez le calcul des détours : depuis les paramètres d’itinéraire, vous pouvez réduire le nombre maximal de détours calculés automatiquement. Vous pourrez toujours calculer le détour d’une station en appuyant dessus.\n• Attendez la fin : si vous préférez voir le trajet complet, laissez-le se terminer pendant qu’il analyse tout le parcours.</string>
+    <string name="route_long_info_never">Ne plus afficher cet avertissement</string>
+    <string name="route_long_info_got_it">Compris</string>
+    <string name="settings_long_route_warning">Avertissement pour trajets longs</string>
+    <string name="settings_long_route_warning_summary">Affiché au-delà de 150 km.</string>
 </resources>

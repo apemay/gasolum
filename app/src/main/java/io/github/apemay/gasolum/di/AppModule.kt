@@ -91,7 +91,7 @@ val appModule = module {
     single<SettingsRepository> { SettingsRepositoryImpl(androidContext()) }
     single { PriceRefreshScheduler(androidContext()) }
     single { SegmentManager(androidContext(), AppUserAgent.value) }
-    single<RoutingEngine> { BrouterRoutingEngine(androidContext(), get()) }
+    single<RoutingEngine>(createdAtStart = true) { BrouterRoutingEngine(androidContext(), get()) }
     single { CalculateDetoursUseCase(get()) }
     single { NavigatorHandoff(androidContext()) }
     single { WorkManager.getInstance(androidContext()) }

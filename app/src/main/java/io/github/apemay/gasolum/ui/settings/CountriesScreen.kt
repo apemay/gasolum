@@ -81,6 +81,7 @@ fun CountriesScreen(
                 HorizontalDivider(modifier = Modifier.padding(top = 4.dp))
             }
         }
+        HorizontalDivider()
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             horizontalArrangement = Arrangement.End,

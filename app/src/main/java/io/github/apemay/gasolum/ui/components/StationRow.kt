@@ -52,7 +52,7 @@ internal fun StationRow(
     onShowOnMap: () -> Unit,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
-    verifiedAgeMinutes: Long? = null,
+    verifiedAtMillis: Long? = null,
     modifier: Modifier = Modifier,
     extraInfo: (@Composable () -> Unit)? = null,
     striped: Boolean = false,
@@ -199,7 +199,7 @@ internal fun StationRow(
                         modifier = Modifier.padding(top = 2.dp),
                     )
                     StationPriceAge(
-                        verifiedAgeMinutes = verifiedAgeMinutes,
+                        verifiedAtMillis = verifiedAtMillis,
                         maxLines = 2,
                         modifier = Modifier.padding(top = 2.dp),
                     )

@@ -32,6 +32,7 @@ import io.github.apemay.gasolum.R
 import io.github.apemay.gasolum.core.domain.AppSettings
 import io.github.apemay.gasolum.core.domain.FuelType
 import io.github.apemay.gasolum.ui.fuelLabel
+import io.github.apemay.gasolum.ui.PrimaryFuelBadge
 import io.github.apemay.gasolum.ui.settings.SettingsViewModel
 import io.github.apemay.gasolum.ui.settings.settingsViewModelFactory
 import io.github.apemay.gasolum.ui.components.BackButton
@@ -124,7 +125,7 @@ fun FuelScreen(
             )
         }
 
-        CATEGORIES.forEach { category ->
+        CATEGORIES.forEachIndexed { categoryIndex, category ->
             Text(
                 text = stringResource(category.titleRes).uppercase(),
                 style = MaterialTheme.typography.labelLarge,
@@ -149,19 +150,17 @@ fun FuelScreen(
                         modifier = Modifier.weight(1f).padding(start = 8.dp),
                     )
                     if (checked && fuel == selected.firstOrNull()) {
-                        Text(
-                            text = stringResource(R.string.fuel_primary),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = 8.dp),
-                        )
+                        PrimaryFuelBadge(modifier = Modifier.padding(start = 8.dp))
                     }
                 }
             }
-            HorizontalDivider(modifier = Modifier.padding(top = 4.dp))
+            if (categoryIndex < CATEGORIES.lastIndex) {
+                HorizontalDivider(modifier = Modifier.padding(top = 4.dp))
+            }
         }
 
         }
+        HorizontalDivider()
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             horizontalArrangement = Arrangement.End,
